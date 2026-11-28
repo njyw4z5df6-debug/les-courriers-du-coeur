@@ -1,3 +1,4 @@
+import { categoryLabel } from '../data/categories'
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BookOpen, ChevronDown, ChevronUp, Feather, MessageCircle, Send } from 'lucide-react'
@@ -34,7 +35,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [showAll, setShowAll] = useState(() => Boolean(initialCategory || new URLSearchParams(window.location.search).get('categorie')))
-  const [activeCategory, setActiveCategory] = useState(() => (initialCategory || new URLSearchParams(window.location.search).get('categorie') || 'Tous').replace(/^Famille$/, 'Famille & Amitié'))
+  const [activeCategory, setActiveCategory] = useState(() => categoryLabel(initialCategory || new URLSearchParams(window.location.search).get('categorie') || 'Tous'))
   const [replyingTo, setReplyingTo] = useState<number | null>(null)
   const [replyingToComment, setReplyingToComment] = useState<number | null>(null)
   const [replyPseudo, setReplyPseudo] = useState(getUserSession()?.pseudo || '')
@@ -127,12 +128,12 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
 
   const availableLetters = session ? letters : previews
   const categories = useMemo(
-    () => ['Tous', ...Array.from(new Set(availableLetters.map((letter) => letter.categorie === 'Famille' ? 'Famille & Amitié' : letter.categorie).filter(Boolean)))],
+    () => ['Tous', ...Array.from(new Set(availableLetters.map((letter) => categoryLabel(letter.categorie)).filter(Boolean)))],
     [availableLetters],
   )
 
   const visibleLetters = useMemo(
-    () => activeCategory === 'Tous' ? availableLetters : availableLetters.filter((letter) => (letter.categorie === 'Famille' ? 'Famille & Amitié' : letter.categorie) === activeCategory),
+    () => activeCategory === 'Tous' ? availableLetters : availableLetters.filter((letter) => (categoryLabel(letter.categorie)) === activeCategory),
     [availableLetters, activeCategory],
   )
 
@@ -249,7 +250,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
                         <time>{new Date(letter.created_at).toLocaleDateString('fr-FR')}</time>
                       </div>
                     </div>
-                    <span className="public-letter-category">{letter.categorie === 'Famille' ? 'Famille & Amitié' : letter.categorie}</span>
+                    <span className="public-letter-category">{categoryLabel(letter.categorie)}</span>
                   </div>
 
                   <div className="public-letter-separator" />

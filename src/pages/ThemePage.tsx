@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { categories } from '../data/categories'
+import { categories, categoryLabel } from '../data/categories'
 import { PublicLetters } from '../components/PublicLetters'
 import { DailyPlume } from '../components/DailyPlume'
 import themeGuides from '../data/themeGuides.json'
@@ -95,8 +95,8 @@ export function ThemePage({ slug }: { slug: string }) {
     <section style={{maxWidth: 950, margin: '30px auto 60px', padding: '0 20px'}}>
       <h2 style={{fontFamily: 'Georgia, serif', color: '#654b3d'}}>Découvrir d’autres histoires</h2>
       <div className="cdc-categories" style={{marginTop: 18}}>
-        {categories.filter((category) => category.name !== theme.name).map((category) => {
-          const other = themePages.find((page) => page.name === category.name)
+        {categories.filter((category) => category.name !== categoryLabel(theme.name)).map((category) => {
+          const other = themePages.find((page) => categoryLabel(page.name) === category.name)
           return other ? <a href={'/themes/' + other.slug} key={category.name}><span>{category.symbol}</span><strong>{category.name}</strong></a> : null
         })}
       </div>
