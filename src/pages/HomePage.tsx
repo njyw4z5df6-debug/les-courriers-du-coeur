@@ -23,11 +23,15 @@ export function HomePage() {
   return (
     <main id="accueil" className="cdc-home">
       <section className="cdc-hero">
-        <div className="cdc-hero-photo" aria-hidden="true"><img src="/hero-site.jpg?v=4" alt="" /></div>
+        <div className="cdc-hero-photo" style={{position:'relative',isolation:'isolate'}}>
+          <img src="/hero-site.jpg?v=4" alt="" />
+          <div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:'24px',textAlign:'center',background:'linear-gradient(180deg,rgba(43,29,22,.12),rgba(43,29,22,.48),rgba(43,29,22,.15))'}}>
+            <h1 style={{margin:0,color:'#fff8eb',fontFamily:"'Allura', cursive",fontWeight:400,fontSize:'clamp(54px,7vw,112px)',lineHeight:.92,letterSpacing:0,textShadow:'0 2px 12px rgba(35,22,15,.65)'}}><span style={{display:'block',font:'inherit',color:'inherit'}}>Les Courriers</span><span style={{display:'block',font:'inherit',color:'inherit'}}>du Cœur</span></h1>
+            <span aria-hidden="true" style={{color:'#fff8eb',fontSize:34,marginTop:12,textShadow:'0 2px 8px #49372b'}}>♡</span>
+          </div>
+        </div>
         <div className="cdc-hero-copy">
           <p className="cdc-eyebrow">DES MOTS PARTAGÉS<br />AVEC CONFIANCE</p>
-          <h1><span>Les Courriers</span><em>du Cœur</em></h1>
-          <div className="cdc-heart-line" aria-hidden="true">♡</div>
           <p className="cdc-hero-text">Lisez les extraits sans compte. Avec un compte, vous pouvez lire les témoignages en entier ou écrire sous un pseudonyme.</p>
           <div className="cdc-actions">
             <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire sous un pseudonyme</a>
