@@ -23,6 +23,26 @@
 }
 .public-letters-intro svg{flex:0 0 auto;margin-top:3px;color:#b97b6f}
 .public-letters-intro p{margin:0;line-height:1.65;font-size:13px}
+.public-letters-guide{
+  display:flex;
+  align-items:flex-start;
+  gap:14px;
+  margin:0 0 22px;
+  padding:clamp(16px,4vw,24px);
+  background:#fffdf9;
+  border:1px solid #ead9d0;
+  border-radius:18px;
+  color:#654b3d;
+}
+.public-letters-guide svg{flex:none;margin-top:3px}
+.public-letters-guide p{margin:0;line-height:1.6}
+.public-letters-guide-category{font-size:13px}
+.public-letters-guide h3{
+  margin:4px 0 8px;
+  font-family:Georgia,serif;
+  font-size:clamp(18px,4vw,23px);
+}
+.public-letters-guide a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .public-letters-toolbar{
   display:flex;
   align-items:center;
