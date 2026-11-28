@@ -1,4 +1,5 @@
-import { categoryLabel } from '../data/categories'
+import { categoryGuideSlugs, categoryLabel } from '../data/categories'
+import searchArticles from '../data/searchArticles.json'
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BookOpen, ChevronDown, ChevronUp, Feather, MessageCircle, Send } from 'lucide-react'
@@ -138,6 +139,8 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
   )
 
   const displayedLetters = showAll ? visibleLetters : visibleLetters.slice(0, 1)
+  const guideSlug = categoryGuideSlugs[activeCategory]
+  const categoryGuide = searchArticles.find((guide) => guide.slug === guideSlug)
 
   function openReply(letterId: number, commentId: number | null = null) {
     if (!session) {
@@ -199,8 +202,16 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
             <p>Seuls les courriers et réponses validés après modération apparaissent ici.</p>
           </div>
         </div>
-
-
+        {categoryGuide && (
+          <section className="public-letters-guide" aria-label={activeCategory}>
+            <BookOpen size={21} aria-hidden="true" />
+            <div>
+              <p className="public-letters-guide-category">{activeCategory}</p>
+              <h3><a href={`/guides/${categoryGuide.slug}`}>{categoryGuide.title}</a></h3>
+              <p>{categoryGuide.description}</p>
+            </div>
+          </section>
+        )}
 
         {!loading && !loadError && availableLetters.length > 0 && (
           <div className="public-letters-toolbar">
@@ -219,10 +230,10 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
           <p className="public-letters-empty">Chargement des courriers…</p>
         ) : loadError ? (
           <div className="public-letters-empty"><strong>Impossible de charger les courriers.</strong><span>Actualisez la page ou reconnectez-vous.</span></div>
-        ) : availableLetters.length === 0 ? (
+        ) : visibleLetters.length === 0 ? (
           <div className="public-letters-empty">
             <BookOpen size={28} />
-            <strong>Aucun courrier publié pour le moment.</strong>
+            <strong>{activeCategory === 'Tous' ? 'Aucun courrier publié pour le moment.' : 'Aucun courrier publié dans cette rubrique pour le moment.'}</strong>
             <span>Les premiers mots apparaîtront ici après validation.</span>
           </div>
         ) : (

@@ -25,3 +25,11 @@ export const categories: Category[] = [
 const legacy: Record<string,string> = {"Addictions":"Addictions & Dépendances","Famille":"Famille & Amitié","Deuil":"Deuil & Perte","Violences":"Violences & Emprise","Anxiété / Dépression":"Anxiété, Dépression & Stress","Travail / Burn-out":"Travail & Épuisement professionnel","Projets de vie (expatriation)":"Projets de vie & Nouveaux départs"}
 export const categoryLabel = (name: string) => legacy[name] || name
 export const categoryStorage = (name: string) => Object.keys(legacy).find(key => legacy[key] === name) || name
+
+export const categoryGuideSlugs: Partial<Record<string, string>> = {
+  'Solitude & Isolement': 'solitude-affective-pourquoi-je-me-sens-seul',
+  'Amour & Relations de couple': 'se-sentir-invisible-dans-son-couple',
+  'Enfance & Blessures du passé': 'se-reconstruire-apres-enfance-difficile',
+  'Confiance & Estime de soi': 'retrouver-confiance-apres-echec',
+  'Reconstruction & Résilience': 'separation-conjugale-comment-se-reconstruire',
+}
