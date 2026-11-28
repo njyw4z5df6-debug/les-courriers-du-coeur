@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Feather, MessageCircle, PenLine, UsersRound } from 'lucide-react'
+import { ArrowRight, PenLine, UsersRound } from 'lucide-react'
 import { useEffect } from 'react'
 import { track } from '@vercel/analytics'
 import { categories } from '../data/categories'
@@ -28,10 +28,10 @@ export function HomePage() {
           <p className="cdc-eyebrow">DES MOTS PARTAGÉS<br />AVEC CONFIANCE</p>
           <h1><span>Les Courriers</span><em>du Cœur</em></h1>
           <div className="cdc-heart-line" aria-hidden="true">♡</div>
-          <p className="cdc-hero-text">Un espace bienveillant pour déposer,<br />lire, partager et se sentir moins seul(e).<br />Parce que certaines histoires méritent<br />d’être entendues.</p>
+          <p className="cdc-hero-text">Lisez les extraits sans compte. Avec un compte, vous pouvez lire les témoignages en entier ou écrire sous un pseudonyme.</p>
           <div className="cdc-actions">
-            <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire mon courrier</a>
-            <a className="cdc-button cdc-button-secondary" href="/#tous-les-courriers" onClick={(e) => { e.preventDefault(); document.getElementById('tous-les-courriers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>Lire les courriers</a>
+            <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire sous un pseudonyme</a>
+            <a className="cdc-button cdc-button-secondary" href="/#tous-les-courriers" onClick={(e) => { e.preventDefault(); document.getElementById('tous-les-courriers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>Lire les extraits</a>
           </div>
         </div>
       </section>
