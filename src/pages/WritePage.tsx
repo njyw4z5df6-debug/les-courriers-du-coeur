@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { PenLine } from 'lucide-react'
 import { track } from '@vercel/analytics'
 import { categories, categoryStorage } from '../data/categories'
-import { getUserSession } from '../lib/userAuth'
+import { getFreshUserSession, getUserSession } from '../lib/userAuth'
 
 export function WritePage() {
   const session = getUserSession()
@@ -18,14 +18,20 @@ export function WritePage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!session || !message.trim()) return
+    if (!session || loading || !message.trim()) return
     track('courrier_envoi_tentative')
     setLoading(true); setStatus('')
     try {
+      const fresh = await getFreshUserSession()
+      if (!fresh) {
+        track('courrier_envoi_echec')
+        setStatus('Votre session n’a pas pu être renouvelée. Réessayez ou reconnectez-vous. Copiez votre texte avant de quitter cette page.')
+        return
+      }
       const response = await fetch(url + '/rest/v1/courriers', {
         method: 'POST',
-        headers: { apikey: key, Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({ pseudo: session.pseudo, categorie: categoryStorage(categorie), message: message.trim(), avatar: session.avatar || 'fleur', statut: 'en_attente', valide: false }),
+        headers: { apikey: key, Authorization: 'Bearer ' + fresh.accessToken, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ pseudo: fresh.pseudo, categorie: categoryStorage(categorie), message: message.trim(), avatar: fresh.avatar || 'fleur', statut: 'en_attente', valide: false }),
       })
       if (!response.ok) throw new Error()
       track('courrier_envoi_reussi')

@@ -76,8 +76,10 @@ export async function getFreshUserSession(): Promise<UserSession | null> {
       if (!response.ok) return null
       const data = await response.json()
       if (!data.access_token || !data.refresh_token) return null
-      const updated = { ...session, accessToken: data.access_token, refreshToken: data.refresh_token }
-      if (getUserSession()?.refreshToken === session.refreshToken) saveUserSession(updated)
+      const current = getUserSession()
+      if (!current || current.refreshToken !== session.refreshToken) return null
+      const updated = { ...current, accessToken: data.access_token, refreshToken: data.refresh_token }
+      saveUserSession(updated)
       return updated
     } catch { return null }
   })()
