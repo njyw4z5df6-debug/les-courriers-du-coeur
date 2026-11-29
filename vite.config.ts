@@ -20,7 +20,7 @@ const shortArticleTitle = (title: string) => {
   return shortened.slice(0, shortened.lastIndexOf(' ')).replace(/[\s:;,.-]+$/, '') + '…'
 }
 
-type Entry = { path: string; title: string; description: string; heading: string; body: string; date?: string }
+type Entry = { path: string; title: string; description: string; heading: string; body: string; date?: string; relatedGuides?: string[] }
 function seoPages(mode: string) {
   return {
     name: 'seo-static-pages',
@@ -39,7 +39,7 @@ function seoPages(mode: string) {
         descriptions[match[1] || match[2]] = match[3]
       }
       const entries: Entry[] = []
-      const guides = JSON.parse(await readFile(join(process.cwd(), 'src/data/themeGuides.json'), 'utf8')) as Record<string, { title: string; paragraphs: string[]; seoTitle: string; faq?: [string, string][] }>
+      const guides = JSON.parse(await readFile(join(process.cwd(), 'src/data/themeGuides.json'), 'utf8')) as Record<string, { title: string; paragraphs: string[]; seoTitle: string; faq?: [string, string][]; relatedGuides?: string[] }>
       // Les descriptions et introductions proviennent des pages réelles, sans duplication manuelle.
       const re = /^\s*\{ slug: '([^']+)', name: '([^']+)', intro: '(.*)' \},?\s*$/gm
       for (const match of source.matchAll(re)) {
@@ -48,6 +48,7 @@ function seoPages(mode: string) {
           title: guides[match[1]]?.seoTitle || match[2] + ' | Courriers du Cœur',
           description: (descriptions[match[1]] || match[3]).slice(0, 160),
           heading: match[2],
+          relatedGuides: guides[match[1]]?.relatedGuides,
           body: match[3] + '\n\n' + (guides[match[1]] ? guides[match[1]].title + '\n\n' + guides[match[1]].paragraphs.join('\n\n') + '\n\n' + (guides[match[1]].faq || []).map(([question, answer]) => question + '\n' + answer).join('\n\n') : ''),
         })
       }
@@ -106,8 +107,13 @@ function seoPages(mode: string) {
         const canonical = base + entry.path
         const title = escapeHtml(entry.title)
         const desc = escapeHtml(entry.description)
-        const links = entry.path === '/ecrire' ? themeEntries : entry.path.startsWith('/guides/') ? guideEntries.filter(e=>e.path!==entry.path) : entry.path === '/eclairages' ? articleEntries : entry.path.startsWith('/comprendre/') ? focusedEntries.filter(e => e.path !== entry.path) : entry.path.startsWith('/themes/') ? [...focusedEntries,...articleEntries].slice(0, 8) : entry.path.startsWith('/eclairages/') ? articleEntries.filter(e => e.path !== entry.path).slice(0, 5) : []
-        const linkSection = links.length ? '<nav aria-label="Autres articles"><h2>À découvrir également</h2><ul>' + links.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul></nav>' : ''
+        const related = entry.relatedGuides?.map(slug => {
+          const guide = guideEntries.find(candidate => candidate.path === '/guides/' + slug)
+          if (!guide) throw new Error('[SEO] Guide associé introuvable : ' + slug)
+          return guide
+        })
+        const links = related ?? (entry.path === '/ecrire' ? themeEntries : entry.path.startsWith('/guides/') ? guideEntries.filter(e=>e.path!==entry.path) : entry.path === '/eclairages' ? articleEntries : entry.path.startsWith('/comprendre/') ? focusedEntries.filter(e => e.path !== entry.path) : entry.path.startsWith('/themes/') ? [...focusedEntries,...articleEntries].slice(0, 8) : entry.path.startsWith('/eclairages/') ? articleEntries.filter(e => e.path !== entry.path).slice(0, 5) : [])
+        const linkSection = links.length ? '<nav aria-label="Autres articles"><h2>' + (related ? 'Guides sur ce thème' : 'À découvrir également') + '</h2><ul>' + links.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul></nav>' : ''
         const themeSection = entry.path === '/eclairages' || entry.path.startsWith('/eclairages/') ? '<nav aria-label="Thèmes"><h2>Explorer les thèmes</h2><ul>' + themeEntries.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul></nav>' : ''
         const writeLink = entry.path === '/guides/perdre-un-parent-a-l-age-adulte'
           ? '<p>Vous pouvez aussi <a href="/ecrire">écrire sous un pseudonyme</a> à votre rythme.</p>'
@@ -144,7 +150,7 @@ function seoPages(mode: string) {
         .map(match => match[1])
         .filter(path => path === '/' || path === '/ecrire' || path === '/eclairages' || /^\/themes\/[a-z0-9-]+$/.test(path) || /^\/eclairages\/[a-z0-9-]+$/.test(path))
       const sitemapEntries = new Map<string, { path: string; date?: string }>()
-      for (const path of fallbackPaths) sitemapEntries.set(path, { path })
+      for (const path of fallbackPaths) if (!path.startsWith('/eclairages/')) sitemapEntries.set(path, { path })
       for (const entry of [{ path: '/' }, { path: '/ecrire' }, ...entries]) sitemapEntries.set(entry.path, { path: entry.path, date: 'date' in entry ? entry.date : undefined })
       const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + [...sitemapEntries.values()].map(entry => '  <url><loc>' + escapeXml(base + entry.path) + '</loc>' + (entry.date && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? '<lastmod>' + entry.date + '</lastmod>' : '') + '</url>').join('\n')
@@ -176,7 +182,7 @@ function seoPages(mode: string) {
         .replace('</head>', '<script type="application/ld+json">' + JSON.stringify(homeSchema).replace(/</g, '\\u003c') + '</script></head>')
       await writeFile(join(dist, 'index.html'), homeHtml)
       await writeFile(join(dist, 'sitemap.xml'), sitemap)
-      if (entries.filter(e => e.path.startsWith('/themes/')).length !== 10) throw new Error('[SEO] Pages thématiques manquantes')
+      if (themeEntries.length !== 15) throw new Error('[SEO] Pages thématiques manquantes')
       console.log('[SEO] ' + entries.length + ' pages statiques générées et sitemap mis à jour.')
     },
   }

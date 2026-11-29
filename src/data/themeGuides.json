@@ -159,5 +159,70 @@
       "Séparation conflictuelle, rupture du lien parent-enfant, désaccord sur la garde, accusations entre proches, sentiment d’injustice face à une procédure familiale : ces situations peuvent susciter colère, peur et isolement. Certaines personnes recherchent des témoignages sur le conflit de loyauté, la coparentalité difficile, la médiation familiale ou la relation avec les grands-parents après une séparation. Ici, chacun peut décrire son ressenti sans désigner de coupable ni exposer des informations permettant d’identifier un enfant."
     ],
     "seoTitle": "Divorce, rupture, conflits | Courriers du Cœur"
+  },
+  "solitude-isolement": {
+    "title": "Quand le lien avec les autres manque",
+    "paragraphs": [
+      "Avoir du monde autour de soi ne suffit pas toujours pour se sentir compris. Certains regrettent la présence d’une personne précise, d’autres voudraient retrouver des échanges simples dans leur quotidien. Pouvoir dire ce qui manque aide parfois à distinguer ces deux envies.",
+      "Reprendre contact ne veut pas forcément dire se lancer dans de grandes sorties. Un message à une personne de confiance ou un rendez-vous court peut déjà rouvrir une porte. Si vous préférez d’abord lire ou écrire, les extraits de témoignages sont accessibles sans compte."
+    ],
+    "seoTitle": "Solitude et isolement : en parler | Courriers du Cœur",
+    "relatedGuides": [
+      "solitude-affective-pourquoi-je-me-sens-seul",
+      "isolement-social-comment-renouer-contact",
+      "solitude-apres-divorce"
+    ]
+  },
+  "amour-relations-couple": {
+    "title": "Dire ce qui manque dans la relation",
+    "paragraphs": [
+      "Quand le quotidien remplit tout l’espace, il peut devenir difficile de dire qu’on ne se sent plus écouté. Partir d’une situation précise, plutôt que de résumer toute la relation à un reproche, permet parfois de mieux formuler ce dont on a besoin.",
+      "Les récits partagés ici ne décident pas à votre place s’il faut rester ou partir. Ils montrent plusieurs façons de vivre une relation et de faire la différence entre le désir de proximité, la peur de l’abandon et le besoin de poser des limites."
+    ],
+    "seoTitle": "Amour et relations de couple | Les Courriers du Cœur",
+    "relatedGuides": [
+      "se-sentir-invisible-dans-son-couple",
+      "peur-abandon-relations",
+      "quand-on-ne-se-sent-plus-aime"
+    ]
+  },
+  "enfance-blessures-passe": {
+    "title": "Ce que l’on garde de son enfance",
+    "paragraphs": [
+      "Un ton de voix ou une remarque familière peut suffire à faire remonter une réaction ancienne. Cela ne veut pas dire que toutes les difficultés viennent de l’enfance. On peut commencer par observer ce qui se passe dans le présent, sans chercher immédiatement une explication unique.",
+      "Si vous écrivez, vous pouvez parler des effets sur votre vie sans décrire chaque épisode. Gardez les détails qui permettraient de reconnaître un enfant ou un tiers pour vous. Vous pouvez aussi lire les récits des autres à votre propre rythme."
+    ],
+    "seoTitle": "Enfance difficile et blessures du passé | Courriers du Cœur",
+    "relatedGuides": [
+      "se-reconstruire-apres-enfance-difficile",
+      "hypersensibilite-aux-cris",
+      "violences-verbales-effets-sur-confiance"
+    ]
+  },
+  "confiance-estime-de-soi": {
+    "title": "Faire la part entre un doute et un verdict sur soi",
+    "paragraphs": [
+      "On peut avoir confiance dans une compétence et douter de sa valeur dans une autre situation. Une remarque ou une erreur ne résume pas ce que l’on vaut. Nommer la situation précise permet de séparer ce qui s’est passé de ce que l’on en conclut sur soi.",
+      "Retrouver de l’assurance ne demande pas de se sentir prêt à tout. Essayer une petite chose qui compte pour soi, ou noter ce que l’on a réussi malgré le doute, peut offrir un point de départ plus crédible qu’une injonction à avoir confiance."
+    ],
+    "seoTitle": "Confiance et estime de soi | Les Courriers du Cœur",
+    "relatedGuides": [
+      "peur-du-jugement-des-autres",
+      "sentiment-ne-jamais-etre-a-la-hauteur",
+      "retrouver-confiance-apres-echec"
+    ]
+  },
+  "reconstruction-resilience": {
+    "title": "Reprendre pied sans se donner de date limite",
+    "paragraphs": [
+      "La reconstruction ne se mesure pas au fait d’avoir définitivement tourné la page. Parfois, elle se remarque quand une activité redevient agréable, qu’une décision paraît plus simple ou qu’on peut enfin demander du soutien.",
+      "Il est possible de commencer par une chose concrète qui stabilise le quotidien : retrouver un rythme, renouer avec une personne fiable ou reprendre un projet par une petite étape. Les témoignages de cette rubrique proposent des perspectives, pas un modèle à suivre."
+    ],
+    "seoTitle": "Se reconstruire après une épreuve | Courriers du Cœur",
+    "relatedGuides": [
+      "separation-conjugale-comment-se-reconstruire",
+      "se-reconstruire-apres-enfance-difficile",
+      "retrouver-confiance-apres-echec"
+    ]
   }
 }
