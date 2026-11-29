@@ -3,6 +3,7 @@ import { categories, categoryLabel } from '../data/categories'
 import { PublicLetters } from '../components/PublicLetters'
 import { DailyPlume } from '../components/DailyPlume'
 import themeGuides from '../data/themeGuides.json'
+import searchArticles from '../data/searchArticles.json'
 
 export const themePages = [
   { slug: 'addictions', name: 'Addictions', intro: 'Alcool, dépendance affective, jeux ou autres addictions : il n’est pas toujours facile de parler de ce que l’on vit. Ici, vous pouvez écrire votre histoire, lire des témoignages et vous confier sans jugement, à votre rythme. Les questions de dépendance psychologique, de comportements compulsifs et de thérapie des addictions peuvent aussi être abordées à travers les expériences personnelles, sans remplacer un suivi spécialisé.' },
@@ -15,6 +16,11 @@ export const themePages = [
   { slug: 'travail-burn-out', name: 'Travail / Burn-out', intro: 'Burn-out, stress au travail, surcharge mentale, perte de confiance ou souffrance professionnelle : quand le travail épuise, il peut être précieux de mettre des mots sur ce que l’on traverse. Partagez votre expérience et lisez d’autres récits. Souffrance au travail, burn-out et pression professionnelle, peur du chômage ou perte de sens au travail : même travailler sans réussir à vivre correctement peut provoquer une grande détresse. L’épuisement psychique, le stress chronique, la prévention du burn-out, la charge mentale et le recours à un accompagnement psychologique sont aussi des sujets de témoignages.' },
   { slug: 'projets-de-vie-expatriation', name: 'Projets de vie (expatriation)', intro: 'Changer de vie, envisager une expatriation, une reconversion ou un nouveau départ suscite autant d’espoir que d’incertitudes. Racontez vos projets, vos hésitations et les émotions qui accompagnent ces choix. La précarité peut aussi freiner les projets : « je n’arrive plus à joindre les deux bouts », « je ne peux plus payer mon loyer », peur de perdre son logement, peur de l’expulsion, mal-logement et détresse psychologique, ou honte de ne pas avoir d’argent. La solitude des personnes âgées fait également partie des réalités sociales qui méritent une écoute. La peur du changement, le besoin de sens, la confiance en soi et les dimensions psychologiques d’une reconversion ou d’une expatriation peuvent également être partagés.' },
   { slug: 'conflits-familiaux-separation', name: 'Conflits familiaux / Séparation conjugale', intro: 'Divorce, séparation amoureuse, conflits avec ses proches ou rupture familiale : ces situations peuvent laisser un sentiment d’injustice, de tristesse ou de solitude. Ici, vous pouvez vous confier et lire des histoires qui font écho à la vôtre. La psychologie de la séparation, la dépendance affective, les blessures émotionnelles et le soutien d’un psychologue pendant une rupture peuvent aussi faire partie des récits.' },
+  { slug: 'solitude-isolement', name: 'Solitude & Isolement', intro: 'On peut se sentir seul dans une pièce pleine, ou voir ses liens s’éloigner après un déménagement, une rupture ou un changement de rythme. Cette rubrique rassemble des repères et des témoignages pour mettre des mots sur le manque de lien.' },
+  { slug: 'amour-relations-couple', name: 'Amour & Relations de couple', intro: 'Aimer quelqu’un et se sentir loin de lui peuvent aller de pair. Ce thème accueille les questions sur la distance dans le couple, les besoins qui ne se disent pas, la peur de perdre l’autre et les changements qui bousculent la relation.' },
+  { slug: 'enfance-blessures-passe', name: 'Enfance & Blessures du passé', intro: 'Des paroles entendues dans l’enfance, des tensions répétées ou le sentiment de n’avoir pas été écouté peuvent revenir longtemps après. Cette rubrique laisse une place à ces souvenirs et à ce qu’ils réveillent aujourd’hui.' },
+  { slug: 'confiance-estime-de-soi', name: 'Confiance & Estime de soi', intro: 'Se croire toujours en retard, redouter le jugement ou remettre en cause ses capacités après un échec peut prendre beaucoup de place. Cet espace rassemble des récits pour questionner le regard que l’on porte sur soi.' },
+  { slug: 'reconstruction-resilience', name: 'Reconstruction & Résilience', intro: 'Après une séparation, une période difficile ou un échec, on ne retrouve pas toujours ses repères d’un seul coup. Cette rubrique fait une place aux petits changements, aux retours en arrière et aux nouvelles façons d’avancer.' },
 ] as const
 
 const searchDescriptions: Record<string, string> = {
@@ -28,6 +34,11 @@ const searchDescriptions: Record<string, string> = {
   'travail-burn-out': 'Burn-out, épuisement psychologique, stress professionnel : partager son vécu et lire des témoignages, sans se substituer à un psychologue.',
   'projets-de-vie-expatriation': 'Retrouver confiance après une épreuve, recommencer sa vie et envisager un nouveau départ : récits et projets de vie.',
   'conflits-familiaux-separation': 'Se reconstruire après une rupture familiale, se libérer de la culpabilité et apprendre à poser ses limites : témoignages.',
+  'solitude-isolement': 'Se sentir seul même entouré, traverser une période d’isolement ou renouer avec les autres : des repères et des témoignages sans jugement.',
+  'amour-relations-couple': 'Distance dans le couple, solitude à deux et peur de l’abandon : des repères pour mettre des mots sur ce que l’on vit dans sa relation.',
+  'enfance-blessures-passe': 'Enfance difficile, paroles blessantes et réactions qui persistent à l’âge adulte : des récits et des repères sans obligation de tout raconter.',
+  'confiance-estime-de-soi': 'Peur du regard des autres, impression de ne jamais être à la hauteur et confiance fragilisée : des guides et des témoignages pour en parler.',
+  'reconstruction-resilience': 'Se reconstruire après une rupture ou une épreuve, retrouver ses repères et reprendre confiance : des récits et des pistes, sans pression.',
 }
 
 const relatedSearchTopics: Record<string, string> = {
@@ -45,7 +56,8 @@ const relatedSearchTopics: Record<string, string> = {
 
 export function ThemePage({ slug }: { slug: string }) {
   const theme = themePages.find((item) => item.slug === slug)
-  const guide = (themeGuides as Record<string, { title: string; paragraphs: string[]; seoTitle: string }>)[slug]
+  const guide = (themeGuides as Record<string, { title: string; paragraphs: string[]; seoTitle: string; relatedGuides?: string[] }>)[slug]
+  const relatedGuides = (guide?.relatedGuides || []).flatMap((guideSlug) => searchArticles.filter((article) => article.slug === guideSlug))
   useEffect(() => {
     if (!theme) return
     const title = guide?.seoTitle || theme.name + ' | Les Courriers du Cœur'
@@ -82,6 +94,12 @@ export function ThemePage({ slug }: { slug: string }) {
       <a className="cdc-button cdc-button-primary" href="/ecrire" style={{display: 'inline-flex', marginTop: 14}}>Écrire mon courrier</a>
     </section>
     {guide && <section aria-labelledby="guide-title" style={{maxWidth:900,margin:'0 auto 32px',padding:'12px 24px 26px',color:'#654b3d',lineHeight:1.85}}><h2 id="guide-title" style={{fontFamily:'Georgia,serif',fontSize:25,fontWeight:400,marginBottom:14}}>{guide.title}</h2>{guide.paragraphs.map((paragraph,i)=><p key={i} style={{margin:'12px 0'}}>{paragraph}</p>)}</section>}
+    {relatedGuides.length > 0 && <section aria-labelledby="related-guides-title" style={{maxWidth:900,margin:'0 auto 32px',padding:'0 24px',color:'#654b3d'}}>
+      <h2 id="related-guides-title" style={{fontFamily:'Georgia,serif',fontSize:25,fontWeight:400}}>Guides sur ce thème</h2>
+      <ul style={{lineHeight:1.85,paddingLeft:22}}>
+        {relatedGuides.map((article) => <li key={article.slug}><a style={{color:'#855e45',textDecoration:'underline',textUnderlineOffset:4}} href={'/guides/' + article.slug}>{article.title}</a></li>)}
+      </ul>
+    </section>}
     <aside aria-label="Pour approfondir ce thème" style={{maxWidth:900,margin:'0 auto 32px',padding:'0 20px',textAlign:'center'}}>
       <p style={{color:'#654b3d',lineHeight:1.7}}>Tu souhaites mieux comprendre ce que tu traverses ? Les Éclairages du Cœur proposent des articles documentés, accessibles et sans jugement.</p>
       <a href="/eclairages" style={{color:'#855e45',fontWeight:600,textDecoration:'underline',textUnderlineOffset:4}}>Découvrir les Éclairages du Cœur</a>
