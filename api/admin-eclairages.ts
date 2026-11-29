@@ -40,19 +40,31 @@ export default async function handler(req: Request, res: Response) {
       if (!response.ok) throw new Error('Suppression impossible : ' + response.status)
       return res.status(200).json({ok:true})
     }
-    const {id, slug, titre, categorie, resume, contenu, sources, publication_date, published} = req.body || {}
+    const {id, slug, titre, categorie, resume, contenu, sources, published} = req.body || {}
     const value = (v: unknown) => String(v || '').trim()
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value(slug)) || value(slug).length > 120) return res.status(400).json({error:'Adresse de l’article invalide.'})
     if (value(titre).length < 10 || value(titre).length > 180) return res.status(400).json({error:'Titre : 10 à 180 caractères.'})
     if (!CATEGORIES.includes(categorie)) return res.status(400).json({error:'Catégorie invalide.'})
     if (value(resume).length < 40 || value(resume).length > 500) return res.status(400).json({error:'Résumé : 40 à 500 caractères.'})
     if (value(contenu).length < 300 || value(contenu).length > 25000) return res.status(400).json({error:'Article : 300 à 25 000 caractères.'})
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value(publication_date)) || !Number.isFinite(Date.parse(value(publication_date) + 'T12:00:00Z'))) return res.status(400).json({error:'Date invalide.'})
     if (!Array.isArray(sources) || sources.length < 1 || sources.length > 15 || !sources.every((s: any) => typeof s?.auteur === 'string' && s.auteur.trim() && typeof s?.titre === 'string' && s.titre.trim() && typeof s?.url === 'string' && /^https:\/\//.test(s.url))) return res.status(400).json({error:'Ajoute au moins une source avec auteur, titre et lien HTTPS.'})
     if (typeof published !== 'boolean') return res.status(400).json({error:'Statut de publication invalide.'})
-    const record = {slug:value(slug),titre:value(titre),categorie,resume:value(resume),contenu:value(contenu),sources,publication_date,published,updated_at:new Date().toISOString()}
+    // No scheduling: new publications receive today's calendar date in Europe/Paris.
+    // Existing published articles keep their original date when updated.
+    const todayParis = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date())
     const hasId = id !== undefined && id !== null
     if (hasId && (!Number.isSafeInteger(Number(id)) || Number(id) <= 0)) return res.status(400).json({error:'Article invalide.'})
+    let previous: { published: boolean; publication_date: string } | null = null
+    if (hasId) {
+      const existing = await fetch(endpoint + '?id=eq.' + Number(id) + '&select=published,publication_date', { headers })
+      if (!existing.ok) throw new Error('Lecture du statut précédent impossible : ' + existing.status)
+      previous = (await existing.json())[0] || null
+      if (!previous) return res.status(404).json({error:'Éclairage introuvable.'})
+    }
+    const publicationDate = published && previous?.published && previous.publication_date <= todayParis
+      ? previous.publication_date
+      : published ? todayParis : previous?.publication_date || todayParis
+    const record = {slug:value(slug),titre:value(titre),categorie,resume:value(resume),contenu:value(contenu),sources,publication_date:publicationDate,published,updated_at:new Date().toISOString()}
     const response = await fetch(endpoint + (hasId ? '?id=eq.' + Number(id) : ''), {
       method:hasId ? 'PATCH' : 'POST',
       headers:{...headers,Prefer:'return=representation'},
