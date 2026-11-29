@@ -40,7 +40,7 @@ export default async function handler(req: Request, res: Response) {
       if (!response.ok) throw new Error('Suppression impossible : ' + response.status)
       return res.status(200).json({ok:true})
     }
-    const {id, slug, titre, categorie, resume, contenu, sources, publication_date, published} = req.body || {}
+    const {id, slug, titre, categorie, resume, contenu, sources, published} = req.body || {}
     const value = (v: unknown) => String(v || '').trim()
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value(slug)) || value(slug).length > 120) return res.status(400).json({error:'Adresse de l’article invalide.'})
     if (value(titre).length < 10 || value(titre).length > 180) return res.status(400).json({error:'Titre : 10 à 180 caractères.'})
