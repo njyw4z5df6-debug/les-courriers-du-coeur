@@ -34,12 +34,14 @@ export function AdminEclairages({token}:{token:string}) {
   function reset() {setId(null);setForm(blank())}
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
+    const publishNow = submitter?.value === 'publish'
     setLoading(true);setMessage('')
     try {
-      const r = await fetch('/api/admin-eclairages',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({...form,...(id?{id}:{})})})
+      const r = await fetch('/api/admin-eclairages',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({...form,published:publishNow,...(id?{id}:{})})})
       const data = await r.json().catch(()=>({}))
       if(!r.ok) throw new Error(data.error || 'Enregistrement impossible.')
-      setMessage(form.published ? '♡ Éclairage enregistré pour publication à la date choisie.' : '♡ Brouillon enregistré.')
+      setMessage(publishNow ? '♡ Éclairage publié maintenant.' : '♡ Brouillon enregistré, non visible du public.')
       reset();await load()
     } catch(e) {setMessage(e instanceof Error ? e.message : 'Enregistrement impossible.')}
     finally {setLoading(false)}
@@ -59,12 +61,11 @@ export function AdminEclairages({token}:{token:string}) {
   return <section style={{margin:'36px 0',paddingTop:24,borderTop:'1px solid #e4d7ce'}}>
     <p className="script-label">Un éclairage chaque dimanche</p>
     <h2 style={{display:'flex',alignItems:'center',gap:10}}><BookOpen size={23}/> Les Éclairages du Cœur</h2>
-    <p className="moderation-copy">Rédige ou colle ton article, renseigne ses références vérifiables et choisis sa date. Tu peux enregistrer un brouillon avant de le rendre public.</p>
+    <p className="moderation-copy">Rédige ou colle ton article et renseigne ses références. Enregistre-le en brouillon ou publie-le immédiatement, sans choisir de date.</p>
     <form id="eclairages-editor" onSubmit={submit} className="moderation-form" style={{maxWidth:'100%',marginTop:16}}>
       <label><span>Titre</span><input value={form.titre} onChange={e=>setForm(v=>({...v,titre:e.target.value,slug:id?v.slug:slugify(e.target.value)}))} maxLength={180} minLength={10} required/></label>
       <label><span>Adresse de l'article (slug)</span><input value={form.slug} onChange={e=>change('slug',slugify(e.target.value))} required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={120}/></label>
       <label><span>Catégorie</span><select value={form.categorie} onChange={e=>change('categorie',e.target.value)}>{categories.map(c=><option key={c.name}>{c.name}</option>)}</select></label>
-      <label><span>Date de publication</span><input type="date" value={form.publication_date} onChange={e=>change('publication_date',e.target.value)} required/></label>
       <label><span>Résumé (40 à 500 caractères)</span><textarea rows={3} value={form.resume} onChange={e=>change('resume',e.target.value)} minLength={40} maxLength={500} required/></label>
       <label><span>Article original (300 à 25 000 caractères)</span><textarea rows={14} value={form.contenu} onChange={e=>change('contenu',e.target.value)} minLength={300} maxLength={25000} required/></label>
       <small>{form.contenu.length} / 25 000 caractères</small>
@@ -77,9 +78,9 @@ export function AdminEclairages({token}:{token:string}) {
         {form.sources.length>1&&<button className="button button-secondary" type="button" onClick={()=>change('sources',form.sources.filter((_,i)=>i!==index))}>Retirer cette source</button>}
       </div>)}
       {form.sources.length<15&&<button className="button button-secondary" type="button" onClick={()=>change('sources',[...form.sources,{auteur:'',titre:'',url:''}])}>Ajouter une source</button>}
-      <label style={{display:'flex',alignItems:'center',gap:10}}><input type="checkbox" checked={form.published} onChange={e=>change('published',e.target.checked)}/><span>Autoriser la publication à partir de la date choisie</span></label>
       <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
-        <button className="button button-primary" disabled={loading} type="submit">{loading?'Enregistrement…':id?'Enregistrer les modifications':form.published?'Publier / programmer':'Enregistrer le brouillon'}</button>
+        <button className="button button-secondary" disabled={loading} type="submit" name="publication_action" value="draft">{loading?'Enregistrement…':'Enregistrer en brouillon'}</button>
+        <button className="button button-primary" disabled={loading} type="submit" name="publication_action" value="publish">{loading?'Publication…':'Publier maintenant'}</button>
         {id!==null&&<button className="button button-secondary" type="button" onClick={reset}>Annuler la modification</button>}
       </div>
     </form>
@@ -87,7 +88,7 @@ export function AdminEclairages({token}:{token:string}) {
     <h3 style={{margin:'24px 0 12px'}}>Tes éclairages</h3>
     {items.length===0&&<p>Aucun article enregistré pour le moment.</p>}
     <div style={{display:'grid',gap:12}}>{items.map(a=><article key={a.id} style={{padding:16,border:'1px solid #ebded5',borderRadius:14,background:'#fffaf6'}}>
-      <strong>{a.titre}</strong><p style={{fontSize:13}}>{a.categorie} · {a.publication_date} · {a.published?(a.publication_date>parisToday()?'Programmé':'Publié'):'Brouillon'}</p>
+      <strong>{a.titre}</strong><p style={{fontSize:13}}>{a.categorie} · {a.publication_date} · {a.published?(a.publication_date>parisToday()?'Date future (ancien article)':'Publié'):'Brouillon'}</p>
       <p>{a.resume}</p>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" className="button button-secondary" onClick={()=>edit(a)} disabled={loading}><Pencil size={14}/> Modifier</button><button type="button" className="button button-secondary" onClick={()=>void remove(a)} disabled={loading}><Trash2 size={14}/> Supprimer</button></div>
     </article>)}</div>
