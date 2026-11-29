@@ -91,7 +91,7 @@ function seoPages(mode: string) {
             entries.push({ path: '/eclairages/' + article.slug, title: shortArticleTitle(article.titre), description: seoDescriptions[article.slug] || article.resume.slice(0, 160), heading: article.titre, body: article.resume + '\n\n' + article.contenu, date: article.publication_date })
           }
         } catch (error) {
-          throw new Error('[SEO] Impossible de vérifier les Éclairages publics', { cause: error })
+          throw new Error('[SEO] Impossible de vérifier les Éclairages publics : ' + String(error))
         }
       } else {
         throw new Error('[SEO] Configuration de lecture publique des Éclairages absente')
