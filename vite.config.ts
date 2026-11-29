@@ -91,8 +91,10 @@ function seoPages(mode: string) {
             entries.push({ path: '/eclairages/' + article.slug, title: shortArticleTitle(article.titre), description: seoDescriptions[article.slug] || article.resume.slice(0, 160), heading: article.titre, body: article.resume + '\n\n' + article.contenu, date: article.publication_date })
           }
         } catch (error) {
-          console.warn('[SEO] Éclairages non récupérés pendant le build :', error)
+          throw new Error('[SEO] Impossible de vérifier les Éclairages publics', { cause: error })
         }
+      } else {
+        throw new Error('[SEO] Configuration de lecture publique des Éclairages absente')
       }
       const articleEntries = entries.filter(e => e.path.startsWith('/eclairages/'))
       const themeEntries = entries.filter(e => e.path.startsWith('/themes/'))
@@ -150,7 +152,7 @@ function seoPages(mode: string) {
         .map(match => match[1])
         .filter(path => path === '/' || path === '/ecrire' || path === '/eclairages' || /^\/themes\/[a-z0-9-]+$/.test(path) || /^\/eclairages\/[a-z0-9-]+$/.test(path))
       const sitemapEntries = new Map<string, { path: string; date?: string }>()
-      for (const path of fallbackPaths) sitemapEntries.set(path, { path })
+      for (const path of fallbackPaths) if (!path.startsWith('/eclairages/')) sitemapEntries.set(path, { path })
       for (const entry of [{ path: '/' }, { path: '/ecrire' }, ...entries]) sitemapEntries.set(entry.path, { path: entry.path, date: 'date' in entry ? entry.date : undefined })
       const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + [...sitemapEntries.values()].map(entry => '  <url><loc>' + escapeXml(base + entry.path) + '</loc>' + (entry.date && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? '<lastmod>' + entry.date + '</lastmod>' : '') + '</url>').join('\n')
