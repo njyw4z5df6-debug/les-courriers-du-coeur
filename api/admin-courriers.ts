@@ -1,5 +1,3 @@
-import { requireAdmin } from './_push-auth'
-
 type Req = { method?: string; headers: Record<string, string | undefined>; body?: { id?: number; action?: string; pseudo?: string; before?: number; reported?: boolean } }
 type Res = { status: (code: number) => { json: (body: unknown) => void } }
 
@@ -20,7 +18,7 @@ export default async function handler(req: Req, res: Res) {
       if (user.id !== '9a845c2b-589b-4a22-ab88-f82f2ea103d3') return res.status(403).json({ error: 'Fonction réservée.' })
       if (req.method === 'GET') return res.status(200).json({ allowed: true })
       const pseudo = typeof req.body?.pseudo === 'string' ? req.body.pseudo.trim() : ''
-      if (pseudo.length < 2 || pseudo.length > 40 || /[\\r\\n<>]/.test(pseudo)) return res.status(400).json({ error: 'Pseudonyme invalide (2 à 40 caractères).' })
+      if (pseudo.length < 2 || pseudo.length > 40 || /[\r\n<>]/.test(pseudo)) return res.status(400).json({ error: 'Pseudonyme invalide (2 à 40 caractères).' })
       const response = await fetch(url + '/auth/v1/admin/users/' + encodeURIComponent(user.id), {
         method: 'PUT',
         headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
@@ -33,28 +31,9 @@ export default async function handler(req: Req, res: Res) {
       return res.status(500).json({ error: 'Service momentanément indisponible.' })
     }
   }
-  if (req.method === 'POST' && req.headers['x-cafe-moderation'] === '1') {
-    try {
-      const admin = await requireAdmin(req)
-      if (!admin) return res.status(403).json({ error: 'Accès réservé à l’administration.' })
-      const { action, id, before, reported } = req.body || {}
-      if (!action || !['list', 'hide', 'restore', 'suspend', 'resume', 'resolve'].includes(action)
-          || (action !== 'list' && (!Number.isSafeInteger(id) || Number(id) < 1))
-          || (before !== undefined && (!Number.isSafeInteger(before) || before < 1))) {
-        return res.status(400).json({ error: 'Action du Café invalide.' })
-      }
-      const result = await fetch(admin.url + '/rest/v1/rpc/cafe_admin', {
-        method: 'POST',
-        headers: { apikey: admin.service, Authorization: 'Bearer ' + admin.service, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, data: { id, before, reported } }),
-      })
-      if (!result.ok) return res.status(502).json({ error: 'La gestion du Café est indisponible.' })
-      return res.status(200).json(await result.json())
-    } catch {
-      return res.status(502).json({ error: 'La gestion du Café est indisponible.' })
-    }
+  if (req.method === 'POST' && req.headers['x-cafe-moderation'] !== '1') {
+    return res.status(405).json({ error: 'Méthode non autorisée.' })
   }
-  if (req.method === 'POST') return res.status(405).json({ error: 'Méthode non autorisée.' })
   if (req.method === 'GET' && req.headers['x-public-previews'] === '1') {
     try {
       const response = await fetch(url + '/rest/v1/courriers?select=id,created_at,pseudo,categorie,message,avatar&valide=eq.true&statut=eq.valide&order=created_at.desc&limit=100', {
@@ -85,6 +64,21 @@ export default async function handler(req: Req, res: Res) {
     const privileged = user.app_metadata?.role === 'admin' || user.app_metadata?.is_admin === true
     if (!(privileged || (allowedEmail && email === allowedEmail))) {
       return res.status(403).json({ error: 'Accès réservé à l’administration.' })
+    }
+    if (req.method === 'POST') {
+      const { action, id, before, reported } = req.body || {}
+      if (!action || !['list', 'hide', 'restore', 'suspend', 'resume', 'resolve'].includes(action)
+          || (action !== 'list' && (!Number.isSafeInteger(id) || Number(id) < 1))
+          || (before !== undefined && (!Number.isSafeInteger(before) || before < 1))) {
+        return res.status(400).json({ error: 'Action du Café invalide.' })
+      }
+      const result = await fetch(url + '/rest/v1/rpc/cafe_admin', {
+        method: 'POST',
+        headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, data: { id, before, reported } }),
+      })
+      if (!result.ok) return res.status(502).json({ error: 'La gestion du Café est indisponible.' })
+      return res.status(200).json(await result.json())
     }
     if (req.method === 'PATCH') {
       const id = Number(req.body?.id)
