@@ -4,6 +4,11 @@
       "source": "/comprendre/solitude-affective-pourquoi-je-me-sens-seul",
       "destination": "/guides/solitude-affective-pourquoi-je-me-sens-seul",
       "permanent": true
+    },
+    {
+      "source": "/comprendre/je-n-ai-plus-envie-de-rien-que-faire",
+      "destination": "/guides/je-n-ai-plus-envie-de-rien-que-faire",
+      "permanent": true
     }
   ],
   "rewrites": [
