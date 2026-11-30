@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Feather, CalendarDays, ChevronDown, ChevronUp, Pencil, Trash2 } from 'lucide-react'
-import { categories } from '../data/categories'
+import { categories, categoryLabel } from '../data/categories'
 
 type PlumeComment = { id: number; plume_id: number; pseudo: string; message: string; created_at: string }
 type Plume = { id: number; publication_date: string; categorie: string; texte: string }
@@ -76,7 +76,7 @@ export function AdminPlumes({ token }: { token: string }) {
 
   function reset() { setId(null); setDate(today()); setCategorie(categories[0].name); setTexte('') }
   function edit(item: Plume) {
-    setId(item.id); setDate(item.publication_date); setCategorie(item.categorie); setTexte(item.texte)
+    setId(item.id); setDate(item.publication_date); setCategorie(categoryLabel(item.categorie)); setTexte(item.texte)
     document.getElementById('plume-editor')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
   async function remove(item: Plume) {
@@ -127,7 +127,7 @@ export function AdminPlumes({ token }: { token: string }) {
       <div style={{ display: 'grid', gap: 12 }}>
         {(showAllPlumes ? entries : entries.slice(0, 5)).map(item => <article key={item.id} style={{ border: '1px solid #ebded5', background: '#fffaf6', borderRadius: 14, padding: 16 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 13, color: '#8f6258' }}><CalendarDays size={13} style={{ verticalAlign: 'middle' }}/> {new Date(item.publication_date + 'T12:00:00').toLocaleDateString('fr-FR')} · {item.categorie} · {item.publication_date > today() ? 'Programmée' : 'Publiée'}</span>
+            <span style={{ fontSize: 13, color: '#8f6258' }}><CalendarDays size={13} style={{ verticalAlign: 'middle' }}/> {new Date(item.publication_date + 'T12:00:00').toLocaleDateString('fr-FR')} · {categoryLabel(item.categorie)} · {item.publication_date > today() ? 'Programmée' : 'Publiée'}</span>
             <span style={{ display: 'flex', gap: 7 }}>
               <button type="button" className="button button-secondary" disabled={loading} onClick={() => edit(item)} aria-label="Modifier cette plume"><Pencil size={14}/> Modifier</button>
               <button type="button" className="button button-secondary" disabled={loading} onClick={() => void remove(item)} aria-label="Supprimer cette plume"><Trash2 size={14}/></button>

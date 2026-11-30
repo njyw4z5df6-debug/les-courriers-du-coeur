@@ -1,3 +1,4 @@
+import { categories, categoryLabel, categoryStorage } from '../src/data/categories'
 type Request = { method?: string; headers: Record<string, string | undefined>; body?: any; query?: Record<string, string | undefined> }
 type Response = { status: (code: number) => { json: (body: unknown) => void } }
 
@@ -18,7 +19,6 @@ async function adminConfig(req: Request, res: Response) {
   }
   return { url, key }
 }
-const CATEGORIES = ['Addictions','Famille','Idées noires & détresse psychologique','Parentalité à distance','Deuil','Violences','Anxiété / Dépression','Travail / Burn-out','Projets de vie (expatriation)','Conflits familiaux / Séparation conjugale']
 
 export default async function handler(req: Request, res: Response) {
   if (!['GET','POST','DELETE'].includes(req.method || '')) return res.status(405).json({ error: 'Méthode non autorisée.' })
@@ -44,7 +44,7 @@ export default async function handler(req: Request, res: Response) {
     const value = (v: unknown) => String(v || '').trim()
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value(slug)) || value(slug).length > 120) return res.status(400).json({error:'Adresse de l’article invalide.'})
     if (value(titre).length < 10 || value(titre).length > 180) return res.status(400).json({error:'Titre : 10 à 180 caractères.'})
-    if (!CATEGORIES.includes(categorie)) return res.status(400).json({error:'Catégorie invalide.'})
+    if (!(typeof categorie === 'string' && categories.some(item => item.name === categoryLabel(categorie)))) return res.status(400).json({error:'Catégorie invalide.'})
     if (value(resume).length < 40 || value(resume).length > 500) return res.status(400).json({error:'Résumé : 40 à 500 caractères.'})
     if (value(contenu).length < 300 || value(contenu).length > 25000) return res.status(400).json({error:'Article : 300 à 25 000 caractères.'})
     if (!Array.isArray(sources) || sources.length < 1 || sources.length > 15 || !sources.every((s: any) => typeof s?.auteur === 'string' && s.auteur.trim() && typeof s?.titre === 'string' && s.titre.trim() && typeof s?.url === 'string' && /^https:\/\//.test(s.url))) return res.status(400).json({error:'Ajoute au moins une source avec auteur, titre et lien HTTPS.'})
@@ -64,7 +64,7 @@ export default async function handler(req: Request, res: Response) {
     const publicationDate = published && previous?.published && previous.publication_date <= todayParis
       ? previous.publication_date
       : published ? todayParis : previous?.publication_date || todayParis
-    const record = {slug:value(slug),titre:value(titre),categorie,resume:value(resume),contenu:value(contenu),sources,publication_date:publicationDate,published,updated_at:new Date().toISOString()}
+    const record = {slug:value(slug),titre:value(titre),categorie:categoryStorage(categoryLabel(categorie)),resume:value(resume),contenu:value(contenu),sources,publication_date:publicationDate,published,updated_at:new Date().toISOString()}
     const response = await fetch(endpoint + (hasId ? '?id=eq.' + Number(id) : ''), {
       method:hasId ? 'PATCH' : 'POST',
       headers:{...headers,Prefer:'return=representation'},

@@ -1,3 +1,4 @@
+import { categoryLabel } from '../data/categories'
 import { useEffect, useState } from 'react'
 import { BookOpen, Heart, ArrowLeft } from 'lucide-react'
 
@@ -50,7 +51,7 @@ export function EclairagesPage({slug}:{slug?:string}) {
       {error&&<p role="status" style={{textAlign:'center',padding:30}}>Les éclairages sont momentanément indisponibles.</p>}
       {!loading&&!error&&slug&&!current&&<p style={{textAlign:'center',padding:30}}>Cet éclairage n’est pas disponible.</p>}
       {!loading&&!error&&current&&<article style={{padding:'30px 8px',color:'#654b3d'}}>
-        <p style={{color:'#956b5b'}}>{current.categorie} · {day(current.publication_date)}</p>
+        <p style={{color:'#956b5b'}}>{categoryLabel(current.categorie)} · {day(current.publication_date)}</p>
         <div style={{whiteSpace:'pre-wrap',lineHeight:1.95,fontSize:17,overflowWrap:'anywhere'}}>{current.contenu}</div>
         <section aria-labelledby="eclairages-sources" style={{borderTop:'1px solid #e9d8c2',marginTop:32,paddingTop:20}}>
           <h2 id="eclairages-sources" style={{fontFamily:'Georgia, serif',fontSize:25}}>Sources et références</h2>
@@ -72,7 +73,7 @@ export function EclairagesPage({slug}:{slug?:string}) {
       {!loading&&!error&&!slug&&<section style={{padding:'40px 8px',color:'#654b3d'}}>
         {articles.length===0?<div style={{textAlign:'center'}}><Heart size={24} style={{color:'#ad7967',margin:'0 auto 12px'}} aria-hidden="true"/><h2 style={{fontFamily:'Georgia, serif',fontWeight:400,fontSize:28}}>Bientôt, notre premier éclairage</h2><p style={{lineHeight:1.8}}>Chaque article sera relu et accompagné de ses références, de sa date et des auteurs des sources citées.</p></div>:
         <div style={{display:'grid',gap:18}}>{articles.map(a=><article key={a.id} style={{padding:24,background:'#fffaf6',border:'1px solid #e9d8c2',borderRadius:16}}>
-          <p style={{fontSize:13,color:'#956b5b'}}>{a.categorie} · {day(a.publication_date)}</p>
+          <p style={{fontSize:13,color:'#956b5b'}}>{categoryLabel(a.categorie)} · {day(a.publication_date)}</p>
           <h2 style={{fontFamily:'Georgia, serif',fontWeight:400,fontSize:27,margin:'9px 0',color:'#654b3d'}}>{a.titre}</h2>
           <p style={{lineHeight:1.8}}>{a.resume}</p>
           <a href={'/eclairages/'+a.slug} style={{color:'#855e45',textDecoration:'underline',fontWeight:600}}>Lire cet éclairage</a>
