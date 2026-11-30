@@ -33,13 +33,20 @@ export function HomePage() {
         <div className="cdc-hero-copy">
           <p className="cdc-eyebrow">DES MOTS PARTAGÉS<br />AVEC CONFIANCE</p>
           <div className="cdc-mobile-title" aria-hidden="true"><span>Les Courriers</span><em>du Cœur</em></div>
-          <p className="cdc-hero-text">Lisez les extraits sans compte. Avec un compte, vous pouvez lire les témoignages en entier ou écrire sous un pseudonyme.</p>
+          <p className="cdc-hero-text">Un espace pour écrire, lire, comprendre et échanger. Sous pseudonyme, à votre rythme, sans jugement.</p>
           <div className="cdc-actions">
             <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire sous un pseudonyme</a>
             <a className="cdc-button cdc-button-secondary" href="/#tous-les-courriers" onClick={(e) => { e.preventDefault(); document.getElementById('tous-les-courriers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>Lire les extraits</a>
           </div>
         </div>
       </section>
+
+      <nav className="cafe-pillars" aria-label="Les quatre espaces des Courriers du Cœur">
+        <a href="/#tous-les-courriers"><strong>Les Courriers du Cœur</strong><small>Témoigner</small></a>
+        <a href="/plumes"><strong>La Plume du Jour</strong><small>S’inspirer</small></a>
+        <a href="/eclairages"><strong>Les Éclairages du Cœur</strong><small>Comprendre</small></a>
+        <button type="button" onClick={() => window.dispatchEvent(new Event('cdc-open-cafe'))}><strong>Le Café du Cœur</strong><small>Échanger</small></button>
+      </nav>
 
       <section aria-labelledby="guides-home-title" style={{maxWidth:900,margin:'28px auto 22px',padding:'0 18px'}}>
         <h2 id="guides-home-title" style={{fontFamily:'Georgia,serif',fontWeight:400,color:'#654b3d',textAlign:'center'}}>Par où commencer ?</h2>

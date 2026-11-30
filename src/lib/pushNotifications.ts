@@ -12,6 +12,8 @@ export async function subscribeMemberToPush(): Promise<void> {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
     throw new Error('Les notifications push ne sont pas compatibles avec ce navigateur.')
   }
+  const permission = await Notification.requestPermission()
+  if (permission !== 'granted') throw new Error('Autorisez les notifications dans les réglages de votre appareil.')
   const responseKey = await fetch(import.meta.env.VITE_SUPABASE_URL + '/functions/v1/member-push-public-key', {
     headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY },
   })
@@ -20,9 +22,8 @@ export async function subscribeMemberToPush(): Promise<void> {
   if (typeof vapidKey !== 'string' || !vapidKey) throw new Error('Clé push indisponible.')
   const session = await getFreshUserSession()
   if (!session) throw new Error('Reconnectez-vous pour activer les notifications.')
-  const permission = await Notification.requestPermission()
-  if (permission !== 'granted') throw new Error('Autorisez les notifications dans les réglages de votre appareil.')
-  const registration = await navigator.serviceWorker.register('/sw.js')
+  await navigator.serviceWorker.register('/sw.js')
+  const registration = await navigator.serviceWorker.ready
   const subscription = await registration.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: decodeVapidKey(vapidKey),

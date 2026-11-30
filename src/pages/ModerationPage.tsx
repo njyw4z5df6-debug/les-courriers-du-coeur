@@ -1,3 +1,4 @@
+import { AdminCafe } from '../components/AdminCafe'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Check, LogOut, MessageCircle, Send, ShieldCheck, X } from 'lucide-react'
@@ -336,6 +337,8 @@ export function ModerationPage() {
             <button className="button button-secondary" type="button" disabled={loading} onClick={() => void loadModeration(token)}>{loading ? 'Actualisation…' : '↻ Actualiser'}</button>
           </div>
         </section>
+
+        <AdminCafe key={token} token={token} />
 
         <section aria-label="Notifications administrateur" style={{margin:'0 0 24px',padding:20,border:'1px solid #e8d5c7',borderRadius:18}}>
           <h2 style={{fontSize:22,margin:'0 0 8px'}}>🔔 Alertes nouveaux courriers</h2>

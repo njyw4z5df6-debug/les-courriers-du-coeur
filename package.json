@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/realtime-js": "2.120.0",
     "@vercel/analytics": "^2.0.1",
     "@vitejs/plugin-react": "latest",
     "lucide-react": "latest",
@@ -20,13 +21,13 @@
   },
   "devDependencies": {
     "@eslint/js": "latest",
+    "@types/node": "^22.15.0",
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "eslint": "latest",
     "eslint-plugin-react-hooks": "latest",
     "eslint-plugin-react-refresh": "latest",
     "globals": "latest",
-    "typescript-eslint": "latest",
-    "@types/node": "^22.15.0"
+    "typescript-eslint": "latest"
   }
 }
