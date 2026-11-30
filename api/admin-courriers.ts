@@ -1,4 +1,6 @@
-type Req = { method?: string; headers: Record<string, string | undefined>; body?: { id?: number; action?: string; pseudo?: string } }
+import { requireAdmin } from './_push-auth'
+
+type Req = { method?: string; headers: Record<string, string | undefined>; body?: { id?: number; action?: string; pseudo?: string; before?: number; reported?: boolean } }
 type Res = { status: (code: number) => { json: (body: unknown) => void } }
 
 export default async function handler(req: Req, res: Res) {
@@ -29,6 +31,27 @@ export default async function handler(req: Req, res: Res) {
     } catch (error) {
       console.error('Personal pseudonym update failed', error)
       return res.status(500).json({ error: 'Service momentanément indisponible.' })
+    }
+  }
+  if (req.method === 'POST' && req.headers['x-cafe-moderation'] === '1') {
+    try {
+      const admin = await requireAdmin(req)
+      if (!admin) return res.status(403).json({ error: 'Accès réservé à l’administration.' })
+      const { action, id, before, reported } = req.body || {}
+      if (!action || !['list', 'hide', 'restore', 'suspend', 'resume', 'resolve'].includes(action)
+          || (action !== 'list' && (!Number.isSafeInteger(id) || Number(id) < 1))
+          || (before !== undefined && (!Number.isSafeInteger(before) || before < 1))) {
+        return res.status(400).json({ error: 'Action du Café invalide.' })
+      }
+      const result = await fetch(admin.url + '/rest/v1/rpc/cafe_admin', {
+        method: 'POST',
+        headers: { apikey: admin.service, Authorization: 'Bearer ' + admin.service, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, data: { id, before, reported } }),
+      })
+      if (!result.ok) return res.status(502).json({ error: 'La gestion du Café est indisponible.' })
+      return res.status(200).json(await result.json())
+    } catch {
+      return res.status(502).json({ error: 'La gestion du Café est indisponible.' })
     }
   }
   if (req.method === 'POST') return res.status(405).json({ error: 'Méthode non autorisée.' })

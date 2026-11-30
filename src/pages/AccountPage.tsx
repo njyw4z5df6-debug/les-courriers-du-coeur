@@ -3,13 +3,16 @@ import type { FormEvent } from 'react'
 import { Bell, LogOut, UserRound } from 'lucide-react'
 import { track } from '@vercel/analytics'
 import { clearUserSession, getFreshUserSession, getUserSession, saveUserSession } from '../lib/userAuth'
+import { CafeSettings } from '../components/CafeSettings'
 import { subscribeMemberToPush, unsubscribeMemberFromPush } from '../lib/pushNotifications'
 
 type Mode = 'login' | 'signup'
 
 export function AccountPage() {
   const [mode, setMode] = useState<Mode>('login')
-  const returnToWrite = new URLSearchParams(window.location.search).get('retour') === 'ecrire'
+  const destination = new URLSearchParams(window.location.search).get('retour')
+  const returnToWrite = destination === 'ecrire'
+  const returnToCafe = destination === 'cafe'
   const [email, setEmail] = useState('')
   const [pseudo, setPseudo] = useState('')
   const [password, setPassword] = useState('')
@@ -93,7 +96,7 @@ export function AccountPage() {
           })
           setSession(getUserSession())
           track('compte_inscription_reussie', { origine: returnToWrite ? 'courrier' : 'direct' })
-          if (returnToWrite) { window.location.assign('/ecrire'); return }
+          if (returnToWrite || returnToCafe) { window.location.assign(returnToCafe ? '/?cafe=ouvrir' : '/ecrire'); return }
           setStatus('Votre compte est créé et vous êtes connecté·e.')
         } else {
           track('compte_inscription_confirmation_requise')
@@ -122,7 +125,7 @@ export function AccountPage() {
         })
         setSession(getUserSession())
         track('compte_connexion_reussie', { origine: returnToWrite ? 'courrier' : 'direct' })
-        if (returnToWrite) { window.location.assign('/ecrire'); return }
+        if (returnToWrite || returnToCafe) { window.location.assign(returnToCafe ? '/?cafe=ouvrir' : '/ecrire'); return }
         setStatus('Connexion réussie.')
       }
 
@@ -244,6 +247,7 @@ export function AccountPage() {
             ))}
             {noticePrefs.push && <button type="button" className="button button-secondary" onClick={activatePush}>Autoriser les notifications sur cet appareil</button>}
             <p style={{fontSize: 12, lineHeight: 1.6, margin: '12px 0 0'}}>Vous pouvez choisir les deux modes. Sur iPhone, les notifications push nécessitent l’ajout du site à l’écran d’accueil et votre autorisation. Les e-mails de réponse sont facultatifs et ne contiennent pas votre témoignage.</p>
+            <CafeSettings key={session.email} />
           </div>
           <div className="account-actions">
             <a className="button button-primary" href="/">Accéder au site</a>

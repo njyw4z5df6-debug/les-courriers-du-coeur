@@ -10,10 +10,15 @@ import { EclairagesPage } from './pages/EclairagesPage'
 import { SearchArticlePage } from './pages/SearchArticlePage'
 import searchArticles from './data/searchArticles.json'
 import { SearchGuidePage, searchGuides } from './pages/SearchGuidePage'
+import { Cafe } from './components/Cafe'
 import { DailyPlume } from './components/DailyPlume'
 
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  return <><Page path={path} />{path !== '/moderation' && <Cafe />}</>
+}
+
+function Page({ path }: { path: string }) {
 
   if (path.startsWith('/comprendre/')) { const slug = path.slice('/comprendre/'.length); if (searchArticles.some(article => article.slug === slug)) return <><Header /><SearchArticlePage slug={slug} /><Footer /><Analytics /></> }
 
