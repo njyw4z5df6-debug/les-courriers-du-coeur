@@ -22,7 +22,8 @@ export async function subscribeMemberToPush(): Promise<void> {
   if (typeof vapidKey !== 'string' || !vapidKey) throw new Error('Clé push indisponible.')
   const session = await getFreshUserSession()
   if (!session) throw new Error('Reconnectez-vous pour activer les notifications.')
-  const registration = await navigator.serviceWorker.register('/sw.js')
+  await navigator.serviceWorker.register('/sw.js')
+  const registration = await navigator.serviceWorker.ready
   const subscription = await registration.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: decodeVapidKey(vapidKey),
