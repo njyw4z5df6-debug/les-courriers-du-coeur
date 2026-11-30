@@ -1,3 +1,4 @@
+import { categories, categoryLabel, categoryStorage } from '../src/data/categories'
 type ApiResponse = { status: (code: number) => { json: (body: unknown) => void } }
 type ApiRequest = { method?: string; headers: Record<string, string | undefined> }
 
@@ -51,11 +52,6 @@ async function countRows(url: string, key: string, table: string, filter = ''): 
 }
 
 
-const ALLOWED_CATEGORIES = [
-  'Addictions', 'Famille', 'Idées noires & détresse psychologique', 'Parentalité à distance', 'Deuil', 'Violences',
-  'Anxiété / Dépression', 'Travail / Burn-out',
-  'Projets de vie (expatriation)', 'Conflits familiaux / Séparation conjugale',
-]
 
 function todayParis() {
   return new Intl.DateTimeFormat('en-CA', {
@@ -90,10 +86,10 @@ export default async function handler(req: any, res: any) {
     const date = String(publication_date || '')
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date + 'T12:00:00Z')))
       return res.status(400).json({ error: 'Date invalide.' })
-    if (!ALLOWED_CATEGORIES.includes(categorie)) return res.status(400).json({ error: 'Choisis une catégorie.' })
+    if (!(typeof categorie === 'string' && categories.some(item => item.name === categoryLabel(categorie)))) return res.status(400).json({ error: 'Choisis une catégorie.' })
     if (!bodyText || bodyText.length > 2000) return res.status(400).json({ error: 'Écris un texte de 1 à 2 000 caractères.' })
 
-    const record = { publication_date: date, categorie, texte: bodyText, updated_at: new Date().toISOString() }
+    const record = { publication_date: date, categorie: categoryStorage(categoryLabel(categorie)), texte: bodyText, updated_at: new Date().toISOString() }
     const hasId = id !== undefined && id !== null
     if (hasId && (!Number.isSafeInteger(Number(id)) || Number(id) <= 0)) return res.status(400).json({ error: 'Publication invalide.' })
     const response = await fetch(endpoint + (hasId ? '?id=eq.' + Number(id) : '?on_conflict=publication_date'), {
