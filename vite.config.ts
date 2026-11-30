@@ -4,9 +4,6 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const base = 'https://www.lescourriersducoeur.fr'
-const canonicalPilotSlug = 'solitude-affective-pourquoi-je-me-sens-seul'
-const canonicalPilotPath = '/guides/' + canonicalPilotSlug
-const retiredPilotPath = '/comprendre/' + canonicalPilotSlug
 const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 const seoDescriptions: Record<string, string> = {
   'se-sentir-seul-au-milieu-des-autres': 'Pourquoi se sentir seul même entouré de ses proches ? Comprendre la solitude émotionnelle, ses causes et les façons de retrouver des liens sincères.',
@@ -52,16 +49,27 @@ function seoPages(mode: string) {
           body: match[3] + '\n\n' + (guides[match[1]] ? guides[match[1]].title + '\n\n' + guides[match[1]].paragraphs.join('\n\n') + '\n\n' + (guides[match[1]].faq || []).map(([question, answer]) => question + '\n' + answer).join('\n\n') : ''),
         })
       }
+      const config = JSON.parse(await readFile(join(process.cwd(), 'vercel.json'), 'utf8')) as {
+        redirects?: { source: string; destination: string; permanent?: boolean }[]
+      }
+      const guideRedirects = new Map(
+        (config.redirects || [])
+          .filter(({ source, destination, permanent }) => permanent && /^\/comprendre\/[a-z0-9-]+$/.test(source)
+            && destination === '/guides/' + source.slice('/comprendre/'.length))
+          .map(({ source, destination }) => [source, destination]),
+      )
+      if (!guideRedirects.has('/comprendre/solitude-affective-pourquoi-je-me-sens-seul')) {
+        throw new Error('[SEO] Redirection permanente manquante pour le guide pilote de la solitude affective.')
+      }
       const focusedArticles = JSON.parse(await readFile(join(process.cwd(), 'src/data/searchArticles.json'), 'utf8')) as {slug:string;title:string;description:string;sections:[string,string][]}[]
-      for (const article of focusedArticles.filter(article => article.slug !== canonicalPilotSlug)) entries.push({
+      for (const article of focusedArticles.filter(article => !guideRedirects.has('/comprendre/' + article.slug))) entries.push({
         path: '/comprendre/' + article.slug,
         title: article.title + ' | Les Courriers du Cœur',
         description: article.description.slice(0,160),
         heading: article.title,
         body: article.description + '\n\n' + article.sections.map(([heading,body])=>heading+'\n'+body).join('\n\n'),
       })
-      const searchGuides = JSON.parse(await readFile(join(process.cwd(), 'src/data/searchArticles.json'), 'utf8')) as { slug: string; title: string; description: string; sections: [string,string][] }[]
-      for (const guide of searchGuides) {
+      for (const guide of focusedArticles) {
         entries.push({path:'/guides/'+guide.slug,title:guide.title+' | Les Courriers du Cœur',description:guide.description,heading:guide.title,body:guide.description+'\n\n'+guide.sections.map(([h,p])=>h+'\n'+p).join('\n\n')})
       }
       entries.push({
@@ -98,9 +106,10 @@ function seoPages(mode: string) {
       const themeEntries = entries.filter(e => e.path.startsWith('/themes/'))
       const guideEntries = entries.filter(e => e.path.startsWith('/guides/'))
       const entriesByPath = new Map(entries.map(entry => [entry.path, entry]))
-      // Keep related links in article order, using the preferred path for the pilot only.
+      // Garder l’ordre des articles et pointer directement vers les guides migrés.
       const focusedEntries = focusedArticles.flatMap(({ slug }) => {
-        const entry = entriesByPath.get(slug === canonicalPilotSlug ? canonicalPilotPath : '/comprendre/' + slug)
+        const path = '/comprendre/' + slug
+        const entry = entriesByPath.get(guideRedirects.get(path) || path)
         return entry ? [entry] : []
       })
       for (const entry of entries) {
@@ -115,10 +124,16 @@ function seoPages(mode: string) {
         const links = related ?? (entry.path === '/ecrire' ? themeEntries : entry.path.startsWith('/guides/') ? guideEntries.filter(e=>e.path!==entry.path) : entry.path === '/eclairages' ? articleEntries : entry.path.startsWith('/comprendre/') ? focusedEntries.filter(e => e.path !== entry.path) : entry.path.startsWith('/themes/') ? [...focusedEntries,...articleEntries].slice(0, 8) : entry.path.startsWith('/eclairages/') ? articleEntries.filter(e => e.path !== entry.path).slice(0, 5) : [])
         const linkSection = links.length ? '<nav aria-label="Autres articles"><h2>' + (related ? 'Guides sur ce thème' : 'À découvrir également') + '</h2><ul>' + links.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul></nav>' : ''
         const themeSection = entry.path === '/eclairages' || entry.path.startsWith('/eclairages/') ? '<nav aria-label="Thèmes"><h2>Explorer les thèmes</h2><ul>' + themeEntries.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul></nav>' : ''
+        const guideSection = entry.path.startsWith('/guides/')
+          ? '<nav aria-label="Poursuivre la lecture"><ul>' + themeEntries
+            .filter(theme => theme.relatedGuides?.includes(entry.path.slice('/guides/'.length)))
+            .map(theme => '<li><a href="' + escapeHtml(theme.path) + '">' + escapeHtml(theme.heading) + '</a></li>').join('')
+            + '<li><a href="/eclairages">Découvrir les Éclairages du Cœur</a></li></ul></nav>'
+          : ''
         const writeLink = entry.path === '/guides/perdre-un-parent-a-l-age-adulte'
           ? '<p>Vous pouvez aussi <a href="/ecrire">écrire sous un pseudonyme</a> à votre rythme.</p>'
           : ''
-        const visible = '<main style="max-width:900px;margin:50px auto;padding:24px;font-family:Georgia,serif;color:#654b3d"><h1>' + escapeHtml(entry.heading) + '</h1><p style="white-space:pre-wrap;line-height:1.8">' + escapeHtml(entry.body) + '</p>' + writeLink + linkSection + themeSection + '</main>'
+        const visible = '<main style="max-width:900px;margin:50px auto;padding:24px;font-family:Georgia,serif;color:#654b3d"><h1>' + escapeHtml(entry.heading) + '</h1><p style="white-space:pre-wrap;line-height:1.8">' + escapeHtml(entry.body) + '</p>' + writeLink + guideSection + linkSection + themeSection + '</main>'
         const schema = entry.path.startsWith('/eclairages/') ? {
           '@context': 'https://schema.org',
           '@type': 'Article',
@@ -159,8 +174,10 @@ function seoPages(mode: string) {
       for (const path of expectedPaths) {
         if (!sitemapEntries.has(path)) throw new Error('[SEO] URL manquante du sitemap : ' + path)
       }
-      if (!sitemapEntries.has(canonicalPilotPath) || sitemapEntries.has(retiredPilotPath)) {
-        throw new Error('[SEO] Le sitemap doit contenir uniquement le guide canonique de la solitude affective.')
+      for (const [source, destination] of guideRedirects) {
+        if (!sitemapEntries.has(destination) || sitemapEntries.has(source)) {
+          throw new Error('[SEO] Le sitemap doit contenir uniquement la destination de la redirection : ' + destination)
+        }
       }
       if (articleEntries.length === 0) {
         console.warn('[SEO] Aucun article récupéré depuis Supabase : vérifier les variables VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY et les règles de lecture publique. Les URLs de secours sont conservées.')
