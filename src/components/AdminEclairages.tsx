@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BookOpen, Pencil, Trash2 } from 'lucide-react'
-import { categories } from '../data/categories'
+import { categories, categoryLabel } from '../data/categories'
 
 type Source = { auteur: string; titre: string; url: string }
 type Article = { id: number; slug: string; titre: string; categorie: string; resume: string; contenu: string; sources: Source[]; publication_date: string; published: boolean }
@@ -28,7 +28,7 @@ export function AdminEclairages({token}:{token:string}) {
   useEffect(()=>{void load()},[token])
   function edit(article:Article) {
     setId(article.id)
-    setForm({slug:article.slug,titre:article.titre,categorie:article.categorie,resume:article.resume,contenu:article.contenu,sources:article.sources,publication_date:article.publication_date,published:article.published})
+    setForm({slug:article.slug,titre:article.titre,categorie:categoryLabel(article.categorie),resume:article.resume,contenu:article.contenu,sources:article.sources,publication_date:article.publication_date,published:article.published})
     document.getElementById('eclairages-editor')?.scrollIntoView({behavior:'smooth',block:'start'})
   }
   function reset() {setId(null);setForm(blank())}
@@ -88,7 +88,7 @@ export function AdminEclairages({token}:{token:string}) {
     <h3 style={{margin:'24px 0 12px'}}>Tes éclairages</h3>
     {items.length===0&&<p>Aucun article enregistré pour le moment.</p>}
     <div style={{display:'grid',gap:12}}>{items.map(a=><article key={a.id} style={{padding:16,border:'1px solid #ebded5',borderRadius:14,background:'#fffaf6'}}>
-      <strong>{a.titre}</strong><p style={{fontSize:13}}>{a.categorie} · {a.publication_date} · {a.published?(a.publication_date>parisToday()?'Date future (ancien article)':'Publié'):'Brouillon'}</p>
+      <strong>{a.titre}</strong><p style={{fontSize:13}}>{categoryLabel(a.categorie)} · {a.publication_date} · {a.published?(a.publication_date>parisToday()?'Date future (ancien article)':'Publié'):'Brouillon'}</p>
       <p>{a.resume}</p>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" className="button button-secondary" onClick={()=>edit(a)} disabled={loading}><Pencil size={14}/> Modifier</button><button type="button" className="button button-secondary" onClick={()=>void remove(a)} disabled={loading}><Trash2 size={14}/> Supprimer</button></div>
     </article>)}</div>
