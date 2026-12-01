@@ -1,3 +1,4 @@
+import { DictationField } from './DictationField'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Heart, MessageCircle, Send } from 'lucide-react'
@@ -68,7 +69,7 @@ export function PlumeInteractions({ plumeId }: { plumeId: number }) {
     <form onSubmit={submit} style={{marginTop: 17, display: 'grid', gap: 9}}>
       <label htmlFor={'plume-comment-' + plumeId} style={{fontSize: 14, fontWeight: 600, color: '#6f5148'}}>Un mot en retour ?</label>
       {session ? <>
-        <textarea id={'plume-comment-' + plumeId} value={message} onChange={e => setMessage(e.target.value)} maxLength={2000} rows={3} placeholder="Partagez ce que cette plume vous inspire…" required style={{width: '100%', padding: 12, border: '1px solid #e6d8cc', borderRadius: 10, background: '#fff'}}/>
+        <DictationField id={'plume-comment-' + plumeId} value={message} onValueChange={setMessage} maxLength={2000} rows={3} placeholder="Partagez ce que cette plume vous inspire…" required style={{width: '100%', padding: 12, border: '1px solid #e6d8cc', borderRadius: 10, background: '#fff'}}/>
         <button type="submit" disabled={busy || !message.trim()} className="button button-secondary" style={{justifySelf: 'start'}}><Send size={15}/> Envoyer mon commentaire</button>
         <small style={{color: '#8b746a'}}>Les commentaires sont publiés après modération.</small>
       </> : <a href="/compte" style={{fontSize: 13, color: '#87594e'}}>Connectez-vous pour laisser un cœur ou un commentaire.</a>}

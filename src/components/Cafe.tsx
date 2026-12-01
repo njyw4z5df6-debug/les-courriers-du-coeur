@@ -1,3 +1,4 @@
+import { DictationField } from './DictationField'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Coffee, X } from 'lucide-react'
@@ -302,8 +303,8 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
         {problem && <p className="cafe-feedback" role="alert">{problem} <button type="button" onClick={() => void refresh()}>Réessayer</button></p>}
         {status?.suspended ? <p className="cafe-feedback">Les publications sont suspendues pour votre compte.</p> : <form className="cafe-compose" onSubmit={send}>
           {reply && <div className="cafe-reply">En réponse à {reply.pseudo} <button type="button" onClick={() => { request.current = ''; setReply(undefined) }}>Annuler</button></div>}
-          <textarea aria-label="Votre message" placeholder="Votre message…" value={draft} maxLength={1500} rows={2}
-            onChange={event => { request.current = ''; setDraft(event.target.value) }} />
+          <DictationField aria-label="Votre message" placeholder="Votre message…" value={draft} maxLength={1500} rows={2}
+            onValueChange={value => { request.current = ''; setDraft(value) }} />
           <button type="submit" disabled={!status || sending || !draft.trim()}>{sending ? 'Envoi…' : 'Envoyer'}</button>
         </form>}
       </>}
