@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ComponentPropsWithoutRef } from 'react'
 import { Mic, Square } from 'lucide-react'
+import { Proofreading } from './Proofreading'
 import './dictation.css'
 
 type Recognition = {
@@ -158,5 +159,7 @@ export function DictationField({ value, onValueChange, maxLength, ...field }: Pr
       {phase === 'listening' ? 'Arrêter' : 'Dicter'}
     </button>
     <p className="dictation-status" role="status">{status}</p>
+    <Proofreading value={value} onValueChange={onValueChange} maxLength={maxLength}
+      disabled={field.disabled || field.readOnly || phase !== 'idle'} />
   </div>
 }
