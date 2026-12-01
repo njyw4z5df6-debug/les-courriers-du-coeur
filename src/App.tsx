@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Analytics } from '@vercel/analytics/react'
+import { AudienceMeasurement } from './components/AudienceMeasurement'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { HomePage } from './pages/HomePage'
@@ -15,24 +17,33 @@ import { DailyPlume } from './components/DailyPlume'
 
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
-  return <><Page path={path} />{path !== '/moderation' && <Cafe />}</>
+  const [audienceSettings, setAudienceSettings] = useState(false)
+  const openAudienceSettings = () => setAudienceSettings(true)
+  return <>
+    <Page path={path} onAudienceSettings={openAudienceSettings} />
+    {path !== '/moderation' && <>
+      <Cafe />
+      <AudienceMeasurement path={path} settingsOpen={audienceSettings} onClose={() => setAudienceSettings(false)} />
+    </>}
+  </>
 }
 
-function Page({ path }: { path: string }) {
+function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: () => void }) {
+  const footer = <Footer onAudienceSettings={onAudienceSettings} />
 
-  if (path.startsWith('/comprendre/')) { const slug = path.slice('/comprendre/'.length); if (searchArticles.some(article => article.slug === slug)) return <><Header /><SearchArticlePage slug={slug} /><Footer /><Analytics /></> }
+  if (path.startsWith('/comprendre/')) { const slug = path.slice('/comprendre/'.length); if (searchArticles.some(article => article.slug === slug)) return <><Header /><SearchArticlePage slug={slug} />{footer}<Analytics /></> }
 
   if (path.startsWith('/themes/')) {
     const slug = path.slice('/themes/'.length)
-    if (themePages.some((theme) => theme.slug === slug)) return <><Header /><ThemePage slug={slug} /><Footer /><Analytics /></>
+    if (themePages.some((theme) => theme.slug === slug)) return <><Header /><ThemePage slug={slug} />{footer}<Analytics /></>
   }
 
-  if (path.startsWith('/guides/')) { const slug = path.slice('/guides/'.length); if (searchGuides.some(g => g.slug === slug)) return <><Header /><SearchGuidePage slug={slug} /><Footer /><Analytics /></> }
+  if (path.startsWith('/guides/')) { const slug = path.slice('/guides/'.length); if (searchGuides.some(g => g.slug === slug)) return <><Header /><SearchGuidePage slug={slug} />{footer}<Analytics /></> }
 
-  if (path === '/plumes') return <><Header /><main style={{padding:'36px 16px 80px',minHeight:'65vh'}}><DailyPlume /></main><Footer /><Analytics /></>
+  if (path === '/plumes') return <><Header /><main style={{padding:'36px 16px 80px',minHeight:'65vh'}}><DailyPlume /></main>{footer}<Analytics /></>
 
-  if (path === '/eclairages') return <><Header /><EclairagesPage /><Footer /><Analytics /></>
-  if (path.startsWith('/eclairages/')) return <><Header /><EclairagesPage slug={path.slice('/eclairages/'.length)} /><Footer /><Analytics /></>
+  if (path === '/eclairages') return <><Header /><EclairagesPage />{footer}<Analytics /></>
+  if (path.startsWith('/eclairages/')) return <><Header /><EclairagesPage slug={path.slice('/eclairages/'.length)} />{footer}<Analytics /></>
 
   if (path === '/moderation') {
     return (
@@ -47,7 +58,7 @@ function Page({ path }: { path: string }) {
       <>
         <Header />
         <WritePage />
-        <Footer />
+        {footer}
         <Analytics />
       </>
     )
@@ -58,7 +69,7 @@ function Page({ path }: { path: string }) {
       <>
         <Header />
         <AccountPage />
-        <Footer />
+        {footer}
         <Analytics />
       </>
     )
@@ -68,7 +79,7 @@ function Page({ path }: { path: string }) {
     <>
       <Header />
       <HomePage />
-      <Footer />
+      {footer}
       <Analytics />
     </>
   )
