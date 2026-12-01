@@ -51,10 +51,18 @@ async function countRows(url: string, key: string, table: string, filter = ''): 
 }
 
 
+// Keep current category names in sync with src/data/categories.ts.
+// Historical names remain accepted so existing plumes can still be edited.
 const ALLOWED_CATEGORIES = [
-  'Addictions', 'Famille', 'Idées noires & détresse psychologique', 'Parentalité à distance', 'Deuil', 'Violences',
-  'Anxiété / Dépression', 'Travail / Burn-out',
-  'Projets de vie (expatriation)', 'Conflits familiaux / Séparation conjugale',
+  'Addictions & Dépendances', 'Famille & Amitié', 'Idées noires & détresse psychologique',
+  'Parentalité à distance', 'Deuil & Perte', 'Violences & Emprise',
+  'Anxiété, Dépression & Stress', 'Travail & Épuisement professionnel',
+  'Projets de vie & Nouveaux départs', 'Conflits familiaux / Séparation conjugale',
+  'Solitude & Isolement', 'Amour & Relations de couple',
+  'Enfance & Blessures du passé', 'Confiance & Estime de soi',
+  'Reconstruction & Résilience',
+  'Addictions', 'Famille', 'Deuil', 'Violences',
+  'Anxiété / Dépression', 'Travail / Burn-out', 'Projets de vie (expatriation)',
 ]
 
 function todayParis() {
