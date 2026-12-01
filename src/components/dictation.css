@@ -1,0 +1,84 @@
+.dictation-field {
+  min-width: 0;
+  display: grid;
+  gap: .35rem;
+}
+
+.dictation-field .dictation-button {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: .4rem;
+  min-height: 2.75rem;
+  padding: .3rem .7rem;
+  border: 1px solid #d9bea0;
+  border-radius: .55rem;
+  background: #fffaf1;
+  color: #654538;
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+}
+
+.dictation-status {
+  margin: 0;
+  font-size: .85rem;
+}
+
+.dictation-status:empty {
+  margin-top: -.35rem;
+}
+
+.cafe-compose > [type='submit'] {
+  align-self: start;
+}
+
+.dictation-button:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+.proofreading-review {
+  display: grid;
+  gap: .55rem;
+  padding: .6rem;
+  border: 1px solid #d9bea0;
+  border-radius: .55rem;
+  text-align: left;
+}
+
+.proofreading-suggestions, .proofreading-preview {
+  max-height: 7rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.proofreading-suggestions label {
+  display: grid;
+  gap: .2rem;
+  margin-bottom: .35rem;
+  font-size: .85rem;
+}
+
+.proofreading-suggestions select {
+  max-width: 100%;
+  color: #44332b;
+  background: #fffaf1;
+}
+
+.proofreading-preview {
+  white-space: pre-wrap;
+  margin: 0;
+  font-size: .9rem;
+}
+
+.proofreading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.cafe-panel form.cafe-compose {
+  max-height: 48vh;
+  overflow: auto;
+}

@@ -1,3 +1,4 @@
+import { DictationField } from './DictationField'
 import { categoryGuideSlugs, categoryLabel } from '../data/categories'
 import searchArticles from '../data/searchArticles.json'
 import { useEffect, useMemo, useState } from 'react'
@@ -301,10 +302,8 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
                             <span>Votre pseudo</span>
                             <input value={replyPseudo} readOnly maxLength={40} required />
                           </label>
-                          <label>
-                            <span>Votre message</span>
-                            <textarea value={replyMessage} onChange={(e) => setReplyMessage(e.target.value)} rows={4} maxLength={20000} required />
-                          </label>
+                          <label htmlFor="courrier-reponse"><span>Votre message</span></label>
+                          <DictationField id="courrier-reponse" value={replyMessage} onValueChange={setReplyMessage} rows={4} maxLength={20000} required />
                           <button className="button button-primary public-reply-submit" type="submit" disabled={replyStatus === 'sending'}>
                             <Send size={15} /> {replyStatus === 'sending' ? 'Envoi…' : 'Envoyer ma réponse'}
                           </button>
