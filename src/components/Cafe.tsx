@@ -231,10 +231,14 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
     setSending(true)
     request.current ||= crypto.randomUUID()
     try {
-      await cafeMember('send', { body: draft, reply_to: reply?.id, request_id: request.current })
+      const result = await cafeMember<{ status?: 'pending' | 'published' | 'rejected' }>(
+        'send', { body: draft, reply_to: reply?.id, request_id: request.current },
+      )
       request.current = ''
       setDraft('')
       setReply(undefined)
+      setFeedback(result.status === 'pending' ? 'Message transmis à la modération.'
+        : result.status === 'rejected' ? 'Ce message a été refusé par la modération.' : 'Message publié.')
       await refresh()
     } catch (error) { setProblem(error instanceof Error ? error.message : 'Impossible d’envoyer le message.') }
     finally { setSending(false) }
@@ -299,11 +303,12 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
           </article>)}
           {history?.newer && <button type="button" disabled={paging} onClick={() => void page('newer')}>Messages suivants</button>}
         </div>
+        {Boolean(status?.pending) && <p className="cafe-feedback">Messages en attente de validation · {status?.pending}</p>}
         {feedback && <p className="cafe-feedback" role="status">{feedback}</p>}
         {problem && <p className="cafe-feedback" role="alert">{problem} <button type="button" onClick={() => void refresh()}>Réessayer</button></p>}
         {status?.suspended ? <p className="cafe-feedback">Les publications sont suspendues pour votre compte.</p> : <form className="cafe-compose" onSubmit={send}>
           {reply && <div className="cafe-reply">En réponse à {reply.pseudo} <button type="button" onClick={() => { request.current = ''; setReply(undefined) }}>Annuler</button></div>}
-          <DictationField aria-label="Votre message" placeholder="Votre message…" value={draft} maxLength={1500} rows={2}
+          <DictationField aria-label="Votre message" placeholder="Votre message…" value={draft} maxLength={1500} rows={2} disabled={sending}
             onValueChange={value => { request.current = ''; setDraft(value) }} />
           <button type="submit" disabled={!status || sending || !draft.trim()}>{sending ? 'Envoi…' : 'Envoyer'}</button>
         </form>}

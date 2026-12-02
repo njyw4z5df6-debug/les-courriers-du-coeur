@@ -67,8 +67,9 @@ export default async function handler(req: Req, res: Res) {
     }
     if (req.method === 'POST') {
       const { action, id, before, reported } = req.body || {}
-      if (!action || !['list', 'hide', 'restore', 'suspend', 'resume', 'resolve'].includes(action)
-          || (action !== 'list' && (!Number.isSafeInteger(id) || Number(id) < 1))
+      const listing = action === 'list' || action === 'list_pending'
+      if ((!listing && !['hide', 'restore', 'suspend', 'resume', 'resolve', 'approve', 'reject'].includes(action ?? ''))
+          || (!listing && (!Number.isSafeInteger(id) || Number(id) < 1))
           || (before !== undefined && (!Number.isSafeInteger(before) || before < 1))) {
         return res.status(400).json({ error: 'Action du Café invalide.' })
       }
@@ -77,7 +78,13 @@ export default async function handler(req: Req, res: Res) {
         headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, data: { id, before, reported } }),
       })
-      if (!result.ok) return res.status(502).json({ error: 'La gestion du Café est indisponible.' })
+      if (!result.ok) {
+        const detail = await result.json().catch(() => null)
+        if ((action === 'approve' || action === 'reject') && detail?.code === '22023' && typeof detail.message === 'string') {
+          return res.status(409).json({ error: detail.message })
+        }
+        return res.status(502).json({ error: 'La gestion du Café est indisponible.' })
+      }
       return res.status(200).json(await result.json())
     }
     if (req.method === 'PATCH') {
