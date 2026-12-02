@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ComponentPropsWithoutRef } from 'react'
 import { Mic, Square } from 'lucide-react'
 import { Proofreading } from './Proofreading'
@@ -24,7 +24,17 @@ type RecognitionConstructor = {
 }
 
 const language: LanguageOptions = { langs: ['fr-FR'], processLocally: true }
-const keyboardHelp = 'Touchez le micro du clavier de votre appareil, s’il est disponible, puis relisez le texte.'
+const keyboardHelp = 'Touchez le champ de texte si le clavier est fermé, puis touchez le micro du clavier pour parler.'
+
+function getLocalRecognition() {
+  const browser = window as Window & {
+    SpeechRecognition?: RecognitionConstructor
+    webkitSpeechRecognition?: RecognitionConstructor
+  }
+  return [browser.SpeechRecognition, browser.webkitSpeechRecognition].find(
+    candidate => candidate?.available && 'processLocally' in candidate.prototype,
+  )
+}
 
 type Props = Omit<ComponentPropsWithoutRef<'textarea'>, 'onChange' | 'value'> & {
   value: string
@@ -35,6 +45,10 @@ export function DictationField({ value, onValueChange, maxLength, ...field }: Pr
   const textarea = useRef<HTMLTextAreaElement>(null)
   const recognition = useRef<Recognition | null>(null)
   const mounted = useRef(false)
+  const helpId = useId()
+  const [localRecognition] = useState(getLocalRecognition)
+  const [useKeyboard, setUseKeyboard] = useState(!localRecognition)
+  const [showKeyboardHelp, setShowKeyboardHelp] = useState(false)
   const [phase, setPhase] = useState<'idle' | 'preparing' | 'listening' | 'stopping'>('idle')
   const [status, setStatus] = useState('')
 
@@ -48,8 +62,9 @@ export function DictationField({ value, onValueChange, maxLength, ...field }: Pr
     }
   }, [])
 
-  function showKeyboardHelp() {
-    setStatus(keyboardHelp)
+  function focusForKeyboard() {
+    setShowKeyboardHelp(true)
+    // Keep focus within the click that opened the keyboard on iOS.
     textarea.current?.focus()
   }
 
@@ -59,34 +74,34 @@ export function DictationField({ value, onValueChange, maxLength, ...field }: Pr
       return
     }
 
-    const browser = window as Window & { SpeechRecognition?: RecognitionConstructor }
-    const SpeechRecognition = browser.SpeechRecognition
-    if (!SpeechRecognition?.available || !('processLocally' in SpeechRecognition.prototype)) {
-      showKeyboardHelp()
+    if (useKeyboard || !localRecognition?.available) {
+      setStatus('')
+      focusForKeyboard()
       return
     }
 
     setPhase('preparing')
     setStatus('Préparation de la dictée…')
     try {
-      const availability = await SpeechRecognition.available(language)
+      const availability = await localRecognition.available(language)
       if (!mounted.current) return
       if (availability !== 'available') {
-        if (availability === 'downloadable' && SpeechRecognition.install && await SpeechRecognition.install(language)) {
+        if (availability === 'downloadable' && localRecognition.install && await localRecognition.install(language)) {
           if (mounted.current) setStatus('Le français est prêt. Touchez de nouveau « Dicter ».')
         } else if (mounted.current) {
-          showKeyboardHelp()
+          setUseKeyboard(true)
+          setShowKeyboardHelp(true)
+          setStatus('')
         }
         if (mounted.current) setPhase('idle')
         return
       }
 
-      const active = new SpeechRecognition()
+      const active = new localRecognition()
       active.processLocally = true
       active.lang = 'fr-FR'
       active.continuous = true
       let draft = textarea.current?.value ?? value
-      let failed = false
       recognition.current = active
 
       active.onresult = ({ resultIndex, results }) => {
@@ -110,14 +125,17 @@ export function DictationField({ value, onValueChange, maxLength, ...field }: Pr
       }
       active.onerror = ({ error }) => {
         if (recognition.current !== active) return
-        failed = true
-        setStatus(error === 'not-allowed' ? 'Le navigateur n’a pas autorisé le micro. ' + keyboardHelp : 'La dictée a été interrompue. ' + keyboardHelp)
+        recognition.current = null
+        setPhase('idle')
+        setUseKeyboard(true)
+        setShowKeyboardHelp(true)
+        setStatus(error === 'not-allowed' ? 'Le navigateur n’a pas autorisé le micro.' : 'La dictée a été interrompue.')
       }
       active.onend = () => {
         if (recognition.current !== active) return
         recognition.current = null
         setPhase('idle')
-        if (!failed) setStatus('Dictée terminée. Vous pouvez relire et modifier le texte.')
+        setStatus('Dictée terminée. Vous pouvez relire et modifier le texte.')
       }
 
       active.start()
@@ -126,7 +144,9 @@ export function DictationField({ value, onValueChange, maxLength, ...field }: Pr
     } catch {
       recognition.current = null
       setPhase('idle')
-      showKeyboardHelp()
+      setUseKeyboard(true)
+      setShowKeyboardHelp(true)
+      setStatus('')
     }
   }
 
@@ -150,13 +170,15 @@ export function DictationField({ value, onValueChange, maxLength, ...field }: Pr
   }, [phase])
 
   return <div className="dictation-field">
+    {showKeyboardHelp && <p className="dictation-keyboard-help" id={helpId} role="status">{keyboardHelp}</p>}
     <textarea {...field} ref={textarea} value={value} maxLength={maxLength}
+      aria-describedby={showKeyboardHelp ? [field['aria-describedby'], helpId].filter(Boolean).join(' ') : field['aria-describedby']}
       readOnly={field.readOnly || phase === 'listening' || phase === 'stopping'}
       onChange={event => onValueChange(event.target.value)} />
     <button type="button" className="dictation-button" onClick={phase === 'listening' ? stop : () => void start()}
       disabled={field.disabled || field.readOnly || phase === 'preparing' || phase === 'stopping'}>
       {phase === 'listening' ? <Square size={15} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
-      {phase === 'listening' ? 'Arrêter' : 'Dicter'}
+      {phase === 'listening' ? 'Arrêter' : useKeyboard ? 'Dicter avec le clavier' : 'Dicter'}
     </button>
     <p className="dictation-status" role="status">{status}</p>
     <Proofreading value={value} onValueChange={onValueChange} maxLength={maxLength}
