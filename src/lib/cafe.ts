@@ -1,6 +1,6 @@
 import { getFreshUserSession } from './userAuth'
 
-export type CafeStatus = { unread: number; last_read: number; suspended: boolean; internal: boolean; push: boolean }
+export type CafeStatus = { unread: number; last_read: number; suspended: boolean; internal: boolean; push: boolean; pending?: number }
 export type CafeMessage = {
   id: number
   author: string | null
@@ -14,6 +14,7 @@ export type CafeMessage = {
 export type CafeHistory = { messages: CafeMessage[]; first_unread: number | null; older: boolean; newer: boolean }
 export type CafeBlocked = { author: string; pseudo: string }
 export type CafeReport = CafeMessage & { hidden: boolean; suspended: boolean | null; reports: number; reasons: string | null }
+export type CafeSubmission = Pick<CafeMessage, 'id' | 'pseudo' | 'body' | 'sent_at'>
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY
