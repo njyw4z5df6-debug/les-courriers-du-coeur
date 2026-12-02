@@ -3,7 +3,7 @@ import { categoryGuideSlugs, categoryLabel } from '../data/categories'
 import searchArticles from '../data/searchArticles.json'
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { BookOpen, ChevronDown, ChevronUp, Feather, MessageCircle, Send } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronUp, Feather, Heart, MessageCircle, Send } from 'lucide-react'
 import { track } from '@vercel/analytics'
 import { getFreshUserSession, getUserSession, saveUserSession } from '../lib/userAuth'
 import { avatarSymbol } from '../lib/avatar'
@@ -280,7 +280,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
                         <div className={reply.est_admin ? 'public-reply public-reply-admin' : 'public-reply'} key={reply.id} style={{marginLeft: Math.min(depth, 4) * 16, borderLeft: depth ? '2px solid #d6b99f' : undefined, paddingLeft: depth ? 12 : undefined}}>
                           <div className="public-reply-meta">
                             <strong>{reply.est_admin ? 'Les Courriers du Cœur' : reply.pseudo}</strong>
-                            {reply.est_admin && <span>♡ Réponse de l’équipe</span>}
+                            {reply.est_admin && <span><Heart size={12} aria-hidden="true" /> On vous répond</span>}
                             <time>{new Date(reply.created_at).toLocaleDateString('fr-FR')}</time>
                           </div>
                           <ExpandableText text={reply.message} />

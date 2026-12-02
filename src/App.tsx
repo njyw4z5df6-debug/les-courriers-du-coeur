@@ -12,6 +12,8 @@ import { EclairagesPage } from './pages/EclairagesPage'
 import { SearchArticlePage } from './pages/SearchArticlePage'
 import searchArticles from './data/searchArticles.json'
 import { SearchGuidePage, searchGuides } from './pages/SearchGuidePage'
+import cafePage from './data/cafePage.json'
+import { getUserSession } from './lib/userAuth'
 import { Cafe } from './components/Cafe'
 import { DailyPlume } from './components/DailyPlume'
 
@@ -39,6 +41,17 @@ function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: 
   }
 
   if (path.startsWith('/guides/')) { const slug = path.slice('/guides/'.length); if (searchGuides.some(g => g.slug === slug)) return <><Header /><SearchGuidePage slug={slug} />{footer}<Analytics /></> }
+
+  if (path === cafePage.path) return <><Header /><main className="cafe-landing">
+    <h1>{cafePage.heading}</h1>
+    {cafePage.body.split('\n\n').map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+    <a className="cafe-join" href="/compte?retour=cafe" onClick={event => {
+      if (getUserSession()) {
+        event.preventDefault()
+        window.dispatchEvent(new Event('cdc-open-cafe'))
+      }
+    }}>{cafePage.cta}</a>
+  </main>{footer}<Analytics /></>
 
   if (path === '/plumes') return <><Header /><main style={{padding:'36px 16px 80px',minHeight:'65vh'}}><DailyPlume /></main>{footer}<Analytics /></>
 

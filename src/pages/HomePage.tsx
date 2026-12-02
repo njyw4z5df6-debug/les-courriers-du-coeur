@@ -45,7 +45,7 @@ export function HomePage() {
         <a href="/#tous-les-courriers"><strong>Les Courriers du Cœur</strong><small>Témoigner</small></a>
         <a href="/plumes"><strong>La Plume du Jour</strong><small>S’inspirer</small></a>
         <a href="/eclairages"><strong>Les Éclairages du Cœur</strong><small>Comprendre</small></a>
-        <button type="button" onClick={() => window.dispatchEvent(new Event('cdc-open-cafe'))}><strong>Le Café du Cœur</strong><small>Échanger</small></button>
+        <a href="/cafe-du-coeur"><strong>Le Café du Cœur</strong><small>Échanger</small></a>
       </nav>
 
       <section aria-labelledby="guides-home-title" style={{maxWidth:900,margin:'28px auto 22px',padding:'0 18px'}}>

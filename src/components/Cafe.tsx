@@ -318,7 +318,7 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
       aria-controls={opened ? 'cafe-panel' : undefined} aria-expanded={opened}
       aria-label={'Le Café du Cœur' + (unread ? ', ' + (unread >= 100 ? '99+' : unread) + ' messages non lus' : '')}>
       <span className="cafe-toggle-label">Le Café du Cœur</span>
-      <span className="cafe-bubble"><Coffee size={23} />{!!unread && <span className="cafe-count" aria-hidden="true">{unread >= 100 ? '99+' : unread}</span>}</span>
+      <span className="cafe-bubble"><Coffee size={28} />{!!unread && <span className="cafe-count" aria-hidden="true">{unread >= 100 ? '99+' : unread}</span>}</span>
     </button>
   </div>
 }
