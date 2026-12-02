@@ -346,6 +346,7 @@
 .public-replies{display:grid;gap:10px;margin-top:16px}
 .public-reply{padding:14px 16px;border-left:3px solid;border-radius:0 8px 8px 0}
 .public-reply-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:6px;font-size:11px}
+.public-reply-admin .public-reply-meta > span{display:inline-flex;align-items:center;gap:4px}
 .public-reply p{margin:0;line-height:1.55;font-size:12px}
 .public-reply-form{margin-top:18px;padding:18px;background:#fff7eb;border:1px solid rgba(190,141,61,.18);border-radius:10px}
 .public-reply-form label{display:grid;gap:6px;margin:10px 0;font-size:11px;font-weight:600}
