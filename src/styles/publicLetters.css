@@ -271,9 +271,6 @@
   color:#a9595d;
 }
 .public-reply-admin .public-reply-meta span{
-  display:inline-flex;
-  align-items:center;
-  gap:4px;
   padding:4px 8px;
   border-radius:999px;
   background:#ead2c8;
