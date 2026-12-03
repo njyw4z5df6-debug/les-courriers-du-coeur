@@ -134,8 +134,11 @@ function seoPages(mode: string) {
         const writeLink = entry.path === '/guides/perdre-un-parent-a-l-age-adulte'
           ? '<p>Vous pouvez aussi <a href="/ecrire">écrire sous un pseudonyme</a> à votre rythme.</p>'
           : ''
+        const writeActions = entry.path === '/ecrire'
+          ? '<p><a href="/compte?retour=ecrire&amp;mode=inscription">Créer mon compte pour écrire</a> · <a href="/compte?retour=ecrire">Me connecter pour écrire</a></p>'
+          : ''
         const cafeLink = entry.path === cafePage.path ? '<p><a href="/compte?retour=cafe">' + escapeHtml(cafePage.cta) + '</a></p>' : ''
-        const visible = '<main style="max-width:900px;margin:50px auto;padding:24px;font-family:Georgia,serif;color:#654b3d"><h1>' + escapeHtml(entry.heading) + '</h1><p style="white-space:pre-wrap;line-height:1.8">' + escapeHtml(entry.body) + '</p>' + cafeLink + writeLink + guideSection + linkSection + themeSection + '</main>'
+        const visible = '<main style="max-width:900px;margin:50px auto;padding:24px;font-family:Georgia,serif;color:#654b3d"><h1>' + escapeHtml(entry.heading) + '</h1><p style="white-space:pre-wrap;line-height:1.8">' + escapeHtml(entry.body) + '</p>' + cafeLink + writeActions + writeLink + guideSection + linkSection + themeSection + '</main>'
         const schema = entry.path.startsWith('/eclairages/') ? {
           '@context': 'https://schema.org',
           '@type': 'Article',

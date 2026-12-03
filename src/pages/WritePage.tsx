@@ -15,7 +15,20 @@ export function WritePage() {
   const url = import.meta.env.VITE_SUPABASE_URL
   const key = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-  if (!session) return <main className="account-shell"><section className="account-card"><div className="account-icon"><PenLine /></div><p className="script-label">Votre courrier</p><h1>Écrire mon courrier</h1><p className="account-copy">Connectez-vous ou créez votre compte pour écrire sous un pseudonyme. Votre adresse e-mail ne sera pas affichée et votre courrier sera publié après modération.</p><div className="account-actions"><a className="button button-primary" href="/compte?retour=ecrire">Se connecter ou créer un compte</a></div></section></main>
+  if (!session) return (
+    <main className="account-shell">
+      <section className="account-card">
+        <div className="account-icon"><PenLine /></div>
+        <p className="script-label">Votre courrier</p>
+        <h1>Écrire mon courrier</h1>
+        <p className="account-copy">Quelques lignes suffisent pour commencer. Votre adresse e-mail reste privée. Seul votre pseudonyme s’affiche et votre courrier est relu avant d’être publié.</p>
+        <div className="account-actions">
+          <a className="button button-primary" href="/compte?retour=ecrire&amp;mode=inscription">Créer mon compte pour écrire</a>
+        </div>
+        <p className="account-copy">Déjà membre ? <a href="/compte?retour=ecrire">Me connecter pour écrire</a>.</p>
+      </section>
+    </main>
+  )
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
