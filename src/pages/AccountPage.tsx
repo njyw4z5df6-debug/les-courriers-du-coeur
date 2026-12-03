@@ -9,10 +9,11 @@ import { subscribeMemberToPush, unsubscribeMemberFromPush } from '../lib/pushNot
 type Mode = 'login' | 'signup'
 
 export function AccountPage() {
-  const [mode, setMode] = useState<Mode>('login')
-  const destination = new URLSearchParams(window.location.search).get('retour')
+  const params = new URLSearchParams(window.location.search)
+  const destination = params.get('retour')
   const returnToWrite = destination === 'ecrire'
   const returnToCafe = destination === 'cafe'
+  const [mode, setMode] = useState<Mode>(() => returnToWrite && params.get('mode') === 'inscription' ? 'signup' : 'login')
   const [email, setEmail] = useState('')
   const [pseudo, setPseudo] = useState('')
   const [password, setPassword] = useState('')
