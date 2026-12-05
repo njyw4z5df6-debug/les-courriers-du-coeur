@@ -1,0 +1,28 @@
+.daily-positive-phrase {
+  box-sizing: border-box;
+  width: min(760px, calc(100% - 32px));
+  margin: 18px auto 16px;
+  padding: 14px 18px 16px;
+  border: 1px solid #e8d5be;
+  border-radius: 16px;
+  background: #fff9f0;
+  color: #654538;
+  text-align: center;
+}
+
+.daily-positive-phrase .daily-positive-phrase-title {
+  margin: 0 0 5px;
+  color: #784b3b;
+  font: 600 0.72rem/1.45 system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.daily-positive-phrase .daily-positive-phrase-copy {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: clamp(1.13rem, 3.8vw, 1.52rem);
+  font-style: italic;
+  line-height: 1.38;
+  text-wrap: pretty;
+}

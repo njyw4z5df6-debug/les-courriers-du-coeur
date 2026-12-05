@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { track } from '@vercel/analytics'
 import { categories } from '../data/categories'
 import { PublicLetters } from '../components/PublicLetters'
+import { DailyPositivePhrase } from '../components/DailyPositivePhrase'
 
 export function HomePage() {
   useEffect(() => {
@@ -40,6 +41,8 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      <DailyPositivePhrase />
 
       <nav className="cafe-pillars" aria-label="Les quatre espaces des Courriers du Cœur">
         <a href="/#tous-les-courriers"><strong>Les Courriers du Cœur</strong><small>Témoigner</small></a>
