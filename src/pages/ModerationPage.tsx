@@ -56,6 +56,23 @@ export function ModerationPage() {
     return () => window.clearInterval(refresh)
   }, [token])
 
+  useEffect(() => {
+    let current = true
+    if (token && 'serviceWorker' in navigator && 'Notification' in window && Notification.permission === 'granted') {
+      void (async () => {
+        const registration = await navigator.serviceWorker.getRegistration('/')
+        const subscription = await registration?.pushManager?.getSubscription()
+        if (!subscription) return
+        const response = await fetch('/api/push-subscribe', {
+          method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...subscription.toJSON(), action: 'status' }),
+        })
+        if (response.ok && (await response.json()).active && current) setPushEnabled(true)
+      })().catch(() => {})
+    }
+    return () => { current = false }
+  }, [token])
+
   async function enablePush() {
     if (!token) return
     setPushStatus('')
@@ -65,7 +82,7 @@ export function ModerationPage() {
       }
       const permission = await Notification.requestPermission()
       if (permission !== 'granted') throw new Error('Autorise les notifications dans les réglages de ton iPhone.')
-      const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' })
+      await navigator.serviceWorker.register('/sw.js', { scope: '/' })
       const ready = await navigator.serviceWorker.ready
       const keyResponse = await fetch('/api/push-config', { headers: { Authorization: 'Bearer ' + token } })
       if (!keyResponse.ok) { const detail = await keyResponse.text().catch(() => ''); throw new Error('Configuration des notifications : erreur HTTP ' + keyResponse.status + (detail ? ' — ' + detail.slice(0, 140) : '') + '. Si erreur 401, déconnecte-toi puis reconnecte-toi.') }
@@ -81,7 +98,7 @@ export function ModerationPage() {
       if (!save.ok) { const detail = await save.json().catch(() => null) as { error?: string } | null; throw new Error('Enregistrement iPhone : erreur HTTP ' + save.status + (detail?.error ? ' — ' + detail.error : '') + '.') }
       setPushEnabled(true)
       setPushStatus('Notifications activées sur cet iPhone 💌')
-      void registration
+
     } catch (error) {
       setPushStatus(error instanceof Error ? error.message : 'Activation impossible.')
     }
@@ -341,9 +358,16 @@ export function ModerationPage() {
         <AdminCafe key={token} token={token} />
 
         <section aria-label="Notifications administrateur" style={{margin:'0 0 24px',padding:20,border:'1px solid #e8d5c7',borderRadius:18}}>
-          <h2 style={{fontSize:22,margin:'0 0 8px'}}>🔔 Alertes nouveaux courriers</h2>
-          <p className="moderation-copy">Reçois une notification sur ton iPhone dès qu’un courrier attend une validation, sans recevoir d’e-mail.</p>
+          <h2 style={{fontSize:22,margin:'0 0 8px'}}>🔔 Alertes de modération</h2>
+          <p className="moderation-copy">Reçois une alerte pour les courriers, leurs réponses, les commentaires des Plumes et les messages du Café à valider.</p>
           <button className="button button-secondary" type="button" onClick={() => void enablePush()} disabled={pushEnabled}>{pushEnabled ? '✓ Notifications activées' : 'Activer les notifications sur cet iPhone'}</button>
+          {pushEnabled && <button className="button button-secondary" type="button" onClick={async () => {
+            try {
+              const worker = await navigator.serviceWorker.ready
+              await worker.showNotification('Les Courriers du Cœur', {body: 'Essai de notification sur cet appareil.', tag: 'test-local'})
+              setPushStatus('Notification de test demandée sur cet appareil.')
+            } catch { setPushStatus('Cet appareil a refusé la notification de test.') }
+          }}>Tester l’affichage sur cet appareil</button>}
           {pushStatus && <p role="status" style={{marginTop:10}}>{pushStatus}</p>}
         </section>
 
