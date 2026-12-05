@@ -1,0 +1,83 @@
+const phrases = [
+  'Crois en toi, même quand ta confiance parle tout bas.',
+  'Tu peux commencer petit. Ça compte quand même.',
+  'Ce que tu n’as pas fini hier n’efface pas ce que tu as fait.',
+  'Dis-toi aujourd’hui ce que tu dirais à quelqu’un que tu aimes.',
+  'Même dans une journée ordinaire, tu as le droit de te trouver formidable.',
+  'Tu peux avancer à ton rythme, même si les autres marchent vite.',
+  'Ton sourire n’a rien à prouver. Garde-le pour ce qui te fait vraiment rire.',
+  'Tu n’as pas à être au top pour mériter de la douceur.',
+  'Le premier essai n’a pas besoin d’être le bon.',
+  'Aujourd’hui, garde un peu de temps pour quelque chose qui te fait du bien.',
+  'Ce que tu fais discrètement peut compter beaucoup.',
+  'Une idée de travers peut quand même faire une très belle journée.',
+  'Tu peux être fière ou fier de ce que personne n’a vu.',
+  'Ce matin, laisse une petite place à la bonne surprise.',
+  'Tu peux te faire confiance sans avoir toutes les réponses.',
+  'Ce que tu aimes chez les autres, pense aussi à le chercher chez toi.',
+  'Un petit pas dans la bonne direction vaut mieux qu’un grand plan qui t’épuise.',
+  'La journée n’est pas obligée de commencer sur les chapeaux de roues.',
+  'Tu as le droit de changer d’avis sans refaire le procès de l’ancien.',
+  'Parfois, une bonne idée commence par : et si j’essayais ?',
+  'Le monde n’a pas besoin d’une version parfaite de toi.',
+  'Accorde-toi le même crédit qu’aux gens que tu encourages.',
+  'Tu peux faire une pause avant d’avoir tout terminé.',
+  'Même quand tu doutes, ton avis mérite d’être entendu.',
+  'Essaie de ne pas passer trop vite sur ce qui s’est bien passé.',
+  'Ta curiosité vaut bien une petite place dans ton agenda.',
+  'Un rire imprévu suffit parfois à changer la couleur d’une journée.',
+  'Choisis une chose faisable. Tu n’as pas à porter toute la journée d’un coup.',
+  'Il y a des jours où tenir bon, c’est aussi savoir lever le pied.',
+  'Tu peux faire les choses sérieusement sans te prendre au sérieux.',
+  'Prends une minute pour savourer ce que tu aurais oublié hier.',
+  'Il n’est pas trop tard pour essayer une autre façon de faire.',
+  'Tu peux te réjouir de ce que tu as fait sans attendre qu’on le remarque.',
+  'Ne confonds pas une hésitation avec un manque de courage.',
+  'Il est possible de faire les choses avec soin sans se mettre la pression.',
+  'Tu as déjà surmonté des débuts qui te paraissaient compliqués.',
+  'Garde de la place pour les gens avec qui tu peux être toi.',
+  'Tu n’as pas à justifier chaque petit plaisir.',
+  'Ta journée vaut plus que la liste de ce que tu as coché.',
+  'Même un tout petit oui à toi-même peut faire du bien.',
+  'Quelque chose de simple peut te plaire. Ça suffit comme raison.',
+  'Tu peux apprendre sans te juger à chaque étape.',
+  'Commence par le pas qui est à ta portée, pas par celui qui impressionne.',
+  'Un compliment sincère se reçoit aussi avec un simple merci.',
+  'Ce jour mérite de ne pas être jugé à sa première heure.',
+  'Tu peux avoir le cœur léger sans que tout soit réglé.',
+  'Tu n’as pas à faire entrer toutes tes envies dans le même jour.',
+  'Un peu de malice et un peu de douceur font bon ménage.',
+  'La gentillesse que tu donnes aux autres te va bien aussi.',
+  'Tu peux être à la fois sensible et solide.',
+  'Tu as le droit d’aimer les choses qui te ressemblent.',
+  'Un bon moment n’a pas besoin d’être spectaculaire.',
+  'Tu peux choisir de rire de l’imprévu plutôt que de sauver le programme.',
+  'Regarde le chemin fait, pas seulement la distance qu’il reste.',
+  'Tu as le droit de dire non et de rester quelqu’un de bien.',
+  'Ta façon de penser n’a pas besoin de ressembler à celle des autres.',
+  'Tu peux remettre le reste à demain et profiter un peu de maintenant.',
+  'Une bonne journée peut simplement contenir un bon quart d’heure.',
+  'Fais-toi une place parmi les personnes dont tu prends soin.',
+  'Laisse la journée te surprendre avant de décider à quoi elle va ressembler.',
+] as const
+
+const parisClock = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: 'Europe/Paris',
+  calendar: 'gregory',
+  numberingSystem: 'latn',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  hourCycle: 'h23',
+})
+const dayMs = 86_400_000
+const firstDay = Date.UTC(2026, 11, 6)
+
+export function getDailyPositivePhrase(now: Date = new Date()): string {
+  const civil = Object.fromEntries(parisClock.formatToParts(now).map(({ type, value }) => [type, value]))
+  // Count Paris calendar days, not 24-hour periods in local time (DST changes).
+  const parisDay = Date.UTC(Number(civil.year), Number(civil.month) - 1, Number(civil.day))
+  const offset = (parisDay - firstDay) / dayMs - (Number(civil.hour) < 8 ? 1 : 0)
+  return phrases[((offset % phrases.length) + phrases.length) % phrases.length]
+}
