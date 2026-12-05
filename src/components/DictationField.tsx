@@ -2,11 +2,12 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { ComponentPropsWithoutRef } from 'react'
 import { Mic, Square } from 'lucide-react'
 import { Proofreading } from './Proofreading'
-import { recordDictation, transcribeDictation } from '../lib/microphoneDictation'
+import { streamDictation } from '../lib/microphoneDictation'
 import './dictation.css'
 
 type Recognition = {
   lang: string
+  interimResults: boolean
   continuous: boolean
   processLocally: boolean
   onresult: ((event: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null
@@ -50,7 +51,7 @@ export function DictationField({ value, onValueChange, maxLength, ...field }: Pr
   const mounted = useRef(false)
   const helpId = useId()
   const [localRecognition] = useState(getLocalRecognition)
-  const canRecord = typeof MediaRecorder !== 'undefined' && typeof OfflineAudioContext !== 'undefined'
+  const canRecord = typeof AudioContext !== 'undefined'
     && Boolean(navigator.mediaDevices?.getUserMedia)
   const [skipRecognition, setSkipRecognition] = useState(false)
   const useKeyboard = !canRecord && (!localRecognition || skipRecognition)
@@ -84,26 +85,24 @@ export function DictationField({ value, onValueChange, maxLength, ...field }: Pr
     setPhase('preparing')
     setStatus('Autorisez l’accès au micro si votre navigateur vous le demande.')
     try {
-      const audio = await recordDictation(signal, stop => {
-        stopRecording.current = stop
-        setPhase('listening')
-        setStatus('Le micro écoute. Touchez « Arrêter » quand vous avez fini. Durée maximale : 25 secondes.')
+      const base = textarea.current?.value ?? value
+      let heard = false
+      await streamDictation(signal, {
+        status: text => { if (!signal.aborted) setStatus(text) },
+        listening: stop => {
+          stopRecording.current = stop
+          setPhase('listening')
+          setStatus('À vous ! Les mots apparaissent pendant que vous parlez.')
+        },
+        text: words => {
+          if (signal.aborted) return
+          heard = true
+          const next = base + (base && !/\s$/.test(base) ? ' ' : '') + words
+          onValueChange(maxLength === undefined ? next : next.slice(0, maxLength))
+          if (maxLength !== undefined && next.length >= maxLength) stopRecording.current?.()
+        },
       })
-      signal.throwIfAborted()
-      setPhase('stopping')
-      setStatus('Préparation de la transcription. La première utilisation peut prendre un moment.')
-      const transcript = (await transcribeDictation(audio, signal, () => {
-        setStatus('Transcription en cours sur votre appareil…')
-      })).trim()
-      if (!transcript) {
-        setStatus('Aucune parole détectée. Vous pouvez réessayer.')
-        return
-      }
-      const draft = textarea.current?.value ?? value
-      const separator = draft && !/\s$/.test(draft) ? ' ' : ''
-      const next = draft + separator + transcript
-      onValueChange(maxLength === undefined ? next : next.slice(0, maxLength))
-      setStatus('Dictée terminée. Relisez le texte ou touchez « Corriger mon texte ».')
+      if (!signal.aborted) setStatus(heard ? 'Dictée terminée. Vous pouvez relire ou corriger votre texte.' : 'Aucune parole détectée. Vous pouvez réessayer.')
     } catch (error) {
       if (signal.aborted) return
       setOfferKeyboard(true)
@@ -141,14 +140,9 @@ export function DictationField({ value, onValueChange, maxLength, ...field }: Pr
       const availability = await localRecognition.available(language)
       if (!mounted.current) return
       if (availability !== 'available') {
-        if (availability === 'downloadable' && localRecognition.install && await localRecognition.install(language)) {
-          if (mounted.current) setStatus('Le français est prêt. Touchez de nouveau « Dicter ».')
-        } else if (mounted.current) {
-          setSkipRecognition(true)
-          setShowKeyboardHelp(!canRecord)
-          setStatus(canRecord ? 'Touchez de nouveau « Dicter » pour utiliser le micro.' : '')
-        }
-        if (mounted.current) setPhase('idle')
+        setSkipRecognition(true)
+        if (canRecord) await startRecording()
+        else { setPhase('idle'); focusForKeyboard() }
         return
       }
 
@@ -156,27 +150,16 @@ export function DictationField({ value, onValueChange, maxLength, ...field }: Pr
       active.processLocally = true
       active.lang = 'fr-FR'
       active.continuous = true
-      let draft = textarea.current?.value ?? value
+      active.interimResults = true
+      const base = textarea.current?.value ?? value
       recognition.current = active
 
-      active.onresult = ({ resultIndex, results }) => {
+      active.onresult = ({ results }) => {
         if (recognition.current !== active) return
-        for (let i = resultIndex; i < results.length; i++) {
-          const result = results[i]
-          if (!result.isFinal || !result[0].transcript.trim()) continue
-          const separator = draft && !/\s$/.test(draft) ? ' ' : ''
-          draft += separator + result[0].transcript.trim()
-          if (maxLength !== undefined && draft.length >= maxLength) {
-            draft = draft.slice(0, maxLength)
-            onValueChange(draft)
-            recognition.current = null
-            active.abort()
-            setPhase('idle')
-            setStatus('Le champ est plein. Relisez votre texte avant de l’envoyer.')
-            return
-          }
-          onValueChange(draft)
-        }
+        const words = Array.from(results, result => result[0].transcript.trim()).filter(Boolean).join(' ')
+        const next = base + (base && words && !/\s$/.test(base) ? ' ' : '') + words
+        onValueChange(maxLength === undefined ? next : next.slice(0, maxLength))
+        if (maxLength !== undefined && next.length >= maxLength) active.stop()
       }
       active.onerror = ({ error }) => {
         if (recognition.current !== active) return
@@ -208,6 +191,7 @@ export function DictationField({ value, onValueChange, maxLength, ...field }: Pr
 
   function stop() {
     if (stopRecording.current) {
+      setPhase('stopping')
       stopRecording.current()
       return
     }
@@ -233,7 +217,7 @@ export function DictationField({ value, onValueChange, maxLength, ...field }: Pr
     {showKeyboardHelp && <p className="dictation-keyboard-help" id={helpId} role="status">{keyboardHelp}</p>}
     <textarea {...field} ref={textarea} value={value} maxLength={maxLength}
       aria-describedby={showKeyboardHelp ? [field['aria-describedby'], helpId].filter(Boolean).join(' ') : field['aria-describedby']}
-      readOnly={field.readOnly || phase === 'listening' || phase === 'stopping'}
+      readOnly={field.readOnly || phase !== 'idle'}
       onChange={event => onValueChange(event.target.value)} />
     <button type="button" className="dictation-button" onClick={phase === 'listening' ? stop : () => void start()}
       disabled={field.disabled || field.readOnly || phase === 'preparing' || phase === 'stopping'}>
