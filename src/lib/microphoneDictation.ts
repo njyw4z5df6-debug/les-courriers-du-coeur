@@ -1,89 +1,100 @@
-const recordingLimitMs = 25_000
-const transcriptionLimitMs = 90_000
+import type { KaldiRecognizer, Model } from 'vosk-browser'
 
-type SpeechResponse = { ready: true } | { text: string } | { error: true }
-
-export async function recordDictation(signal: AbortSignal, onStart: (stop: () => void) => void) {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-  const release = () => stream.getTracks().forEach(track => track.stop())
-
-  try {
-    signal.throwIfAborted()
-    const recorder = new MediaRecorder(stream)
-    const audio: Blob[] = []
-    return await new Promise<Blob>((resolve, reject) => {
-      const stop = () => {
-        if (recorder.state === 'recording') recorder.stop()
-        release()
-      }
-      const timer = window.setTimeout(stop, recordingLimitMs)
-      const cleanup = () => {
-        window.clearTimeout(timer)
-        signal.removeEventListener('abort', abort)
-      }
-      const abort = () => {
-        cleanup()
-        stop()
-        reject(signal.reason)
-      }
-      recorder.ondataavailable = ({ data }) => { if (data.size) audio.push(data) }
-      recorder.onstop = () => {
-        cleanup()
-        resolve(new Blob(audio, { type: recorder.mimeType }))
-      }
-      recorder.onerror = () => {
-        cleanup()
-        reject(new Error('Microphone recording failed'))
-      }
-      signal.addEventListener('abort', abort, { once: true })
-      try {
-        recorder.start()
-        onStart(stop)
-      } catch (error) {
-        cleanup()
-        reject(error)
-      }
-    })
-  } finally {
-    release()
-  }
+type LiveCallbacks = {
+  status: (text: string) => void
+  listening: (stop: () => void) => void
+  text: (words: string) => void
 }
 
-export async function transcribeDictation(recording: Blob, signal: AbortSignal, onReady: () => void) {
-  if (!recording.size) return ''
-  const context = new OfflineAudioContext(1, 1, 16_000)
-  const decoded = await context.decodeAudioData(await recording.arrayBuffer())
-  signal.throwIfAborted()
-  const samples = new Float32Array(decoded.length)
-  decoded.copyFromChannel(samples, 0)
-  // Very short or silent recordings can make the model invent words.
-  if (samples.length < 4_000 || !samples.some(sample => Math.abs(sample) > 0.008)) return ''
-
-  return new Promise<string>((resolve, reject) => {
-    const worker = new Worker(new URL('./transcribeSpeech.worker.ts', import.meta.url), { type: 'module' })
-    const timer = window.setTimeout(() => fail(new Error('Speech transcription timed out')), transcriptionLimitMs)
-    const cleanup = () => {
-      window.clearTimeout(timer)
-      signal.removeEventListener('abort', abort)
-      worker.terminate()
-    }
-    const fail = (error: unknown) => {
-      cleanup()
-      reject(error)
-    }
-    const abort = () => fail(signal.reason)
-    signal.addEventListener('abort', abort, { once: true })
-    worker.onmessage = ({ data }: MessageEvent<SpeechResponse>) => {
-      if ('ready' in data) {
-        onReady()
-      } else if ('text' in data) {
-        cleanup()
-        resolve(data.text)
-      } else {
-        fail(new Error('Speech transcription failed'))
+export async function streamDictation(signal: AbortSignal, callbacks: LiveCallbacks) {
+  // Start the audio context from the user's gesture, especially on iOS.
+  const context = new AudioContext()
+  let stream: MediaStream | undefined
+  let model: Model | undefined
+  let recognizer: KaldiRecognizer | undefined
+  let processor: ScriptProcessorNode | undefined
+  const release = () => {
+    processor?.disconnect()
+    stream?.getTracks().forEach(track => track.stop())
+    if (context.state !== 'closed') void context.close().catch(() => {})
+  }
+  signal.addEventListener('abort', release, { once: true })
+  try {
+    const resumed = context.resume()
+    // Handle a rejected resume even if the permission prompt remains open.
+    void resumed.catch(() => {})
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true } })
+    signal.throwIfAborted()
+    await resumed
+    callbacks.status('Préparation du français sur cet appareil. La première fois, le téléchargement fait environ 40 Mo. Attendez le signal pour parler.')
+    const { Model } = await import('vosk-browser')
+    signal.throwIfAborted()
+    const engine = new Model(new URL('/dictee/vosk-model-small-fr-0.22.tar.gz', location.origin).href, -2)
+    model = engine
+    await new Promise<void>((resolve, reject) => {
+      const finish = (error?: Error) => {
+        clearTimeout(timer)
+        signal.removeEventListener('abort', abort)
+        if (error) reject(error)
+        else resolve()
       }
-    }
-    worker.onerror = () => fail(new Error('Speech transcription worker failed'))
-    worker.postMessage(samples, [samples.buffer])
-  })
+      const abort = () => finish(new Error('cancelled'))
+      const timer = setTimeout(() => finish(new Error('model timeout')), 120000)
+      signal.addEventListener('abort', abort, { once: true })
+      engine.on('load', event => finish(event.event === 'load' && event.result ? undefined : new Error('model unavailable')))
+      engine.on('error', () => finish(new Error('model failed')))
+    })
+    signal.throwIfAborted()
+    const active = new engine.KaldiRecognizer(context.sampleRate)
+    recognizer = active
+    const input = context.createMediaStreamSource(stream)
+    const node = context.createScriptProcessor(4096, 1, 1)
+    processor = node
+    await new Promise<void>((resolve, reject) => {
+      let committed = ''
+      let finishing = false
+      let timer: ReturnType<typeof setTimeout>
+      const finish = (error?: Error) => {
+        clearTimeout(timer)
+        signal.removeEventListener('abort', abort)
+        if (error) reject(error)
+        else resolve()
+      }
+      const abort = () => finish(new Error('cancelled'))
+      signal.addEventListener('abort', abort, { once: true })
+      active.on('partialresult', message => {
+        if (message.event === 'partialresult' && message.result.partial) {
+          callbacks.text([committed, message.result.partial].filter(Boolean).join(' '))
+        }
+      })
+      active.on('result', message => {
+        if (message.event !== 'result') return
+        if (message.result.text) {
+          committed = [committed, message.result.text].filter(Boolean).join(' ')
+          callbacks.text(committed)
+        }
+        if (finishing) finish()
+      })
+      active.on('error', () => finish(new Error('recognition failed')))
+      node.onaudioprocess = event => {
+        if (!finishing && !signal.aborted) active.acceptWaveform(event.inputBuffer)
+      }
+      input.connect(node)
+      node.connect(context.destination) // Silent output keeps processing active.
+      const stop = () => {
+        if (finishing) return
+        finishing = true
+        release()
+        timer = setTimeout(() => finish(), 3000)
+        active.retrieveFinalResult()
+      }
+      stream?.getAudioTracks()[0]?.addEventListener('ended', stop, { once: true })
+      callbacks.listening(stop)
+    })
+  } finally {
+    signal.removeEventListener('abort', release)
+    release()
+    recognizer?.remove()
+    model?.terminate()
+  }
 }
