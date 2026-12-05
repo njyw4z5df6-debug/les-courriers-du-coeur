@@ -1,3 +1,4 @@
+import { dispatchAdmin } from './admin.ts'
 import webpush from 'npm:web-push@3.6.7'
 
 type PendingPush = {
@@ -39,6 +40,12 @@ Deno.serve(async (request: Request) => {
     const rpc = (name: string, body: object) => fetch(url + '/rest/v1/rpc/' + name, {
       method: 'POST', headers, body: JSON.stringify(body),
     })
+    const admin = await dispatchAdmin(rpc, (sub, payload) => webpush.sendNotification(sub, payload, {
+      TTL: 3600, timeout: 8000, vapidDetails: {
+        subject: 'mailto:contact@lescourriersducoeur.fr',
+        publicKey: config.vapid_public_key, privateKey: config.vapid_private_key,
+      },
+    }), validSubscription).catch(() => ({ handled: 0, failed: 1 }))
     const claim = await rpc('cafe_claim_push', {})
     if (!claim.ok) return new Response('Queue unavailable', { status: 503 })
     const pending: PendingPush[] = await claim.json()
@@ -64,7 +71,7 @@ Deno.serve(async (request: Request) => {
       }
       return (await rpc('cafe_finish_push', { id, message_id })).ok
     }))
-    return Response.json({ handled: pending.length, failed: results.filter(result => !result).length })
+    return Response.json({ handled: pending.length, failed: results.filter(result => !result).length, admin })
   } catch {
     return new Response('Unavailable', { status: 503 })
   }

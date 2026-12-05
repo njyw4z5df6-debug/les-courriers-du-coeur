@@ -55,5 +55,6 @@ export async function unsubscribeMemberFromPush(): Promise<void> {
     headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.accessToken },
   })
   if (!response.ok) throw new Error('Impossible de supprimer cet abonnement.')
-  await subscription.unsubscribe()
+  // The same browser subscription may also receive separately enabled admin alerts.
+  // Removing the member registration above stops member deliveries.
 }

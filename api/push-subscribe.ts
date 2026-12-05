@@ -20,8 +20,15 @@ export default async function handler(req:Req,res:Res){
   let body:unknown
   try { body=typeof req.body==='string'?JSON.parse(req.body):req.body }
   catch { return res.status(400).json({error:'Corps de requête invalide'}) }
-  const item=body as {endpoint?:unknown;keys?:{p256dh?:unknown;auth?:unknown}}|null
+  const item=body as {action?:unknown;endpoint?:unknown;keys?:{p256dh?:unknown;auth?:unknown}}|null
   if(typeof item?.endpoint!=='string'||!item.endpoint.startsWith('https://')||item.endpoint.length>2048||typeof item.keys?.p256dh!=='string'||typeof item.keys?.auth!=='string')return res.status(400).json({error:'Abonnement invalide'})
+  if(item.action==='status'){
+   const params=new URLSearchParams({select:'p256dh,auth',endpoint:'eq.'+item.endpoint,admin_user_id:'eq.'+admin.userId})
+   const check=await fetch(admin.url+'/rest/v1/admin_push_subscriptions?'+params,{headers:{apikey:service,Authorization:'Bearer '+service}})
+   if(!check.ok)return res.status(503).json({error:'Vérification indisponible'})
+   const [device]=await check.json()
+   return res.status(200).json({active:device?.p256dh===item.keys.p256dh&&device?.auth===item.keys.auth})
+  }
   const response=await fetch(admin.url+'/rest/v1/admin_push_subscriptions?on_conflict=endpoint',{
    method:'POST',headers:{apikey:admin.service,Authorization:'Bearer '+admin.service,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
    body:JSON.stringify({endpoint:item.endpoint,p256dh:item.keys.p256dh,auth:item.keys.auth,admin_user_id:admin.userId})

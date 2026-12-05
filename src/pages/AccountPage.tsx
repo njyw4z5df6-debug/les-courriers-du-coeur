@@ -178,7 +178,7 @@ export function AccountPage() {
   async function activatePush() {
     try {
       await subscribeMemberToPush()
-      setStatus('Cet appareil est inscrit aux notifications push. Les envois seront disponibles après activation du service.')
+      setStatus('Cet appareil est inscrit aux notifications push.')
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Impossible d’activer les notifications push.')
     }
@@ -198,7 +198,7 @@ export function AccountPage() {
         body: JSON.stringify({ data: { notifications: next } }),
       })
       if (!response.ok) throw new Error('Enregistrement impossible')
-      setStatus('Vos préférences ont été enregistrées. Les alertes seront activées lors de la mise en service des notifications.')
+      setStatus('Vos préférences ont été enregistrées.')
     } catch {
       setNoticePrefs(noticePrefs)
       setStatus('Impossible de sauvegarder vos préférences. Réessayez.')
