@@ -1,4 +1,4 @@
-const phrases = [
+const morningPhrases = [
   'Crois en toi, même quand ta confiance parle tout bas.',
   'Tu peux commencer petit. Ça compte quand même.',
   'Ce que tu n’as pas fini hier n’efface pas ce que tu as fait.',
@@ -61,6 +61,72 @@ const phrases = [
   'Laisse la journée te surprendre avant de décider à quoi elle va ressembler.',
 ] as const
 
+const middayPhrases = [
+  'Il reste de la place dans cette journée pour quelque chose qui te fait du bien.',
+  'Tu peux poser ce que tu portes, le temps de reprendre souffle.',
+  'Le début de la journée ne décide pas de la suite.',
+  'Accorde-toi une pause qui ne sert à rien d’autre qu’à te faire du bien.',
+  'Tu n’as pas besoin d’aller vite pour aller dans le bon sens.',
+  'Remarque ce petit truc que tu as mieux fait que tu ne le croyais.',
+  'Tu n’as pas à rattraper toute ta matinée d’un seul coup.',
+  'Un peu de soleil sur le visage, ça compte aussi dans une journée.',
+  'Si tout se bouscule, choisis une seule chose à regarder en face.',
+  'Tu peux changer de rythme sans changer de cap.',
+  'Fais-toi une place à table, pas seulement sur ta liste de choses à faire.',
+  'Une hésitation ne retire rien à ce que tu sais déjà faire.',
+  'Un imprévu peut être juste un imprévu, pas un verdict sur la journée.',
+  'Prends le temps de finir quelque chose qui te plaît, même si ce n’est que ton café.',
+  'Tu peux prendre soin du reste après avoir pris une minute pour toi.',
+  'Ce que tu fais avec soin a de la valeur, même quand personne n’applaudit.',
+  'Il est encore temps de rire d’un truc complètement idiot.',
+  'Changer d’idée en cours de route, c’est aussi savoir s’écouter.',
+  'Tu peux avoir besoin d’air sans avoir besoin de tout envoyer balader.',
+  'Une journée chargée n’a pas à prendre toute la place en toi.',
+  'Essaie de te parler comme à quelqu’un que tu as envie de retrouver demain.',
+  'Il y a parfois plus de courage dans une pause que dans un énième effort.',
+  'Tu peux remettre un peu de calme là où tout allait trop vite.',
+  'Ton attention est précieuse. Tu n’as pas à la donner à tout le monde.',
+  'Un petit moment agréable n’a pas besoin d’être mérité.',
+  'Tu peux passer à autre chose sans avoir trouvé la phrase parfaite.',
+  'Aujourd’hui encore, tu peux choisir ce à quoi tu donnes de l’importance.',
+  'Les choses n’ont pas besoin d’être grandes pour te faire du bien.',
+  'Le milieu de la journée est un bon endroit pour recommencer autrement.',
+  'Ne laisse pas une heure difficile prendre le nom de toute ta journée.',
+] as const
+
+const eveningPhrases = [
+  'Ce soir, tu peux déposer ce que la journée n’a pas su porter.',
+  'Garde un beau détail d’aujourd’hui. Le reste n’a pas besoin de venir avec toi.',
+  'Tu peux fermer la journée même si tout n’est pas terminé.',
+  'Il y a des soirs où le plus doux est de n’avoir rien à prouver.',
+  'Une lumière allumée, une chanson, un peu de calme. Ça peut suffire.',
+  'Tu n’as pas à faire le bilan de ta vie à la fin de chaque journée.',
+  'Laisse un peu de silence entre la dernière chose à faire et la nuit.',
+  'Ce que tu n’as pas pu réparer aujourd’hui peut attendre le matin.',
+  'Tu peux être fière ou fier d’avoir tenu, et content de pouvoir te reposer.',
+  'Ta soirée peut être légère sans que ta journée l’ait été.',
+  'Il est permis de ne répondre à rien pendant un petit moment.',
+  'Si tu ne gardes qu’une image de ce jour, choisis celle qui te fait du bien.',
+  'Le soir n’efface pas les efforts que tu as faits en silence.',
+  'Pose tes épaules. Tout ne repose pas sur elles.',
+  'On peut encore rire après une journée qu’on ne voudrait pas refaire.',
+  'Ce soir, tu n’as pas à trouver tous les mots.',
+  'Laisse la journée finir sans lui demander d’avoir été parfaite.',
+  'Tu peux apprécier le calme sans chercher à le remplir.',
+  'Tout n’a pas besoin de trouver sa réponse avant la nuit.',
+  'Garde un peu de douceur pour la personne que tu retrouves quand tout se tait : toi.',
+  'Ce que tu as trouvé difficile mérite autant de douceur que le reste.',
+  'Tu peux t’arrêter là et laisser demain être une autre histoire.',
+  'Un soir tranquille est parfois la meilleure chose à mettre au programme.',
+  'Si tu t’es oublié un peu aujourd’hui, il reste encore un moment pour toi.',
+  'Tu as le droit de poser ton téléphone et de laisser le monde patienter.',
+  'Un bon souvenir se glisse parfois dans les dernières minutes d’une journée ordinaire.',
+  'Tu peux poser la question pour ce soir, sans renoncer à la réponse.',
+  'Laisse un peu de place à ce qui t’apaise, même si ça ne dure que quelques minutes.',
+  'Ce que tu n’as pas fait ne résume pas ce que tu as été aujourd’hui.',
+  'Il y aura d’autres matins. Pour l’instant, celui-ci peut laisser la place au soir.',
+] as const
+
 const parisClock = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'Europe/Paris',
   calendar: 'gregory',
@@ -78,6 +144,10 @@ export function getDailyPositivePhrase(now: Date = new Date()): string {
   const civil = Object.fromEntries(parisClock.formatToParts(now).map(({ type, value }) => [type, value]))
   // Count Paris calendar days, not 24-hour periods in local time (DST changes).
   const parisDay = Date.UTC(Number(civil.year), Number(civil.month) - 1, Number(civil.day))
-  const offset = (parisDay - firstDay) / dayMs - (Number(civil.hour) < 8 ? 1 : 0)
-  return phrases[((offset % phrases.length) + phrases.length) % phrases.length]
+  const hour = Number(civil.hour)
+  const dayOffset = (parisDay - firstDay) / dayMs
+  // Before 08:00, keep the previous evening’s line, including after midnight.
+  const slot = hour < 8 || hour >= 18 ? eveningPhrases : hour >= 12 ? middayPhrases : morningPhrases
+  const offset = dayOffset - (hour < 8 ? 1 : 0)
+  return slot[((offset % slot.length) + slot.length) % slot.length]
 }
