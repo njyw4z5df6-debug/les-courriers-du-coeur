@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { encryptJournal, decryptJournal, type EncryptedJournal } from '../lib/journalCrypto'
 import { journalAccount, journalPayment } from '../lib/journalAccount'
 import { journalProgram } from '../data/journalProgram'
@@ -16,16 +16,17 @@ export function JournalPage() {
   const [status,setStatus]=useState('')
   const [dirty,setDirty]=useState(false)
   const generation=useRef(0)
+  const invalidatePendingWork = useCallback(() => ++generation.current, [])
   const key=account?'cdc-vault-v1:'+account.id:''
-  const lock=()=>{generation.current++;setNotes({});setSecret('');setPhrase('');setDirty(false);setBusy(false);setStatus('Carnet verrouillé.')}
+  const lock=()=>{invalidatePendingWork();setNotes({});setSecret('');setPhrase('');setDirty(false);setBusy(false);setStatus('Carnet verrouillé.')}
   useEffect(()=>{
     let active=true
-    const load=()=>{const request=++generation.current;setNotes({});setSecret('');setPhrase('');setDirty(false);setBusy(false);setAccount(null);setLoading(true);journalAccount().then(a=>{if(active&&request===generation.current)setAccount(a)}).catch(()=>{}).finally(()=>{if(active&&request===generation.current)setLoading(false)})}
+    const load=()=>{const request=invalidatePendingWork();setNotes({});setSecret('');setPhrase('');setDirty(false);setBusy(false);setAccount(null);setLoading(true);journalAccount().then(a=>{if(active&&request===generation.current)setAccount(a)}).catch(()=>{}).finally(()=>{if(active&&request===generation.current)setLoading(false)})}
     load()
     window.addEventListener('cdc-auth-changed',load)
     window.addEventListener('storage',load)
-    return()=>{active=false;generation.current++;window.removeEventListener('cdc-auth-changed',load);window.removeEventListener('storage',load)}
-  },[])
+    return()=>{active=false;invalidatePendingWork();window.removeEventListener('cdc-auth-changed',load);window.removeEventListener('storage',load)}
+  },[invalidatePendingWork])
   useEffect(()=>{
     if(!dirty)return
     const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''}
