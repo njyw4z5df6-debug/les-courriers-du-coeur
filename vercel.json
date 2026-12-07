@@ -14,6 +14,10 @@
   ],
   "rewrites": [
     {
+      "source": "/carnet",
+      "destination": "/index.html"
+    },
+    {
       "source": "/cafe-du-coeur",
       "destination": "/cafe-du-coeur/index.html"
     },
@@ -52,6 +56,25 @@
     {
       "source": "/guides/:slug",
       "destination": "/guides/:slug/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/carnet",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
     }
   ]
 }
