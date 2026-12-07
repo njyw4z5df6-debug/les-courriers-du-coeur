@@ -1,6 +1,6 @@
 // Preview only. Never charge real cards: reject live keys and sessions.
 const product = 'ruminations-v1'
-const amount = 990
+const amount = 489
 export default async function handler(req,res) {
   res.setHeader('Cache-Control','no-store')
   if(req.method!=='POST') return res.status(405).json({error:'method'})
