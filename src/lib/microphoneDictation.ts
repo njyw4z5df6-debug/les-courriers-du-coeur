@@ -48,10 +48,16 @@ export async function streamDictation(signal: AbortSignal, callbacks: LiveCallba
     const active = new engine.KaldiRecognizer(context.sampleRate)
     recognizer = active
     const input = context.createMediaStreamSource(stream)
-    const node = context.createScriptProcessor(4096, 1, 1)
+    const node = context.createScriptProcessor(2048, 1, 1)
     processor = node
     await new Promise<void>((resolve, reject) => {
       let committed = ''
+      let lastDisplayed = ''
+      const publish = (words: string) => {
+        if (words === lastDisplayed || signal.aborted) return
+        lastDisplayed = words
+        callbacks.text(words)
+      }
       let finishing = false
       let timer: ReturnType<typeof setTimeout>
       const finish = (error?: Error) => {
@@ -64,14 +70,14 @@ export async function streamDictation(signal: AbortSignal, callbacks: LiveCallba
       signal.addEventListener('abort', abort, { once: true })
       active.on('partialresult', message => {
         if (message.event === 'partialresult' && message.result.partial) {
-          callbacks.text([committed, message.result.partial].filter(Boolean).join(' '))
+          publish([committed, message.result.partial].filter(Boolean).join(' '))
         }
       })
       active.on('result', message => {
         if (message.event !== 'result') return
         if (message.result.text) {
           committed = [committed, message.result.text].filter(Boolean).join(' ')
-          callbacks.text(committed)
+          publish(committed)
         }
         if (finishing) finish()
       })

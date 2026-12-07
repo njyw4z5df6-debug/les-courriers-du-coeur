@@ -36,7 +36,13 @@ function seoPages(mode: string) {
         descriptions[match[1] || match[2]] = match[3]
       }
       const cafePage = JSON.parse(await readFile(join(process.cwd(), 'src/data/cafePage.json'), 'utf8')) as Entry & { cta: string }
-      const entries: Entry[] = [cafePage]
+      const entries: Entry[] = [cafePage, {
+        path: '/ressources',
+        title: 'Exercices gratuits pour mieux vivre ses émotions | Les Courriers du Cœur',
+        description: 'Trois exercices gratuits et sans inscription pour prendre du recul sur les ruminations, reconnaître ses émotions et distinguer ce qui dépend de soi.',
+        heading: 'Les Ressources du Cœur',
+        body: 'Comprendre ce que l’on ressent, retrouver des repères et avancer à son rythme.\n\nMon cerveau tourne en boucle : cinq minutes pour prendre du recul sur une pensée qui revient.\n\nMa météo intérieure : reconnaître ce que vous ressentez, sans vous juger.\n\nJe fais le tri : faire la différence entre agir, influencer et accepter une limite.\n\nGratuit, sans inscription. Ces outils d’introspection ne remplacent pas un accompagnement médical ou psychologique.',
+      }]
       const guides = JSON.parse(await readFile(join(process.cwd(), 'src/data/themeGuides.json'), 'utf8')) as Record<string, { title: string; paragraphs: string[]; seoTitle: string; faq?: [string, string][]; relatedGuides?: string[] }>
       // Les descriptions et introductions proviennent des pages réelles, sans duplication manuelle.
       const re = /^\s*\{ slug: '([^']+)', name: '([^']+)', intro: '(.*)' \},?\s*$/gm
@@ -122,7 +128,7 @@ function seoPages(mode: string) {
           if (!guide) throw new Error('[SEO] Guide associé introuvable : ' + slug)
           return guide
         })
-        const links = related ?? (entry.path === '/ecrire' ? themeEntries : entry.path.startsWith('/guides/') ? guideEntries.filter(e=>e.path!==entry.path) : entry.path === '/eclairages' ? articleEntries : entry.path.startsWith('/comprendre/') ? focusedEntries.filter(e => e.path !== entry.path) : entry.path.startsWith('/themes/') ? [...focusedEntries,...articleEntries].slice(0, 8) : entry.path.startsWith('/eclairages/') ? articleEntries.filter(e => e.path !== entry.path).slice(0, 5) : [])
+        const links = related ?? (entry.path === '/ressources' ? entries.filter(e => e.path === '/eclairages' || e.path === '/themes/anxiete-depression' || e.path === '/themes/confiance-estime-de-soi') : entry.path === '/ecrire' ? themeEntries : entry.path.startsWith('/guides/') ? guideEntries.filter(e=>e.path!==entry.path) : entry.path === '/eclairages' ? articleEntries : entry.path.startsWith('/comprendre/') ? focusedEntries.filter(e => e.path !== entry.path) : entry.path.startsWith('/themes/') ? [...focusedEntries,...articleEntries].slice(0, 8) : entry.path.startsWith('/eclairages/') ? articleEntries.filter(e => e.path !== entry.path).slice(0, 5) : [])
         const linkSection = links.length ? '<nav aria-label="Autres articles"><h2>' + (related ? 'Guides sur ce thème' : 'À découvrir également') + '</h2><ul>' + links.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul></nav>' : ''
         const themeSection = entry.path === '/eclairages' || entry.path.startsWith('/eclairages/') ? '<nav aria-label="Thèmes"><h2>Explorer les thèmes</h2><ul>' + themeEntries.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul></nav>' : ''
         const guideSection = entry.path.startsWith('/guides/')
@@ -177,7 +183,7 @@ function seoPages(mode: string) {
       const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + [...sitemapEntries.values()].map(entry => '  <url><loc>' + escapeXml(base + entry.path) + '</loc>' + (entry.date && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? '<lastmod>' + entry.date + '</lastmod>' : '') + '</url>').join('\n')
         + '\n</urlset>\n'
-      const expectedPaths = ['/', '/ecrire', '/eclairages', ...themeEntries.map(e => e.path), ...focusedEntries.map(e=>e.path)]
+      const expectedPaths = ['/', '/ecrire', '/eclairages', '/ressources', ...themeEntries.map(e => e.path), ...focusedEntries.map(e=>e.path)]
       for (const path of expectedPaths) {
         if (!sitemapEntries.has(path)) throw new Error('[SEO] URL manquante du sitemap : ' + path)
       }
@@ -192,8 +198,8 @@ function seoPages(mode: string) {
         console.log('[SEO] ' + articleEntries.length + ' Éclairages publiés récupérés pour les pages statiques.')
       }
       // Donner aussi une vraie version HTML à l'accueil : le crawler ne doit pas dépendre de JavaScript.
-      const homeStart = '<p>Un espace pour écrire, lire, comprendre et échanger. Sous pseudonyme, à votre rythme, sans jugement.</p><ul><li><a href="/#tous-les-courriers">Les Courriers du Cœur</a> · témoigner</li><li><a href="/plumes">La Plume du Jour</a> · s’inspirer</li><li><a href="/eclairages">Les Éclairages du Cœur</a> · comprendre</li><li><a href="/cafe-du-coeur">Le Café du Cœur</a> · échanger</li></ul><p><a href="/ecrire">Écrire sous un pseudonyme</a></p>'
-      const homeGuides = '<h2>Par où commencer ?</h2><ul><li><a href="/guides/solitude-affective-pourquoi-je-me-sens-seul">Se sentir seul, même entouré</a></li><li><a href="/guides/perdre-un-parent-a-l-age-adulte">Perdre un parent à l’âge adulte</a></li><li><a href="/guides/epuisement-emotionnel-comment-le-reconnaitre">Reconnaître l’épuisement émotionnel</a></li></ul>'
+      const homeStart = '<p>Un espace pour écrire, lire, comprendre et échanger. Sous pseudonyme, à votre rythme, sans jugement.</p><ul><li><a href="/#tous-les-courriers">Les Courriers du Cœur</a> · témoigner</li><li><a href="/plumes">La Plume du Jour</a> · s’inspirer</li><li><a href="/eclairages">Les Éclairages du Cœur</a> · comprendre</li><li><a href="/cafe-du-coeur">Le Café du Cœur</a> · échanger</li><li><a href="/ressources">Les Ressources du Cœur</a> · avancer</li></ul><p><a href="/ecrire">Écrire sous un pseudonyme</a></p>'
+      const homeGuides = '<h2>Des questions qui nous touchent</h2><ul><li><a href="/guides/solitude-affective-pourquoi-je-me-sens-seul">Se sentir seul, même entouré</a></li><li><a href="/guides/perdre-un-parent-a-l-age-adulte">Perdre un parent à l’âge adulte</a></li><li><a href="/guides/epuisement-emotionnel-comment-le-reconnaitre">Reconnaître l’épuisement émotionnel</a></li></ul>'
       const homeIntro = '<main style="max-width:920px;margin:40px auto;padding:24px;font-family:Georgia,serif;color:#654b3d;line-height:1.8"><h1>Les Courriers du Cœur : parler, témoigner et être écouté</h1>' + homeStart + homeGuides + '<p>Un espace de partage bienveillant pour raconter ce que l’on traverse : anxiété, dépression, deuil, solitude, violences, addictions, conflits familiaux, séparation, parentalité à distance ou épuisement au travail. Les témoignages sont publiés sous pseudonyme, après modération. Il n’est pas nécessaire d’avoir une histoire parfaitement organisée pour commencer à mettre des mots sur une difficulté. Les membres peuvent s’exprimer sur ce qu’ils vivent, ce qu’ils ressentent et ce qu’ils souhaitent comprendre.</p><p>Découvrez nos rubriques pour lire des récits et déposer vos mots à votre rythme. Nos Éclairages du Cœur proposent également des articles documentés, sans se substituer à un accompagnement médical ou juridique. Si vous traversez une période de solitude, un conflit ou une épreuve, vous pouvez consulter les textes à votre rythme et choisir ensuite de rejoindre les échanges. Les articles comportent des références pour poursuivre la lecture et explorer les sujets qui vous intéressent.</p><section id="tous-les-courriers"><h2>Lire les extraits</h2><noscript><p>Pour afficher les extraits, activez JavaScript dans votre navigateur.</p></noscript></section><h2>Explorer les témoignages par thème</h2><ul>' + themeEntries.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul><h2>Lire les Éclairages du Cœur</h2><p><a href="/eclairages">Tous les articles et éclairages</a></p><ul>' + articleEntries.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul></main>'
       const homeSchema = {
         '@context': 'https://schema.org',

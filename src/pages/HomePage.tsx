@@ -24,19 +24,14 @@ export function HomePage() {
   return (
     <main id="accueil" className="cdc-home">
       <section className="cdc-hero">
-        <div className="cdc-hero-photo" style={{position:'relative',isolation:'isolate'}}>
+        <div className="cdc-hero-photo" aria-hidden="true">
           <img src="/hero-site.jpg?v=4" alt="" />
-          <div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:'24px',textAlign:'center',background:'linear-gradient(180deg,rgba(43,29,22,.12),rgba(43,29,22,.48),rgba(43,29,22,.15))'}}>
-            <h1 style={{margin:0,color:'#fff8eb',fontFamily:"'Allura', cursive",fontWeight:400,fontSize:'clamp(54px,7vw,112px)',lineHeight:.92,letterSpacing:0,textShadow:'0 2px 12px rgba(35,22,15,.65)'}}><span style={{display:'block',font:'inherit',color:'inherit'}}>Les Courriers</span><span style={{display:'block',font:'inherit',color:'inherit'}}>du Cœur</span></h1>
-            <span aria-hidden="true" style={{color:'#fff8eb',fontSize:34,marginTop:12,textShadow:'0 2px 8px #49372b'}}>♡</span>
-          </div>
         </div>
         <div className="cdc-hero-copy">
-          <p className="cdc-eyebrow">DES MOTS PARTAGÉS<br />AVEC CONFIANCE</p>
-          <div className="cdc-mobile-title" aria-hidden="true"><span>Les Courriers</span><em>du Cœur</em></div>
-          <p className="cdc-hero-text">Un espace pour écrire, lire, comprendre et échanger. Sous pseudonyme, à votre rythme, sans jugement.</p>
+          <h1 className="solar-title">Les Courriers du Cœur</h1>
+          <p className="solar-tagline">S’exprimer. Comprendre. Avancer.</p>
           <div className="cdc-actions">
-            <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire sous un pseudonyme</a>
+            <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire un courrier</a>
             <a className="cdc-button cdc-button-secondary" href="/#tous-les-courriers" onClick={(e) => { e.preventDefault(); document.getElementById('tous-les-courriers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>Lire les extraits</a>
           </div>
         </div>
@@ -44,21 +39,13 @@ export function HomePage() {
 
       <DailyPositivePhrase />
 
-      <nav className="cafe-pillars" aria-label="Les quatre espaces des Courriers du Cœur">
+      <nav className="cafe-pillars" aria-label="Les espaces des Courriers du Cœur">
         <a href="/#tous-les-courriers"><strong>Les Courriers du Cœur</strong><small>Témoigner</small></a>
         <a href="/plumes"><strong>La Plume du Jour</strong><small>S’inspirer</small></a>
         <a href="/eclairages"><strong>Les Éclairages du Cœur</strong><small>Comprendre</small></a>
         <a href="/cafe-du-coeur"><strong>Le Café du Cœur</strong><small>Échanger</small></a>
+        <a href="/ressources"><strong>Les Ressources du Cœur</strong><small>Avancer</small></a>
       </nav>
-
-      <section aria-labelledby="guides-home-title" style={{maxWidth:900,margin:'28px auto 22px',padding:'0 18px'}}>
-        <h2 id="guides-home-title" style={{fontFamily:'Georgia,serif',fontWeight:400,color:'#654b3d',textAlign:'center'}}>Par où commencer ?</h2>
-        <div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:10}}>
-          <a href="/guides/solitude-affective-pourquoi-je-me-sens-seul" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Se sentir seul, même entouré</a>
-          <a href="/guides/perdre-un-parent-a-l-age-adulte" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Perdre un parent à l’âge adulte</a>
-          <a href="/guides/epuisement-emotionnel-comment-le-reconnaitre" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Reconnaître l’épuisement émotionnel</a>
-        </div>
-      </section>
 
       <section aria-label="Explorer les thèmes" style={{maxWidth:900,margin:'28px auto 12px',textAlign:'center',padding:'0 16px'}}><p className="cdc-eyebrow">TROUVER LES MOTS QUI VOUS PARLENT</p><h2 style={{fontFamily:'Georgia, serif',fontWeight:400,color:'#654b3d',fontSize:'clamp(25px,4vw,36px)',margin:'8px auto'}}>Explorer les catégories</h2></section>
       <section className="cdc-categories" id="categories">
@@ -80,6 +67,9 @@ export function HomePage() {
           <a href="/guides/comment-vivre-placement-de-son-enfant" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Vivre le placement de son enfant</a>
           <a href="/guides/pourquoi-je-me-sens-triste-tout-le-temps" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Pourquoi je suis triste ?</a>
           <a href="/guides/burn-out-peur-de-retourner-au-travail" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Reprendre après un burn-out</a>
+          <a href="/guides/solitude-affective-pourquoi-je-me-sens-seul" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Se sentir seul, même entouré</a>
+          <a href="/guides/perdre-un-parent-a-l-age-adulte" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Perdre un parent à l’âge adulte</a>
+          <a href="/guides/epuisement-emotionnel-comment-le-reconnaitre" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Reconnaître l’épuisement émotionnel</a>
         </div>
       </section>
       <section aria-label="Les rendez-vous du Cœur" style={{maxWidth:900,margin:'28px auto 40px',padding:'0 12px',display:'grid',gap:16}}>
@@ -105,7 +95,7 @@ export function HomePage() {
       </section>
 
       <section className="cdc-community">
-        <div><p>Parce que<br /><em>vos mots comptent</em></p><span>♡</span></div>
+        <div><p>De la vie.<br /><em>De la joie. De l’amour.</em></p></div>
         <div><blockquote>« Ici, chaque histoire est une lumière<br />pour quelqu’un d’autre. »</blockquote><a className="cdc-community-button" href="/compte"><UsersRound size={18} /> Rejoindre la communauté</a></div>
       </section>
     </main>

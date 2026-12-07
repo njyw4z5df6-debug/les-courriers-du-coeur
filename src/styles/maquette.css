@@ -803,3 +803,33 @@
   .cdc-mobile-title span, .cdc-mobile-title em { display: block; }
   .cdc-hero-photo > div { display: none !important; }
 }
+
+/* Refonte solaire — première version, sans changement fonctionnel. */
+:root{--cream:#fffcf5;--paper:#fffefa;--ink:#34332f;--muted:#615c53;--deep-rose:#994b2b;--cdc-cream:#fffcf5;--cdc-paper:#fffefa;--cdc-ink:#34332f;--cdc-muted:#615c53;--cdc-terracotta:#994b2b;--cdc-gold:#a47626;--cdc-blush:#f5e6ca}
+.site-header{background:#fffefa!important;border-bottom:1px solid #e8dfce!important;box-shadow:none!important}
+.brand-words i,.brand i{font-family:Georgia,serif!important;font-style:normal!important;color:#994b2b!important;font-size:inherit!important}
+.main-nav{font-size:13px!important}
+.nav-write,.cdc-button-primary,.cdc-community-button{background:#994b2b!important;color:white!important;box-shadow:none!important;border-radius:8px!important}
+.cdc-home .cdc-hero{max-width:1440px;margin:auto;padding:clamp(20px,4vw,60px);gap:clamp(24px,4vw,64px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#fffcf5;min-height:0;align-items:center}
+.cdc-home .cdc-hero-copy{grid-column:1;grid-row:1;background:none;border:0;padding:20px 0;min-height:0;text-align:left}
+.cdc-home .cdc-hero-photo{grid-column:2;grid-row:1;min-height:0;height:clamp(280px,35vw,490px);border-radius:12px;overflow:hidden}
+.cdc-home .cdc-hero-photo>img{min-height:0;height:100%;object-fit:cover;filter:brightness(1.12) saturate(.9)}
+.cdc-home .cdc-hero-photo:after,.cdc-home .cdc-hero-copy:before,.cdc-home .cdc-hero-copy:after{display:none!important}
+.cdc-home .cdc-hero-copy .solar-title{font:500 clamp(38px,4.6vw,68px)/1.06 Georgia,serif!important;letter-spacing:-.045em;color:#34332f;margin:12px 0 20px!important}
+.solar-tagline{font:600 clamp(21px,2.4vw,32px)/1.3 Manrope,sans-serif;color:#994b2b;margin:0 0 20px}
+.cdc-home .cdc-eyebrow{font:600 11px/1.5 Manrope,sans-serif;letter-spacing:.14em;color:#855a24}
+.cdc-home .cdc-hero-text{font:400 16px/1.75 Manrope,sans-serif;color:#615c53}
+.cdc-button-secondary{border:1px solid #bba78c!important;color:#34332f!important;border-radius:8px!important;background:#fffefa!important}
+.cdc-home .cafe-pillars{background:#fffefa!important}
+.cdc-home .cafe-pillars a{background:#fffefa!important;border-color:#e8dfce!important;box-shadow:none!important}
+.cdc-home .cdc-categories{background:#f8f2e6!important;border-color:#e8dfce!important}
+.cdc-home .cdc-categories a strong{color:#514b40;font-family:Manrope,sans-serif}
+.cdc-home .public-letters{background:#f8f5ed!important}
+.cdc-home .public-letter-card{background:#fffefa!important;border:1px solid #e8dfce!important;border-radius:10px!important;box-shadow:none!important}
+.cdc-home .public-letters-heading:after,.cdc-home .cdc-community:before,.cdc-home .cdc-community:after{display:none!important}
+.cdc-home .script-label{font-family:Manrope,sans-serif!important;font-style:normal!important;letter-spacing:.04em}
+.cdc-home .cdc-community{background:#f6dfa1!important;border:0!important}
+.cdc-home .cdc-community p,.cdc-home .cdc-community p em{font:500 clamp(30px,4vw,48px)/1.15 Georgia,serif!important;color:#34332f}
+.site-footer{background:#f5f0e5!important;color:#514b40!important}
+a:focus-visible,button:focus-visible{outline:3px solid #994b2b;outline-offset:3px}
+@media(max-width:850px){.cdc-home .cdc-hero{grid-template-columns:minmax(0,1fr);gap:18px;padding:24px 20px 30px}.cdc-home .cdc-hero-copy{grid-column:1;grid-row:1;padding:0}.cdc-home .cdc-hero-photo{grid-column:1;grid-row:2;height:clamp(180px,45vw,320px)}.cdc-home .cdc-hero-copy .solar-title{font-size:clamp(36px,8vw,52px)!important}.cdc-home .cdc-actions{justify-content:flex-start}.site-header{padding:0 16px!important}}
