@@ -20,11 +20,11 @@ test('chiffrement, mauvais secret, autre compte, altération, IV unique',async()
 test('paiement: aucun mode réel, contrôle du prix et du compte, refus des impayés',async()=>{
  Object.assign(process.env,{JOURNAL_STRIPE_TEST_KEY:'sk_test_fake',JOURNAL_TEST_ORIGIN:'https://preview.example',VITE_SUPABASE_URL:'https://db.example',VITE_SUPABASE_ANON_KEY:'fake',VERCEL_ENV:'preview'})
  const original=globalThis.fetch
- let session={livemode:false,mode:'payment',status:'complete',payment_status:'paid',client_reference_id:'user-a',metadata:{product:'ruminations-v1'},amount_total:990,currency:'eur'}
+ let session={livemode:false,mode:'payment',status:'complete',payment_status:'paid',client_reference_id:'user-a',metadata:{product:'ruminations-v1'},amount_total:489,currency:'eur'}
  let created=false
  globalThis.fetch=async (url,init)=>{
   if(url.includes('/auth/v1/user'))return Response.json({id:'user-a'})
-  if(init?.method==='POST'){assert.equal(init.body.get('line_items[0][price_data][unit_amount]'),'990');assert.equal(init.body.get('client_reference_id'),'user-a');created=true;return Response.json({livemode:false,url:'https://checkout.stripe.com/test'})}
+  if(init?.method==='POST'){assert.equal(init.body.get('line_items[0][price_data][unit_amount]'),'489');assert.equal(init.body.get('client_reference_id'),'user-a');created=true;return Response.json({livemode:false,url:'https://checkout.stripe.com/test'})}
   return Response.json(session)
  }
  async function run(body,origin='https://preview.example'){let code;const res={setHeader(){},status(c){code=c;return this},json(){return code}};return handler({method:'POST',headers:{origin,authorization:'Bearer fake'},body},res)}
