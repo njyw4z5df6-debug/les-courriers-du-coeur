@@ -126,3 +126,45 @@ test('programme source : 21 introductions, exemples, deux questions et expérien
  assert.equal(journalExtra.length,8)
  assert.equal(readDraft({...emptyDraft(),answers:{'0.q2':'fictif','extra.week1.0':'fictif'}}).answers['extra.week1.0'],'fictif')
 })
+
+import { createVaultKeys, unlockVaultKeys, sealRecord, openRecord } from '../src/lib/journalKeys.ts'
+test('coffre V2 : récupération locale, clés non exportables et authentification de chaque version',async()=>{
+ const context='compte-fictif-a/ruminations-v1'
+ const {header,key,recoveryCode}=await createVaultKeys(pass,context)
+ assert.equal(key.extractable,false)
+ assert(!JSON.stringify(header).includes(recoveryCode))
+ const record=await sealRecord(key,{answer:'fictif'},context,'record-a',1)
+ assert(!JSON.stringify(record).includes('fictif'))
+ for (const [mode,secret] of [['password',pass],['recovery',recoveryCode]]){
+  const recovered=await unlockVaultKeys(header,secret,context,mode)
+  assert.deepEqual(await openRecord(recovered,record,context,'record-a',1),{answer:'fictif'})
+ }
+ await assert.rejects(unlockVaultKeys(header,pass,'compte-fictif-b'))
+ await assert.rejects(unlockVaultKeys(header,'secret erroné de test',context))
+ await assert.rejects(openRecord(key,record,context,'record-b',1))
+ await assert.rejects(openRecord(key,record,context,'record-a',2))
+ assert.notEqual((await sealRecord(key,{answer:'fictif'},context,'record-a',1)).iv,record.iv)
+})
+
+import { journalRemote, RemoteConflict } from '../src/lib/journalRemote.ts'
+test('transport chiffré : filtre CAS, refus de réponse incohérente et conflits',async()=>{
+ const id='4f9b1000-3333-4333-8333-333333333333'
+ const context='a/ruminations-v1'
+ const {key}=await createVaultKeys(pass,context)
+ const envelope=await sealRecord(key,{answer:'texte fictif invisible'},context,id,2)
+ let conflict=false
+ const remote=journalRemote({url:'https://test.example',anonKey:'fake',accessToken:'fake',userId:'a',journalId:'ruminations-v1',request:async(url,init)=>{
+  const params=new URL(url).searchParams
+  assert.equal(params.get('revision'),'eq.1')
+  assert.equal(params.get('user_id'),'eq.a')
+  assert.equal(params.get('journal_id'),'eq.ruminations-v1')
+  assert.equal(init.method,'PATCH')
+  assert(!init.body.includes('texte fictif invisible'))
+  const body=JSON.parse(init.body)
+  assert.equal(body.revision,2)
+  return Response.json(conflict?[]:[{user_id:'a',journal_id:'ruminations-v1',record_id:id,revision:2,envelope:body.envelope}])
+ }})
+ assert.equal((await remote.put(id,1,envelope)).revision,2)
+ conflict=true
+ await assert.rejects(remote.put(id,1,envelope),RemoteConflict)
+})
