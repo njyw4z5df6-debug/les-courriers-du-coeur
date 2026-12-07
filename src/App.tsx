@@ -3,6 +3,7 @@ import { Analytics } from '@vercel/analytics/react'
 import { AudienceMeasurement } from './components/AudienceMeasurement'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
+import { ResourcesPage } from './pages/ResourcesPage'
 import { HomePage } from './pages/HomePage'
 import { ModerationPage } from './pages/ModerationPage'
 import { AccountPage } from './pages/AccountPage'
@@ -52,6 +53,8 @@ function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: 
       }
     }}>{cafePage.cta}</a>
   </main>{footer}<Analytics /></>
+
+  if (path === '/ressources') return <><Header /><ResourcesPage />{footer}<Analytics /></>
 
   if (path === '/plumes') return <><Header /><main style={{padding:'36px 16px 80px',minHeight:'65vh'}}><DailyPlume /></main>{footer}<Analytics /></>
 

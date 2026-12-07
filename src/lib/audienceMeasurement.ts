@@ -20,6 +20,7 @@ const pages: Record<string, string> = {
   '/themes': 'Thèmes',
   '/comprendre': 'Articles',
   '/eclairages': 'Les Éclairages du Cœur',
+  '/ressources': 'Les Ressources du Cœur',
 }
 
 export function audiencePage(path: string) {
@@ -119,4 +120,16 @@ export function updateAudienceMeasurement(choice: AudiencePreference | null, pat
 
   gtag('event', 'page_view', { ...pageFields, send_to: MEASUREMENT_ID })
   lastMeasuredLocation = page.location
+}
+
+// Fixed event names and identifiers only: never pass answers or free text.
+export function measureResourceEvent(event: 'resource_start' | 'resource_complete' | 'resource_link', item: 'tool_1' | 'tool_2' | 'tool_3' | 'eclairages' | 'courriers') {
+  if (location.hostname !== SITE_HOST || location.pathname.replace(/\/+$/, '') !== '/ressources' || readAudiencePreference() !== 'accepted') return
+  const browser = window as AnalyticsWindow
+  if (browser[DISABLE_KEY] || !browser.dataLayer) return
+  function queue(...values: unknown[]) {
+    // eslint-disable-next-line prefer-rest-params -- Google’s queue expects an Arguments object.
+    browser.dataLayer?.push(arguments)
+  }
+  queue('event', event, { resource_id: item, page_location: SITE_URL + '/ressources', page_title: 'Les Ressources du Cœur', send_to: MEASUREMENT_ID })
 }
