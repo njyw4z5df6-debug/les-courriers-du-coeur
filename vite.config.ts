@@ -218,4 +218,4 @@ function seoPages(mode: string) {
   }
 }
 
-export default defineConfig(({ mode }) => ({ plugins: [react(), seoPages(mode)] }))
+export default defineConfig(({ mode }) => ({ plugins: [react(), seoPages(mode)], build: { rollupOptions: { input: { main: 'index.html', carnet: 'carnet.html' } } } }))

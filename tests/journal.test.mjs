@@ -80,3 +80,37 @@ test('la route des abonnements conserve ses deux tarifs et son retour historique
   assert.equal(response.url, 'https://checkout.stripe.com/test')
  }
 })
+
+import { decodeDraft, emptyDraft, readDraft, writeDraft, VaultConflict, draftText } from '../src/lib/journalVault.ts'
+test('compatibilité V1 et progression V2 protégées', async () => {
+ const original = {0:'Ancienne réponse fictive'}
+ const raw = JSON.stringify(await encryptJournal(original, pass, 'vault-a'))
+ const draft = await decodeDraft(raw, pass, 'vault-a')
+ assert.equal(draft.answers[0], original[0])
+ draft.completed = [0, 1]; draft.day = 2; draft.answers['2.free'] = 'Brouillon fictif'
+ const encrypted = await encryptJournal(draft, pass, 'vault-a')
+ assert.deepEqual(await decodeDraft(JSON.stringify(encrypted), pass, 'vault-a'), draft)
+ assert.match(draftText(draft, journalProgram.map(x => x[0])), /Brouillon fictif/)
+ assert.throws(() => readDraft({...draft, completed:[21]}))
+ assert.throws(() => readDraft({...draft, answers:{'__proto__.free':'invalid'}}))
+})
+
+test('écritures locales concurrentes, session invalidée et absence de texte clair', async () => {
+ const storage = new Map()
+ const facade = {getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}
+ let chain = Promise.resolve()
+ const locks = {request:(_key, work)=> {const next=chain.then(work); chain=next.catch(()=>{}); return next}}
+ const first = {...emptyDraft(), answers:{0:'Texte fictif A'}}
+ const second = {...emptyDraft(), answers:{0:'Texte fictif B'}}
+ const results = await Promise.allSettled([
+  writeDraft('vault-a',null,first,pass,()=>true,facade,locks),
+  writeDraft('vault-a',null,second,pass,()=>true,facade,locks)
+ ])
+ assert.equal(results.filter(r=>r.status==='fulfilled').length,1)
+ assert(results.find(r=>r.status==='rejected').reason instanceof VaultConflict)
+ const raw=facade.getItem('vault-a')
+ assert(!raw.includes('Texte fictif'))
+ await assert.rejects(writeDraft('vault-a',raw,second,pass,()=>false,facade,locks))
+ assert.equal(facade.getItem('vault-a'),raw)
+ await assert.rejects(decodeDraft(raw,pass,'vault-b'))
+})
