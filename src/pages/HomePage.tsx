@@ -28,12 +28,10 @@ export function HomePage() {
           <img src="/hero-site.jpg?v=4" alt="" />
         </div>
         <div className="cdc-hero-copy">
-          <p className="cdc-eyebrow">ÉCRIRE · PARTAGER · AVANCER</p>
           <h1 className="solar-title">Les Courriers du Cœur</h1>
-          <p className="solar-tagline">Déposer ce qui pèse.<br />Retrouver ce qui fait du bien.</p>
-          <p className="cdc-hero-text">Un espace pour écrire, lire, comprendre et échanger. Sous pseudonyme, à votre rythme, sans jugement. Pour les jours difficiles comme pour les jours heureux.</p>
+          <p className="solar-tagline">S’exprimer. Comprendre. Avancer.</p>
           <div className="cdc-actions">
-            <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire sous un pseudonyme</a>
+            <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire un courrier</a>
             <a className="cdc-button cdc-button-secondary" href="/#tous-les-courriers" onClick={(e) => { e.preventDefault(); document.getElementById('tous-les-courriers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>Lire les extraits</a>
           </div>
         </div>
@@ -48,15 +46,6 @@ export function HomePage() {
         <a href="/cafe-du-coeur"><strong>Le Café du Cœur</strong><small>Échanger</small></a>
         <a href="/ressources"><strong>Les Ressources du Cœur</strong><small>Avancer</small></a>
       </nav>
-
-      <section aria-labelledby="guides-home-title" style={{maxWidth:900,margin:'28px auto 22px',padding:'0 18px'}}>
-        <h2 id="guides-home-title" style={{fontFamily:'Georgia,serif',fontWeight:400,color:'#654b3d',textAlign:'center'}}>Par où commencer ?</h2>
-        <div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:10}}>
-          <a href="/guides/solitude-affective-pourquoi-je-me-sens-seul" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Se sentir seul, même entouré</a>
-          <a href="/guides/perdre-un-parent-a-l-age-adulte" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Perdre un parent à l’âge adulte</a>
-          <a href="/guides/epuisement-emotionnel-comment-le-reconnaitre" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Reconnaître l’épuisement émotionnel</a>
-        </div>
-      </section>
 
       <section aria-label="Explorer les thèmes" style={{maxWidth:900,margin:'28px auto 12px',textAlign:'center',padding:'0 16px'}}><p className="cdc-eyebrow">TROUVER LES MOTS QUI VOUS PARLENT</p><h2 style={{fontFamily:'Georgia, serif',fontWeight:400,color:'#654b3d',fontSize:'clamp(25px,4vw,36px)',margin:'8px auto'}}>Explorer les catégories</h2></section>
       <section className="cdc-categories" id="categories">
@@ -78,6 +67,9 @@ export function HomePage() {
           <a href="/guides/comment-vivre-placement-de-son-enfant" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Vivre le placement de son enfant</a>
           <a href="/guides/pourquoi-je-me-sens-triste-tout-le-temps" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Pourquoi je suis triste ?</a>
           <a href="/guides/burn-out-peur-de-retourner-au-travail" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Reprendre après un burn-out</a>
+          <a href="/guides/solitude-affective-pourquoi-je-me-sens-seul" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Se sentir seul, même entouré</a>
+          <a href="/guides/perdre-un-parent-a-l-age-adulte" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Perdre un parent à l’âge adulte</a>
+          <a href="/guides/epuisement-emotionnel-comment-le-reconnaitre" style={{border:'1px solid #e4d0bc',borderRadius:24,padding:'9px 14px',color:'#76543f'}}>Reconnaître l’épuisement émotionnel</a>
         </div>
       </section>
       <section aria-label="Les rendez-vous du Cœur" style={{maxWidth:900,margin:'28px auto 40px',padding:'0 12px',display:'grid',gap:16}}>
