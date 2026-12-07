@@ -1,0 +1,23 @@
+export const journalProgram = [
+['Repérer la boucle','Quelle pensée revient ? À quel moment ? Que fais-je quand elle revient ?'],
+['Identifier le déclencheur','Que s’est-il passé juste avant ? Que puis-je observer sans me juger ?'],
+['Faits et interprétations','Quels sont les faits vérifiables ? Quelles conclusions mon esprit ajoute-t-il ?'],
+['Reconnaître le coût','Que me coûte cette boucle en attention ou en énergie ? De quoi ai-je besoin ?'],
+['Nommer mon émotion','Quel sentiment est présent ? Où le ressens-je ?'],
+['Revenir au présent','Quelles sont trois choses que je vois, deux que j’entends, une que je ressens ?'],
+['Faire le premier bilan','Qu’ai-je remarqué cette semaine ? Quel geste m’a fait du bien ?'],
+['Trier les préoccupations','Qu’est-ce qui dépend de moi ? Qu’est-ce qui ne dépend pas de moi ?'],
+['Transformer une inquiétude en question','Quelle question concrète puis-je poser ? Quelle petite action est possible ?'],
+['Choisir un rendez-vous avec mes pensées','Quand pourrais-je consacrer dix minutes à cette préoccupation, puis reprendre ma journée ?'],
+['Accepter une réponse incomplète','Quelle incertitude puis-je laisser ouverte aujourd’hui ?'],
+['Changer de perspective','Que dirais-je à une personne que j’aime dans cette situation ?'],
+['Réduire les vérifications','Quelle vérification répétée pourrais-je différer, si cela ne compromet pas ma sécurité ?'],
+['Faire le deuxième bilan','Qu’est-ce qui a changé ? Qu’est-ce qui reste difficile ?'],
+['Retrouver une activité agréable','Quelle petite activité me ferait plaisir aujourd’hui, sans obligation de résultat ?'],
+['Prendre soin de mon attention','À quoi ai-je envie de consacrer dix minutes aujourd’hui ?'],
+['Sortir de la boucle du soir','Que puis-je noter pour demain avant de me reposer ?'],
+['Demander un soutien précis','À qui pourrais-je demander une écoute ou une aide concrète ?'],
+['Préparer les jours difficiles','Quels indices me disent que j’ai besoin de ralentir ? Quels soutiens sont disponibles ?'],
+['Construire mon rituel','Quels gestes simples aimerais-je retrouver régulièrement ?'],
+['Choisir la suite','De quoi suis-je fier ou fière ? Quel pas réaliste ai-je envie de poursuivre ?']
+] as const
