@@ -20,7 +20,7 @@ export function JournalPage() {
   const lock=()=>{generation.current++;setNotes({});setSecret('');setPhrase('');setDirty(false);setBusy(false);setStatus('Carnet verrouillé.')}
   useEffect(()=>{
     let active=true
-    const load=()=>{generation.current++;setNotes({});setSecret('');setPhrase('');setDirty(false);setBusy(false);setAccount(null);setLoading(true);journalAccount().then(a=>{if(active)setAccount(a)}).catch(()=>{}).finally(()=>{if(active)setLoading(false)})}
+    const load=()=>{const request=++generation.current;setNotes({});setSecret('');setPhrase('');setDirty(false);setBusy(false);setAccount(null);setLoading(true);journalAccount().then(a=>{if(active&&request===generation.current)setAccount(a)}).catch(()=>{}).finally(()=>{if(active&&request===generation.current)setLoading(false)})}
     load()
     window.addEventListener('cdc-auth-changed',load)
     window.addEventListener('storage',load)
