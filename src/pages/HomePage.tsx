@@ -41,11 +41,12 @@ export function HomePage() {
 
       <DailyPositivePhrase />
 
-      <nav className="cafe-pillars" aria-label="Les quatre espaces des Courriers du Cœur">
+      <nav className="cafe-pillars" aria-label="Les espaces des Courriers du Cœur">
         <a href="/#tous-les-courriers"><strong>Les Courriers du Cœur</strong><small>Témoigner</small></a>
         <a href="/plumes"><strong>La Plume du Jour</strong><small>S’inspirer</small></a>
         <a href="/eclairages"><strong>Les Éclairages du Cœur</strong><small>Comprendre</small></a>
         <a href="/cafe-du-coeur"><strong>Le Café du Cœur</strong><small>Échanger</small></a>
+        <a href="/ressources"><strong>Les Ressources du Cœur</strong><small>Avancer</small></a>
       </nav>
 
       <section aria-labelledby="guides-home-title" style={{maxWidth:900,margin:'28px auto 22px',padding:'0 18px'}}>
