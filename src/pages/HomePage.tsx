@@ -24,17 +24,14 @@ export function HomePage() {
   return (
     <main id="accueil" className="cdc-home">
       <section className="cdc-hero">
-        <div className="cdc-hero-photo" style={{position:'relative',isolation:'isolate'}}>
+        <div className="cdc-hero-photo" aria-hidden="true">
           <img src="/hero-site.jpg?v=4" alt="" />
-          <div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:'24px',textAlign:'center',background:'linear-gradient(180deg,rgba(43,29,22,.12),rgba(43,29,22,.48),rgba(43,29,22,.15))'}}>
-            <h1 style={{margin:0,color:'#fff8eb',fontFamily:"'Allura', cursive",fontWeight:400,fontSize:'clamp(54px,7vw,112px)',lineHeight:.92,letterSpacing:0,textShadow:'0 2px 12px rgba(35,22,15,.65)'}}><span style={{display:'block',font:'inherit',color:'inherit'}}>Les Courriers</span><span style={{display:'block',font:'inherit',color:'inherit'}}>du Cœur</span></h1>
-            <span aria-hidden="true" style={{color:'#fff8eb',fontSize:34,marginTop:12,textShadow:'0 2px 8px #49372b'}}>♡</span>
-          </div>
         </div>
         <div className="cdc-hero-copy">
-          <p className="cdc-eyebrow">DES MOTS PARTAGÉS<br />AVEC CONFIANCE</p>
-          <div className="cdc-mobile-title" aria-hidden="true"><span>Les Courriers</span><em>du Cœur</em></div>
-          <p className="cdc-hero-text">Un espace pour écrire, lire, comprendre et échanger. Sous pseudonyme, à votre rythme, sans jugement.</p>
+          <p className="cdc-eyebrow">ÉCRIRE · PARTAGER · AVANCER</p>
+          <h1 className="solar-title">Les Courriers du Cœur</h1>
+          <p className="solar-tagline">Déposer ce qui pèse.<br />Retrouver ce qui fait du bien.</p>
+          <p className="cdc-hero-text">Un espace pour écrire, lire, comprendre et échanger. Sous pseudonyme, à votre rythme, sans jugement. Pour les jours difficiles comme pour les jours heureux.</p>
           <div className="cdc-actions">
             <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire sous un pseudonyme</a>
             <a className="cdc-button cdc-button-secondary" href="/#tous-les-courriers" onClick={(e) => { e.preventDefault(); document.getElementById('tous-les-courriers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>Lire les extraits</a>
@@ -105,7 +102,7 @@ export function HomePage() {
       </section>
 
       <section className="cdc-community">
-        <div><p>Parce que<br /><em>vos mots comptent</em></p><span>♡</span></div>
+        <div><p>De la vie.<br /><em>De la joie. De l’amour.</em></p></div>
         <div><blockquote>« Ici, chaque histoire est une lumière<br />pour quelqu’un d’autre. »</blockquote><a className="cdc-community-button" href="/compte"><UsersRound size={18} /> Rejoindre la communauté</a></div>
       </section>
     </main>
