@@ -4,3 +4,6 @@
 .journal-page textarea{resize:vertical;min-height:130px;font-size:16px;scroll-margin:20px}
 .journal-page input,.journal-page select{font-size:16px}
 .journal-page nav{display:flex;gap:10px;flex-wrap:wrap}
+.journal-example{border-left:3px solid #b49c78;padding-left:14px;color:#5b5549}
+.journal-page details{border-top:1px solid #dbdace;padding:12px 0}
+.journal-page summary{cursor:pointer;font-weight:600;min-height:44px;padding:8px 0}

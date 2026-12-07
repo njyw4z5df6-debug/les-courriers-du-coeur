@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { decodeDraft, draftText, emptyDraft, VaultConflict, writeDraft, type JournalDraft } from '../lib/journalVault'
 import { encryptJournal } from '../lib/journalCrypto'
 import { journalAccount, journalPayment } from '../lib/journalAccount'
+import { journalDays, journalExtra } from '../data/journalEditorial'
 import { journalProgram } from '../data/journalProgram'
 import './JournalPage.css'
 
@@ -169,7 +170,7 @@ export function JournalPage() {
     {loading ? <p>Vérification de votre compte…</p> : !account ? <p><a href="/compte">Connectez-vous</a> pour ouvrir votre bibliothèque.</p> : <>
       <h2>Bienvenue, {account.pseudo}.</h2>
       <p>Retrouvez ici vos réflexions et les petits pas que vous choisissez de faire pour vous.</p>
-      <section className="journal-cover"><p className="journal-kicker">21 JOURNÉES · À VOTRE RYTHME</p><h2>Apaiser mes ruminations</h2><p>Le carnet de {account.pseudo}</p><p>Un espace pour déposer vos pensées, sans pression.</p><p>{unlocked ? `${draft.completed.length} journées explorées sur 21` : hasVault ? 'Carnet verrouillé' : 'Non commencé'}</p>{unlocked && <progress max={21} value={draft.completed.length} aria-label="Progression du carnet" />}</section>
+      <section className="journal-cover"><p className="journal-kicker">21 JOURNÉES · À VOTRE RYTHME</p><h2>Apaiser mes ruminations</h2><p>Le carnet de {account.pseudo}</p><p>Un carnet d’introspection à votre rythme. Observer, comprendre, choisir.</p><p>{unlocked ? `${draft.completed.length} journées explorées sur 21` : hasVault ? 'Carnet verrouillé' : 'Non commencé'}</p>{unlocked && <progress max={21} value={draft.completed.length} aria-label="Progression du carnet" />}</section>
       <p role="status" aria-live="polite">{status}</p>
       {!unlocked ? <section>
         <h3>{hasVault ? 'Déverrouiller mon carnet' : 'Protéger mon carnet'}</h3>
@@ -183,12 +184,13 @@ export function JournalPage() {
         <label htmlFor="journal-import">Restaurer une copie chiffrée (même compte et phrase secrète)</label><input id="journal-import" type="file" accept=".json,application/json" disabled={dirty || busy || conflict} onChange={e => { const file=e.target.files?.[0]; e.target.value=''; if(file) void restoreEncrypted(file) }} />
         <label htmlFor="journal-day">Votre programme</label>
         <select id="journal-day" value={day} onChange={e => change({...latest.current, day: Number(e.target.value)})}>{journalProgram.map(([title], i) => <option value={i} key={title}>Jour {i+1} — {title}{draft.completed.includes(i) ? ' ✓' : ''}</option>)}</select>
-        <section><p className="journal-kicker">JOUR {day+1} SUR 21</p><h3>{journalProgram[day][0]}</h3>
-          {[[String(day), journalProgram[day][1]], [day+'.free', 'Mon espace libre'], [day+'.action', 'Un petit pas facultatif'], [day+'.reflection', 'Ce que je retiens']].map(([id, label]) => <div key={id}><label htmlFor={'note-'+id}>{label}</label><textarea id={'note-'+id} rows={5} maxLength={10000} spellCheck={false} autoComplete="off" value={draft.answers[id] || ''} onChange={e => updateAnswer(id, e.target.value)} /></div>)}
+        <section><p className="journal-kicker">JOUR {day+1} SUR 21 · {journalDays[day].phase}</p><h3>{journalDays[day].title}</h3><p>{journalDays[day].intro}</p><p className="journal-example">{journalDays[day].example}</p>
+          {[[String(day), journalDays[day].q1], [day+'.q2', journalDays[day].q2], [day+'.free', 'Mon espace libre'], [day+'.action', 'Mon expérience facultative : '+journalDays[day].action], [day+'.reflection', 'Ce que je retiens'], [day+'.date', 'Date (facultative)'], [day+'.discomfort', 'Gêne ressentie aujourd’hui : repère personnel de 0 à 10 (facultatif, non clinique)']].map(([id, label]) => <div key={id}><label htmlFor={'note-'+id}>{label}</label><textarea id={'note-'+id} rows={5} maxLength={10000} spellCheck={false} autoComplete="off" value={draft.answers[id] || ''} onChange={e => updateAnswer(id, e.target.value)} /></div>)}
           <div className="journal-actions"><button disabled={busy || !dirty || conflict} onClick={() => void save()}>Enregistrer</button><button onClick={() => change({...latest.current, completed: draft.completed.includes(day) ? draft.completed.filter(n => n !== day) : [...draft.completed, day]})}>{draft.completed.includes(day) ? 'Rouvrir cette journée' : 'Valider cette journée'}</button></div>
           <div className="journal-actions"><button disabled={day === 0} onClick={() => change({...latest.current, day: day-1})}>Jour précédent</button><button disabled={day === 20} onClick={() => change({...latest.current, day: day+1})}>Jour suivant</button></div>
           <button className="journal-delete" onClick={() => { if(confirm('Effacer les écrits de cette journée ?')) change({...latest.current, answers:Object.fromEntries(Object.entries(latest.current.answers).filter(([id]) => id !== String(day) && !id.startsWith(day+'.'))), completed: draft.completed.filter(n => n !== day)}) }}>Effacer cette journée</button>
         </section>
+        <section><h3>Mes bilans et fiches personnelles</h3><p>Prendre cinq à quinze minutes, sauter ou refaire un exercice : tout est possible. Il ne s’agit pas d’obtenir un résultat à chaque journée.</p>{journalExtra.map(extra => <details key={extra.id}><summary>{extra.title}</summary>{extra.questions.map((question,i) => {const id='extra.'+extra.id+'.'+i;return <div key={id}><label htmlFor={id}>{question}</label><textarea id={id} rows={4} maxLength={10000} value={draft.answers[id] || ''} onChange={e=>updateAnswer(id,e.target.value)}/></div>})}</details>)}</section>
         <button className="journal-delete" onClick={() => { if(confirm('Effacer tous vos écrits et recommencer le carnet ?')) change(emptyDraft()) }}>Recommencer le carnet</button>
       </>}
       <section><h3>Tester le paiement</h3><p>Nouvelle sortie — offre Black Friday : 4,89 € pendant 48 h après ouverture officielle. Achat unique. Simulation uniquement.</p><button disabled={dirty || busy} onClick={() => { journalPayment('start').then(r => { if(typeof r.url === 'string' && r.url.startsWith('https://checkout.stripe.com/')) location.assign(r.url); else setStatus('Adresse de paiement invalide.') }).catch(() => setStatus('Stripe test n’est pas encore configuré.')) }}>Essayer le paiement fictif</button></section>

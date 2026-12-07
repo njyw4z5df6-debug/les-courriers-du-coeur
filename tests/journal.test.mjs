@@ -114,3 +114,15 @@ test('écritures locales concurrentes, session invalidée et absence de texte cl
  assert.equal(facade.getItem('vault-a'),raw)
  await assert.rejects(decodeDraft(raw,pass,'vault-b'))
 })
+
+import { journalDays, journalExtra } from '../src/data/journalEditorial.ts'
+test('programme source : 21 introductions, exemples, deux questions et expérience', () => {
+ assert.equal(journalDays.length,21)
+ for(const [i,day] of journalDays.entries()){
+  assert.equal(day.day,i+1)
+  assert.equal(day.title,journalProgram[i][0])
+  for(const field of ['intro','example','q1','q2','action']) assert(day[field].length>5)
+ }
+ assert.equal(journalExtra.length,8)
+ assert.equal(readDraft({...emptyDraft(),answers:{'0.q2':'fictif','extra.week1.0':'fictif'}}).answers['extra.week1.0'],'fictif')
+})

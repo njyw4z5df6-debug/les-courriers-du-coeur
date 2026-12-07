@@ -15,7 +15,7 @@ export function readDraft(value: unknown): JournalDraft {
   if (!answers || typeof answers !== 'object' || Array.isArray(answers)) throw new Error('Invalid answers')
   const clean: Record<string, string> = {}
   for (const [key, answer] of Object.entries(answers)) {
-    if (!/^(?:[0-9]|1[0-9]|20)(?:\.(?:free|action|reflection))?$/.test(key) || typeof answer !== 'string' || answer.length > 10000) throw new Error('Invalid answer')
+    if ((!/^(?:[0-9]|1[0-9]|20)(?:\.(?:free|action|reflection|q2|date|discomfort))?$/.test(key) && !/^extra\.(?:start|week1|week2|end|loop|weather|sort|plan)\.[0-3]$/.test(key)) || typeof answer !== 'string' || answer.length > 10000) throw new Error('Invalid answer')
     clean[key] = answer
   }
   const completed = raw.schema === 2 ? raw.completed : []
@@ -51,8 +51,11 @@ export function draftText(draft: JournalDraft, titles: readonly string[]): strin
   return titles.map((title, day) => [
     `Jour ${day + 1} — ${title}`,
     draft.answers[String(day)] || '',
+    draft.answers[day + '.q2'] || '',
     draft.answers[day + '.free'] || '',
     draft.answers[day + '.action'] || '',
     draft.answers[day + '.reflection'] || '',
-  ].filter(Boolean).join('\n\n')).join('\n\n──────────\n\n')
+    draft.answers[day + '.date'] || '',
+    draft.answers[day + '.discomfort'] || '',
+  ].filter(Boolean).join('\n\n')).join('\n\n──────────\n\n') + '\n\n' + Object.entries(draft.answers).filter(([key]) => key.startsWith('extra.')).map(([key,value]) => key + '\n' + value).join('\n\n')
 }
