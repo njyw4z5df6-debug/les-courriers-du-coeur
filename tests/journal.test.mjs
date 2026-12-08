@@ -227,3 +227,24 @@ test('transport du coffre : uniquement clé enveloppée, conflit de création, i
  wrongOwner=true
  await assert.rejects(remote.get())
 })
+
+import { mergeJournalDraft } from '../src/lib/journalMerge.ts'
+test('fusion à trois versions : modifications indépendantes et suppressions propagées',()=>{
+ const base={...emptyDraft(),answers:{0:'ancienne réponse fictive',1:'à supprimer'},completed:[0,1]}
+ const local={...base,answers:{0:'ancienne réponse fictive',2:'nouvelle réponse locale'},completed:[0,2]}
+ const remote={...base,answers:{0:'réponse distante',1:'à supprimer',3:'nouvelle réponse distante'},completed:[0,1,3]}
+ const {draft,conflicts}=mergeJournalDraft(base,local,remote)
+ assert.deepEqual(conflicts,[])
+ assert.deepEqual(draft.answers,{0:'réponse distante',2:'nouvelle réponse locale',3:'nouvelle réponse distante'})
+ assert.deepEqual(draft.completed,[0,2,3])
+})
+test('fusion : conflit de texte et suppression concurrente ne sont pas écrasés',()=>{
+ const base={...emptyDraft(),answers:{0:'base fictive',1:'base fictive'}}
+ const local={...base,answers:{0:'modification locale'}}
+ const remote={...base,answers:{0:'modification distante',1:'modification distante'}}
+ const {draft,conflicts}=mergeJournalDraft(base,local,remote)
+ assert.equal(draft.answers[0],'modification locale')
+ assert.equal(conflicts.length,2)
+ assert.deepEqual(conflicts[0],{field:'0',base:'base fictive',local:'modification locale',remote:'modification distante'})
+ assert.deepEqual(conflicts[1],{field:'1',base:'base fictive',local:null,remote:'modification distante'})
+})
