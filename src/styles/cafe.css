@@ -229,3 +229,25 @@
   color: #fffaf1;
   text-decoration: none;
 }
+
+.cafe-admin { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e7d5bc; color: #4b3428; }
+.cafe-admin-heading,.cafe-admin-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.cafe-admin-heading h2 { display:flex; align-items:center; gap:8px; margin:0; font-size:1.2rem; }
+.cafe-admin-muted { color:#806b5e; font-size:.75rem; }
+.cafe-admin-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:10px 0; }
+.cafe-admin-tabs button,.cafe-admin-small { border:1px solid #dec8b6; border-radius:9px; background:#fffaf5; color:#614639; font:inherit; font-size:.8rem; min-height:44px; padding:6px 10px; cursor:pointer; }
+.cafe-admin-tabs button { display:grid; justify-items:center; padding:5px; }
+.cafe-admin-tabs button strong { font-size:1.1rem; }
+.cafe-admin-tabs button[aria-pressed=true] { background:#eee0cf; border-color:#9c7355; }
+.cafe-admin-card { border:1px solid #e7d5bc; border-radius:12px; padding:10px; margin:8px 0; background:#fffaf5; overflow-wrap:anywhere; }
+.cafe-admin-card p { margin:6px 0; white-space:pre-wrap; }
+.cafe-admin-badge { border-radius:99px; padding:3px 8px; background:#efe2d1; font-size:.72rem; white-space:nowrap; }
+.cafe-admin-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.cafe-admin-approve { background:#e4eddf; color:#36583b; }
+.cafe-admin-small:disabled,.cafe-admin-tabs button:disabled { opacity:.55; cursor:default; }
+.cafe-admin-error { color:#a13030; }
+.cafe-admin-form { margin-top:8px; display:grid; gap:6px; }
+.cafe-admin-form label { display:grid; gap:5px; font-size:.85rem; }
+.cafe-admin-form textarea,.cafe-admin-form select { width:100%; min-width:0; font:inherit; padding:8px; border:1px solid #dec8b6; border-radius:8px; }
+.cafe-admin-form textarea { min-height:90px; }
+@media(min-width:700px){.cafe-admin-tabs{grid-template-columns:repeat(5,minmax(0,1fr));}}
