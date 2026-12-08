@@ -14,6 +14,10 @@
   ],
   "rewrites": [
     {
+      "source": "/cartes-de-l-avenir",
+      "destination": "/cartes-de-l-avenir/index.html"
+    },
+    {
       "source": "/cafe-du-coeur",
       "destination": "/cafe-du-coeur/index.html"
     },

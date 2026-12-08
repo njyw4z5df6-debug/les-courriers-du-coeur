@@ -1,3 +1,4 @@
+import { christmasCardsPath, isChristmasCardsSeason } from '../lib/christmasCards'
 import { ArrowRight, PenLine, UsersRound } from 'lucide-react'
 import { useEffect } from 'react'
 import { track } from '@vercel/analytics'
@@ -38,6 +39,8 @@ export function HomePage() {
       </section>
 
       <DailyPositivePhrase />
+
+      {isChristmasCardsSeason() && <p style={{textAlign:'center',margin:'12px 16px',fontSize:16}}><a href={christmasCardsPath} style={{color:'#34594a',textDecoration:'underline',textUnderlineOffset:4}}>La Petite Douceur de Noël <span aria-hidden="true">✧</span></a></p>}
 
       <nav className="cafe-pillars" aria-label="Les espaces des Courriers du Cœur">
         <a href="/#tous-les-courriers"><strong>Les Courriers du Cœur</strong><small>Témoigner</small></a>
