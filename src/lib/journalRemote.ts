@@ -4,8 +4,16 @@ export type RemoteRow = {user_id:string;journal_id:string;record_id:string;revis
 export class RemoteConflict extends Error {}
 export class RemoteUnavailable extends Error {}
 export function journalRemote(config:{url:string;anonKey:string;accessToken:string;userId:string;journalId:string;request?:typeof fetch}) {
+  // Never send an authenticated bearer token to an insecure or ambiguous endpoint.
+  const base = new URL(config.url)
+  if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash || (base.pathname !== '/' && base.pathname !== '')) {
+    throw new RemoteUnavailable('Invalid secure backend URL')
+  }
+  if (!config.accessToken || !config.anonKey || !config.userId || !config.journalId) {
+    throw new RemoteUnavailable('Missing authenticated transport configuration')
+  }
   const request=config.request ?? fetch
-  const endpoint=config.url.replace(/\/$/,'')+'/rest/v1/journal_envelopes'
+  const endpoint=base.origin+'/rest/v1/journal_envelopes'
   const headers={apikey:config.anonKey,Authorization:'Bearer '+config.accessToken,'Content-Type':'application/json',Prefer:'return=representation'}
   const query=(recordId?:string,revision?:number)=>{
     const params=new URLSearchParams({user_id:'eq.'+config.userId,journal_id:'eq.'+config.journalId,select:'user_id,journal_id,record_id,revision,envelope'})
