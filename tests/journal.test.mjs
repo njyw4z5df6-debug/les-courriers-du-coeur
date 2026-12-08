@@ -168,3 +168,62 @@ test('transport chiffré : filtre CAS, refus de réponse incohérente et conflit
  conflict=true
  await assert.rejects(remote.put(id,1,envelope),RemoteConflict)
 })
+
+import { openOrCreateLocalVault, updateLocalVault, commitLocalVault, parseLocalVault, readLocalVault } from '../src/lib/journalLocalV2.ts'
+test('migration V1 vers coffre V2 sans perte, restauration par code et sauvegarde par réponse',async()=>{
+ const context='cdc-vault-v1:compte-fictif-a'
+ const initial={...emptyDraft(),answers:{0:'ancien brouillon fictif', '0.q2':'seconde réponse fictive'},completed:[0],day:1}
+ const legacy=JSON.stringify(await encryptJournal(initial,pass,context))
+ const opened=await openOrCreateLocalVault(legacy,pass,context)
+ assert.deepEqual(opened.draft,initial)
+ const next={...initial,answers:{...initial.answers,0:'modification fictive'}}
+ const updated=await updateLocalVault(opened.vault,opened.key,context,initial,next)
+ assert.equal(updated.records['0.q2'],opened.vault.records['0.q2'])
+ assert.equal(updated.records['$completed'],opened.vault.records['$completed'])
+ assert.equal(updated.records['0'].revision,opened.vault.records['0'].revision+1)
+ const raw=JSON.stringify(updated)
+ assert(!raw.includes('fictive'));assert(!raw.includes('modification'));assert(!raw.includes(opened.recoveryCode))
+ const recovered=await openOrCreateLocalVault(raw,opened.recoveryCode,context,'recovery')
+ assert.deepEqual(recovered.draft,next)
+ assert.deepEqual((await openOrCreateLocalVault(raw,pass,context)).draft,next)
+ await assert.rejects(openOrCreateLocalVault(raw,pass,'cdc-vault-v1:compte-fictif-b'))
+ await assert.rejects(openOrCreateLocalVault(raw,'secret erroné fictif',context))
+ const erased=await updateLocalVault(updated,opened.key,context,next,emptyDraft())
+ assert(!Object.hasOwn(erased.records,'0'))
+ assert.deepEqual(await readLocalVault(erased,opened.key,context),emptyDraft())
+ const tampered=parseLocalVault(raw);tampered.records['0'].revision++
+ await assert.rejects(readLocalVault(tampered,opened.key,context))
+})
+test('coffre V2 : comparaison atomique, sauvegarde intacte sur conflit et invalidation de session',async()=>{
+ const context='cdc-vault-v1:compte-fictif-b'
+ const opened=await openOrCreateLocalVault(null,pass,context)
+ const storage=new Map()
+ const facade={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}
+ const locks={request:(_key,work)=>Promise.resolve().then(work)}
+ const raw=await commitLocalVault(context,null,opened.vault,()=>true,facade,locks)
+ await assert.rejects(commitLocalVault(context,null,opened.vault,()=>true,facade,locks),VaultConflict)
+ await assert.rejects(commitLocalVault(context,raw,opened.vault,()=>false,facade,locks))
+ assert.equal(facade.getItem(context),raw)
+})
+
+import { journalRemoteHeader } from '../src/lib/journalRemoteHeader.ts'
+test('transport du coffre : uniquement clé enveloppée, conflit de création, isolation',async()=>{
+ const {header,recoveryCode}=await createVaultKeys(pass,'a/ruminations-v1')
+ let stored=null,wrongOwner=false
+ const remote=journalRemoteHeader({url:'https://test.example',anonKey:'fake',accessToken:'fake',userId:'a',journalId:'ruminations-v1',request:async(url,init)=>{
+   assert(url.includes('/journal_vault_headers'))
+   if(init.method==='POST'){
+     if(stored)return new Response(null,{status:409})
+     assert(!init.body.includes(pass));assert(!init.body.includes(recoveryCode))
+     stored=JSON.parse(init.body)
+   }
+   return Response.json(stored?[{...stored,user_id:wrongOwner?'b':'a'}]:[])
+ }})
+ assert.equal(await remote.get(),null)
+ await assert.rejects(remote.create({...header,secret:pass}))
+ assert.deepEqual(await remote.create(header),header)
+ assert.deepEqual(await remote.get(),header)
+ await assert.rejects(remote.create(header),RemoteConflict)
+ wrongOwner=true
+ await assert.rejects(remote.get())
+})

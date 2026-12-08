@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { decodeDraft, draftText, emptyDraft, VaultConflict, writeDraft, type JournalDraft } from '../lib/journalVault'
-import { encryptJournal } from '../lib/journalCrypto'
+import { draftText, emptyDraft, VaultConflict, type JournalDraft } from '../lib/journalVault'
+import { openOrCreateLocalVault, updateLocalVault, commitLocalVault, parseLocalVault, readLocalVault, type LocalVault } from '../lib/journalLocalV2'
 import { journalAccount, journalPayment } from '../lib/journalAccount'
 import { journalDays, journalExtra } from '../data/journalEditorial'
 import { journalProgram } from '../data/journalProgram'
@@ -28,14 +28,20 @@ export function JournalPage() {
   const [status, setStatus] = useState('')
   const [hasVault, setHasVault] = useState(false)
   const generation = useRef(0)
-  const secret = useRef('')
+  const activeKey = useRef<CryptoKey|null>(null)
+  const vault = useRef<LocalVault|null>(null)
+  const savedDraft = useRef<JournalDraft>(emptyDraft())
+  const [recoveryCode,setRecoveryCode] = useState<string|null>(null)
+  const [recoveryMode,setRecoveryMode] = useState(false)
+  const [importFile,setImportFile] = useState<File|null>(null)
   const base = useRef<string|null>(null)
   const latest = useRef(draft)
   const writing = useRef<Promise<boolean>|null>(null)
   const key = account ? 'cdc-vault-v1:' + account.id : ''
   const reset = useCallback(() => {
     generation.current++
-    secret.current = ''; base.current = null; latest.current = emptyDraft()
+    activeKey.current = null; vault.current = null; savedDraft.current = emptyDraft(); base.current = null; latest.current = emptyDraft()
+    setRecoveryCode(null); setRecoveryMode(false); setImportFile(null)
     setDraft(latest.current); setUnlocked(false); setPhrase(''); setConfirmation('')
     setShowPhrase(false); setDirty(false); setBusy(false); setConflict(false); setSaveFailed(false)
   }, [])
@@ -56,7 +62,7 @@ export function JournalPage() {
     load()
     window.addEventListener('cdc-auth-changed', load)
     window.addEventListener('storage', onStorage)
-    return () => { active = false; generation.current++; secret.current = ''; window.removeEventListener('cdc-auth-changed', load); window.removeEventListener('storage', onStorage) }
+    return () => { active = false; generation.current++; activeKey.current = null; vault.current = null; window.removeEventListener('cdc-auth-changed', load); window.removeEventListener('storage', onStorage) }
   }, [reset])
   useEffect(() => {
     const checkout = new URLSearchParams(location.search).get('checkout')
@@ -67,15 +73,18 @@ export function JournalPage() {
   }, [account])
   const save = useCallback(async (): Promise<boolean> => {
     if (writing.current) return writing.current
-    if (!key || !secret.current) return false
+    if (!key || !activeKey.current || !vault.current) return false
+    const dataKey = activeKey.current
+    const currentVault = vault.current
     const token = generation.current
     const snapshot = latest.current
     setBusy(true); setSaveFailed(false); setStatus('Enregistrement en cours…')
     const work = (async () => {
       try {
-        const raw = await writeDraft(key, base.current, snapshot, secret.current, () => token === generation.current)
+        const nextVault = await updateLocalVault(currentVault,dataKey,key,savedDraft.current,snapshot)
+        const raw = await commitLocalVault(key,base.current,nextVault,() => token === generation.current)
         if (token !== generation.current) return false
-        base.current = raw
+        base.current = raw; vault.current = nextVault; savedDraft.current = snapshot
         const unchanged = latest.current === snapshot
         setDirty(!unchanged)
         setStatus(unchanged ? 'Vos écrits ont été enregistrés sur cet appareil.' : 'Modifications à enregistrer…')
@@ -121,44 +130,45 @@ export function JournalPage() {
   }, [unlocked, lock])
   async function unlock() {
     if (!key || phrase.length < 16) return setStatus('Choisissez une phrase secrète de 16 caractères minimum.')
-    if (!hasVault && phrase !== confirmation) return setStatus('Les deux phrases ne correspondent pas.')
+    if (!hasVault && !importFile && phrase !== confirmation) return setStatus('Les deux phrases ne correspondent pas.')
     const token = generation.current
     setBusy(true)
     try {
       const raw = localStorage.getItem(key)
       if (!!raw !== hasVault) { setHasVault(!!raw); throw new Error('Changed') }
-      const clear = raw ? await decodeDraft(raw, phrase, key) : emptyDraft()
+      const source = importFile && !raw ? await importFile.text() : raw
+      const opened = await openOrCreateLocalVault(source,phrase,key,recoveryMode?'recovery':'password')
       if (token !== generation.current) return
-      base.current = raw ?? await writeDraft(key, null, clear, phrase, () => token === generation.current)
+      base.current = (opened.recoveryCode || importFile) ? await commitLocalVault(key,raw,opened.vault,() => token === generation.current) : raw
       if (token !== generation.current) return
-      latest.current = clear; setDraft(clear); secret.current = phrase
-      setUnlocked(true); setHasVault(true); setPhrase(''); setConfirmation(''); setShowPhrase(false); setStatus('Carnet ouvert.')
+      latest.current = opened.draft; savedDraft.current = opened.draft; setDraft(opened.draft); activeKey.current = opened.key; vault.current = opened.vault; setRecoveryCode(opened.recoveryCode)
+      setImportFile(null); setUnlocked(true); setHasVault(true); setPhrase(''); setConfirmation(''); setShowPhrase(false); setStatus('Carnet ouvert.')
     } catch { if(token === generation.current) setStatus('Impossible d’ouvrir le carnet. Vérifiez la phrase et votre navigateur.') }
     finally { if(token === generation.current) setBusy(false) }
   }
   function change(next: JournalDraft) { latest.current = next; setDraft(next); setDirty(true); setSaveFailed(false) }
   function updateAnswer(id: string, value: string) { change({ ...latest.current, answers: { ...latest.current.answers, [id]: value } }) }
   function exportEncrypted() {
-    if (!key || !secret.current) return
+    if (!key || !activeKey.current || !vault.current) return
     const token = generation.current
     // Export the current snapshot, including unsaved or conflicting edits.
-    encryptJournal(latest.current, secret.current, key).then(raw => {
+    updateLocalVault(vault.current,activeKey.current,key,savedDraft.current,latest.current).then(raw => {
       if(token === generation.current) download(JSON.stringify(raw), 'mon-carnet-chiffre.json', 'application/json')
     }).catch(() => setStatus('Export chiffré impossible.'))
   }
   async function restoreEncrypted(file: File) {
-    if (!key || !secret.current || file.size > 20_000_000 || dirty || busy) return setStatus('Enregistrez vos modifications avant de restaurer une copie de moins de 20 Mo.')
+    if (!key || !activeKey.current || file.size > 20_000_000 || dirty || busy) return setStatus('Enregistrez vos modifications avant de restaurer une copie de moins de 20 Mo.')
     if (!confirm('Remplacer les écrits actuels par cette sauvegarde chiffrée ?')) return
     const token = generation.current
     setBusy(true)
     try {
       const before = latest.current
-      const restored = await decodeDraft(await file.text(), secret.current, key)
+      const restored = await readLocalVault(parseLocalVault(await file.text()), activeKey.current, key)
       if (token !== generation.current) return
       if (before !== latest.current) { setStatus('Restauration annulée : vous avez modifié le carnet entre-temps.'); return }
       change(restored)
       setStatus('Copie restaurée dans l’éditeur. Enregistrement à confirmer.')
-    } catch { if(token === generation.current) setStatus('Sauvegarde illisible, endommagée ou associée à une autre phrase ou un autre compte.') }
+    } catch { if(token === generation.current) setStatus('Sauvegarde illisible, endommagée ou associée à un autre coffre. Pour une ancienne sauvegarde, utilisez un navigateur de test vierge.') }
     finally { if(token === generation.current) setBusy(false) }
   }
   const day = draft.day
@@ -166,7 +176,7 @@ export function JournalPage() {
     <nav aria-label="Navigation des carnets"><a href="/compte">Mon compte</a> · <a href="/ressources">Les Ressources du Cœur</a></nav>
     <p className="journal-kicker">LES COURRIERS DU CŒUR · MES CARNETS</p>
     <h1>Mes carnets</h1>
-    <aside>Prévisualisation : données fictives uniquement, chiffrées sur cet appareil. Pas encore de synchronisation, récupération ni vente réelle.</aside>
+    <aside>Prévisualisation : données fictives uniquement, chiffrées sur cet appareil. Pas encore de synchronisation ni vente réelle.</aside>
     {loading ? <p>Vérification de votre compte…</p> : !account ? <p><a href="/compte">Connectez-vous</a> pour ouvrir votre bibliothèque.</p> : <>
       <h2>Bienvenue, {account.pseudo}.</h2>
       <p>Retrouvez ici vos réflexions et les petits pas que vous choisissez de faire pour vous.</p>
@@ -174,14 +184,17 @@ export function JournalPage() {
       <p role="status" aria-live="polite">{status}</p>
       {!unlocked ? <section>
         <h3>{hasVault ? 'Déverrouiller mon carnet' : 'Protéger mon carnet'}</h3>
-        <p>Votre phrase secrète est indépendante du mot de passe du compte. Si vous l’oubliez, vos écrits peuvent devenir irrécupérables.</p>
-        <label htmlFor="journal-pass">Phrase secrète (16 caractères minimum)</label>
-        <input id="journal-pass" type={showPhrase ? 'text' : 'password'} autoComplete="off" spellCheck={false} value={phrase} onChange={e => setPhrase(e.target.value)} />
-        {!hasVault && <><label htmlFor="journal-confirm">Confirmer la phrase secrète</label><input id="journal-confirm" type={showPhrase ? 'text' : 'password'} autoComplete="off" spellCheck={false} value={confirmation} onChange={e => setConfirmation(e.target.value)} /></>}
-        <div className="journal-actions"><button type="button" onClick={() => setShowPhrase(v => !v)}>{showPhrase ? 'Masquer' : 'Afficher'}</button><button disabled={busy} onClick={() => void unlock()}>{hasVault ? 'Ouvrir mon carnet' : 'Créer mon carnet'}</button></div>
+        <p>Votre phrase secrète est indépendante du mot de passe du compte. Conservez votre code de récupération hors de cet appareil. Si vous perdez à la fois le code et la phrase, vos écrits peuvent devenir irrécupérables.</p>
+        <label htmlFor="journal-pass">{recoveryMode ? 'Code de récupération' : 'Phrase secrète (16 caractères minimum)'}</label>
+        <input id="journal-pass" disabled={busy} type={showPhrase ? 'text' : 'password'} autoComplete="off" spellCheck={false} value={phrase} onChange={e => setPhrase(e.target.value)} />
+        {!hasVault && <><label htmlFor="journal-first-import">Retrouver un carnet depuis une sauvegarde chiffrée (facultatif)</label><input id="journal-first-import" type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const file=e.target.files?.[0]; if(file && file.size<=20_000_000) setImportFile(file); else {setImportFile(null);setRecoveryMode(false);e.target.value='';if(file)setStatus('Fichier trop volumineux.')}}}/></>}
+        {!hasVault && !importFile && <><label htmlFor="journal-confirm">Confirmer la phrase secrète</label><input id="journal-confirm" disabled={busy} type={showPhrase ? 'text' : 'password'} autoComplete="off" spellCheck={false} value={confirmation} onChange={e => setConfirmation(e.target.value)} /></>}
+        {(hasVault || importFile) && <button type="button" disabled={busy} onClick={() => {setRecoveryMode(v=>!v);setPhrase('')}}>{recoveryMode?'Utiliser ma phrase secrète':'Utiliser mon code de récupération'}</button>}
+        <div className="journal-actions"><button type="button" onClick={() => setShowPhrase(v => !v)}>{showPhrase ? 'Masquer' : 'Afficher'}</button><button disabled={busy} onClick={() => void unlock()}>{hasVault || importFile ? 'Ouvrir mon carnet' : 'Créer mon carnet'}</button></div>
       </section> : <>
+        {recoveryCode && <section><h3>Votre code de récupération</h3><p>Conservez ce code en lieu sûr, séparément de votre phrase secrète. Il ne pourra pas être affiché à nouveau après fermeture. Ne le partagez pas.</p><p style={{overflowWrap:'anywhere'}}><code>{recoveryCode}</code></p><button onClick={() => setRecoveryCode(null)}>J’ai conservé mon code</button></section>}
         <div className="journal-actions"><button onClick={() => void lock()}>Verrouiller</button><button onClick={exportEncrypted}>Exporter chiffré</button><button onClick={() => { if(confirm('Le fichier texte sera lisible sans phrase secrète. Continuer ?')) download(draftText(latest.current, journalProgram.map(x => x[0])), 'mon-carnet.txt', 'text/plain;charset=utf-8') }}>Exporter en texte</button></div>
-        <label htmlFor="journal-import">Restaurer une copie chiffrée (même compte et phrase secrète)</label><input id="journal-import" type="file" accept=".json,application/json" disabled={dirty || busy || conflict} onChange={e => { const file=e.target.files?.[0]; e.target.value=''; if(file) void restoreEncrypted(file) }} />
+        <label htmlFor="journal-import">Restaurer une copie chiffrée de ce même coffre</label><input id="journal-import" type="file" accept=".json,application/json" disabled={dirty || busy || conflict} onChange={e => { const file=e.target.files?.[0]; e.target.value=''; if(file) void restoreEncrypted(file) }} />
         <label htmlFor="journal-day">Votre programme</label>
         <select id="journal-day" value={day} onChange={e => change({...latest.current, day: Number(e.target.value)})}>{journalProgram.map(([title], i) => <option value={i} key={title}>Jour {i+1} — {title}{draft.completed.includes(i) ? ' ✓' : ''}</option>)}</select>
         <section><p className="journal-kicker">JOUR {day+1} SUR 21 · {journalDays[day].phase}</p><h3>{journalDays[day].title}</h3><p>{journalDays[day].intro}</p><p className="journal-example">{journalDays[day].example}</p>

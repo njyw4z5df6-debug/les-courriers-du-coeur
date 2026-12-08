@@ -58,3 +58,12 @@ export async function openRecord(key:CryptoKey,value:Sealed,context:string,recor
   if(!Number.isSafeInteger(revision)||revision<1)throw new Error('Invalid revision')
   return JSON.parse(dec.decode(await open(key,value,context,JSON.stringify([recordId,revision]))))
 }
+
+// Strict wire shape: no extra properties can accidentally carry secrets.
+export function parseWrappedVault(value:unknown):WrappedVault {
+  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid header')
+  const h=value as WrappedVault
+  const sealed=(s:Sealed)=>s&&typeof s==='object'&&Object.keys(s).length===2&&typeof s.iv==='string'&&/^[A-Za-z0-9+/]{16}$/.test(s.iv)&&typeof s.ciphertext==='string'&&/^[A-Za-z0-9+/]{64}$/.test(s.ciphertext)
+  if(Object.keys(h).length!==4||h.version!==2||typeof h.salt!=='string'||!/^[A-Za-z0-9+/]{22}==$/.test(h.salt)||!sealed(h.password)||!sealed(h.recovery))throw new Error('Invalid header')
+  return {version:2,salt:h.salt,password:{iv:h.password.iv,ciphertext:h.password.ciphertext},recovery:{iv:h.recovery.iv,ciphertext:h.recovery.ciphertext}}
+}
