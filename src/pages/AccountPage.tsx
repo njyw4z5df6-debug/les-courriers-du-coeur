@@ -13,6 +13,7 @@ export function AccountPage() {
   const destination = params.get('retour')
   const returnToWrite = destination === 'ecrire'
   const returnToCafe = destination === 'cafe'
+  const returnToCards = destination === 'cartes'
   const [mode, setMode] = useState<Mode>(() => returnToWrite && params.get('mode') === 'inscription' ? 'signup' : 'login')
   const [email, setEmail] = useState('')
   const [pseudo, setPseudo] = useState('')
@@ -97,7 +98,7 @@ export function AccountPage() {
           })
           setSession(getUserSession())
           track('compte_inscription_reussie', { origine: returnToWrite ? 'courrier' : 'direct' })
-          if (returnToWrite || returnToCafe) { window.location.assign(returnToCafe ? '/cafe-du-coeur?cafe=ouvrir' : '/ecrire'); return }
+          if (returnToWrite || returnToCafe || returnToCards) { window.location.assign(returnToCards ? '/cartes-de-l-avenir' : returnToCafe ? '/cafe-du-coeur?cafe=ouvrir' : '/ecrire'); return }
           setStatus('Votre compte est créé et vous êtes connecté·e.')
         } else {
           track('compte_inscription_confirmation_requise')
@@ -126,7 +127,7 @@ export function AccountPage() {
         })
         setSession(getUserSession())
         track('compte_connexion_reussie', { origine: returnToWrite ? 'courrier' : 'direct' })
-        if (returnToWrite || returnToCafe) { window.location.assign(returnToCafe ? '/cafe-du-coeur?cafe=ouvrir' : '/ecrire'); return }
+        if (returnToWrite || returnToCafe || returnToCards) { window.location.assign(returnToCards ? '/cartes-de-l-avenir' : returnToCafe ? '/cafe-du-coeur?cafe=ouvrir' : '/ecrire'); return }
         setStatus('Connexion réussie.')
       }
 
