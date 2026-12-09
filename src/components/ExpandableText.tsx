@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 
-type Props = { text: string; className?: string; style?: React.CSSProperties }
+type Props = { text: string; className?: string; style?: React.CSSProperties; initiallyExpanded?: boolean }
 
 /** Compact reading preview; the complete text stays available without navigation. */
-export function ExpandableText({ text, className, style }: Props) {
-  const [expanded, setExpanded] = useState(false)
+export function ExpandableText({ text, className, style, initiallyExpanded = false }: Props) {
+  const [expanded, setExpanded] = useState(initiallyExpanded)
   const canExpand = text.length > 180 || text.split('\n').length > 3
   return (
     <div>

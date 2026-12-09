@@ -319,7 +319,7 @@
 .footer-links a{color:#745e52!important}
 
 /* Navigation/lecture : correction du positionnement et finition des courriers */
-#categories,#histoire,#tous-les-courriers{scroll-margin-top:96px}
+#categories,#histoire,#tous-les-courriers,.public-letter-card{scroll-margin-top:96px}
 .public-letters-inner{max-width:1180px;margin:0 auto}
 .public-letters-heading{align-items:center;margin-bottom:28px}
 .public-letters-intro{display:flex;align-items:flex-start;gap:10px;max-width:430px;color:#725e52;font-size:12px;line-height:1.6}

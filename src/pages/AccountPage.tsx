@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Bell, LogOut, UserRound } from 'lucide-react'
 import { track } from '@vercel/analytics'
 import { clearUserSession, getFreshUserSession, getUserSession, saveUserSession } from '../lib/userAuth'
+import { clearLetterReturn, letterIdFromHash, letterReturnHref, pendingLetterReturn, rememberLetterReturn } from '../lib/letterReturn'
 import { CafeSettings } from '../components/CafeSettings'
 import { subscribeMemberToPush, unsubscribeMemberFromPush } from '../lib/pushNotifications'
 
@@ -13,7 +14,8 @@ export function AccountPage() {
   const destination = params.get('retour')
   const returnToWrite = destination === 'ecrire'
   const returnToCafe = destination === 'cafe'
-  const [mode, setMode] = useState<Mode>(() => returnToWrite && params.get('mode') === 'inscription' ? 'signup' : 'login')
+  const [returnLetter, setReturnLetter] = useState(() => destination === 'lecture' ? letterIdFromHash(window.location.hash) : !destination ? pendingLetterReturn() : null)
+  const [mode, setMode] = useState<Mode>(() => (returnToWrite || returnLetter !== null) && params.get('mode') === 'inscription' ? 'signup' : 'login')
   const [email, setEmail] = useState('')
   const [pseudo, setPseudo] = useState('')
   const [password, setPassword] = useState('')
@@ -66,6 +68,19 @@ export function AccountPage() {
     finally { setSavingPseudo(false) }
   }
 
+  function resumeAfterAuth() {
+    if (returnLetter !== null) {
+      clearLetterReturn()
+      window.location.assign(letterReturnHref(returnLetter))
+      return true
+    }
+    if (returnToWrite || returnToCafe) {
+      window.location.assign(returnToCafe ? '/cafe-du-coeur?cafe=ouvrir' : '/ecrire')
+      return true
+    }
+    return false
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setStatus('')
@@ -97,11 +112,12 @@ export function AccountPage() {
           })
           setSession(getUserSession())
           track('compte_inscription_reussie', { origine: returnToWrite ? 'courrier' : 'direct' })
-          if (returnToWrite || returnToCafe) { window.location.assign(returnToCafe ? '/cafe-du-coeur?cafe=ouvrir' : '/ecrire'); return }
+          if (resumeAfterAuth()) return
           setStatus('Votre compte est créé et vous êtes connecté·e.')
         } else {
           track('compte_inscription_confirmation_requise')
-          setStatus('Inscription enregistrée. Essayez de vous connecter avec votre adresse e-mail et votre mot de passe.')
+          if (returnLetter !== null) rememberLetterReturn(returnLetter)
+          setStatus(returnLetter !== null ? 'Inscription enregistrée. Si vous recevez un e-mail de confirmation, confirmez votre compte puis connectez-vous ici pour retrouver votre courrier.' : 'Inscription enregistrée. Essayez de vous connecter avec votre adresse e-mail et votre mot de passe.')
           setMode('login')
         }
       } else {
@@ -126,7 +142,7 @@ export function AccountPage() {
         })
         setSession(getUserSession())
         track('compte_connexion_reussie', { origine: returnToWrite ? 'courrier' : 'direct' })
-        if (returnToWrite || returnToCafe) { window.location.assign(returnToCafe ? '/cafe-du-coeur?cafe=ouvrir' : '/ecrire'); return }
+        if (resumeAfterAuth()) return
         setStatus('Connexion réussie.')
       }
 
@@ -251,7 +267,7 @@ export function AccountPage() {
             <CafeSettings key={session.email} />
           </div>
           <div className="account-actions">
-            <a className="button button-primary" href="/">Accéder au site</a>
+            <a className="button button-primary" href={returnLetter !== null ? letterReturnHref(returnLetter) : "/"} onClick={() => { if (returnLetter !== null) clearLetterReturn() }}>{returnLetter !== null ? "Reprendre ma lecture" : "Accéder au site"}</a>
             <button className="button button-secondary" type="button" onClick={logout}><LogOut size={16} /> Se déconnecter</button>
           </div>
         </section>
@@ -269,6 +285,7 @@ export function AccountPage() {
           Votre e-mail reste privé. Sur le site, les autres personnes ne voient que votre pseudonyme. Les courriers sont publiés après modération.
         </p>
 
+        {returnLetter !== null && <p className="account-copy">Vous retrouverez le courrier choisi après connexion. <button type="button" className="button button-secondary" onClick={() => { clearLetterReturn(); setReturnLetter(null); window.history.replaceState(null, '', '/compte') }}>Annuler la reprise de lecture</button></p>}
         <div className="account-switch">
           <button type="button" className={mode === 'login' ? 'is-active' : ''} onClick={() => { setMode('login'); setStatus('') }}>Connexion</button>
           <button type="button" className={mode === 'signup' ? 'is-active' : ''} onClick={() => { setMode('signup'); setStatus('') }}>Inscription</button>

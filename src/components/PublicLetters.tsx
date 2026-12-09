@@ -7,6 +7,7 @@ import { BookOpen, ChevronDown, ChevronUp, Feather, Heart, MessageCircle, Send }
 import { track } from '@vercel/analytics'
 import { getFreshUserSession, getUserSession, saveUserSession } from '../lib/userAuth'
 import { avatarSymbol } from '../lib/avatar'
+import { letterAccountHref, letterIdFromHash } from '../lib/letterReturn'
 import { ExpandableText } from './ExpandableText'
 
 type PublicLetter = {
@@ -36,7 +37,8 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
   const [replies, setReplies] = useState<PublicReply[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
-  const [showAll, setShowAll] = useState(() => Boolean(initialCategory || new URLSearchParams(window.location.search).get('categorie')))
+  const [targetLetter, setTargetLetter] = useState(() => letterIdFromHash(window.location.hash))
+  const [showAll, setShowAll] = useState(() => Boolean(targetLetter !== null || initialCategory || new URLSearchParams(window.location.search).get('categorie')))
   const [activeCategory, setActiveCategory] = useState(() => categoryLabel(initialCategory || new URLSearchParams(window.location.search).get('categorie') || 'Tous'))
   const [replyingTo, setReplyingTo] = useState<number | null>(null)
   const [replyingToComment, setReplyingToComment] = useState<number | null>(null)
@@ -140,6 +142,15 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
   )
 
   const displayedLetters = showAll ? visibleLetters : visibleLetters.slice(0, 1)
+  useEffect(() => {
+    if (loading || loadError || targetLetter === null) return
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById('courrier-' + targetLetter) || document.getElementById('tous-les-courriers')
+      target?.scrollIntoView({ block: 'start' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [loading, loadError, targetLetter, session, availableLetters])
+
   const guideSlug = categoryGuideSlugs[activeCategory]
   const categoryGuide = searchArticles.find((guide) => guide.slug === guideSlug)
 
@@ -218,7 +229,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
           <div className="public-letters-toolbar">
             <div className="public-letters-filters" aria-label="Filtrer les courriers par catégorie">
               {categories.map((category) => (
-                <button className={activeCategory === category ? 'public-filter is-active' : 'public-filter'} key={category} type="button" onClick={() => { setActiveCategory(category); setShowAll(true) }}>
+                <button className={activeCategory === category ? 'public-filter is-active' : 'public-filter'} key={category} type="button" onClick={() => { setTargetLetter(null); setActiveCategory(category); setShowAll(true) }}>
                   {category}
                 </button>
               ))}
@@ -227,6 +238,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
           </div>
         )}
 
+        {!loading && !loadError && targetLetter !== null && !visibleLetters.some(letter => letter.id === targetLetter) && <p className="public-letters-empty">Ce courrier n’est plus disponible. Vous pouvez découvrir les autres courriers publiés.</p>}
         {loading ? (
           <p className="public-letters-empty">Chargement des courriers…</p>
         ) : loadError ? (
@@ -266,7 +278,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
                   </div>
 
                   <div className="public-letter-separator" />
-                  {session ? <ExpandableText className="public-letter-message" text={letter.message} /> : <><p className="public-letter-message" style={{whiteSpace:'pre-line'}}>{letter.message}{letter.message.length >= 260 ? '…' : ''}</p><p style={{marginTop:12}}><a className="button button-secondary" href="/compte">Se connecter ou s’inscrire pour lire la suite</a></p></>}
+                  {session ? <ExpandableText className="public-letter-message" text={letter.message} initiallyExpanded={targetLetter === letter.id} /> : <><p className="public-letter-message" style={{whiteSpace:'pre-line'}}>{letter.message}{letter.message.length >= 260 ? '…' : ''}</p><div style={{marginTop:12,display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><a className="button button-secondary" href={letterAccountHref(letter.id, true)}>Créer mon compte pour lire la suite</a><a href={letterAccountHref(letter.id)}>Déjà inscrit ? Me connecter</a></div></>}
                   {session && <div className="public-letter-footer">
                     <span><MessageCircle size={15} /> {letterReplies.length} réponse{letterReplies.length > 1 ? 's' : ''}</span>
                     <button type="button" className="public-reply-button" onClick={() => openReply(letter.id)}>
@@ -319,7 +331,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
         )}
         {!loading && !loadError && visibleLetters.length > 1 && (
           <div style={{textAlign:'center',marginTop:24}}>
-            <button type="button" className="button button-secondary" onClick={() => setShowAll(!showAll)} aria-expanded={showAll} style={{display:'inline-flex',alignItems:'center',gap:10}}>
+            <button type="button" className="button button-secondary" onClick={() => { setTargetLetter(null); setShowAll(!showAll) }} aria-expanded={showAll} style={{display:'inline-flex',alignItems:'center',gap:10}}>
               {showAll ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}
               {showAll ? 'Replier les courriers' : 'Voir tous les courriers par catégorie'}
             </button>
