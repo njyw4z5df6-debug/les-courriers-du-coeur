@@ -46,7 +46,7 @@ q('quote').textContent='« '+words[current][0]+' »';
 q('advice').textContent=words[current][1];
 hideCards();q('result').hidden=false;
 q('notice').textContent='';q('manual').replaceChildren();q('save').textContent=saved.includes(current)?'♥ Gardée':'♡ Garder';
-setMessage('Ton prochain tirage sera disponible demain à minuit (heure de Paris).');
+setMessage('Ton prochain tirage sera disponible demain dès 0 h (heure de Paris).');
 if(focus)q('quote').focus();
 }
 async function requestCard(slot=null){
@@ -60,6 +60,7 @@ if(id!==generation||readSession()?.accessToken!==token)return;
 if(response.status===401){setMessage('Reconnecte-toi pour retrouver ta carte.',true);return;}
 if(!response.ok)throw Error('unavailable');
 const data=await response.json();
+if(id!==generation||readSession()?.accessToken!==token)return;
 if(!data.active){q('unavailable').hidden=false;setMessage('');return;}
 q('unavailable').hidden=true;
 if(Number.isInteger(data.wordIndex)&&words[data.wordIndex]){reveal(data.wordIndex,slot!==null);return;}
@@ -72,6 +73,8 @@ root.querySelectorAll('.christmas-card').forEach((b,i)=>b.onclick=()=>requestCar
 window.addEventListener('storage',e=>{if(e.key==='cdc_user_session'||e.key===null){generation++;busy=false;current=null;requestCard();}});
 window.addEventListener('pageshow',e=>{if(e.persisted)requestCard();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestCard();});
+let lastDate=fmt.format(new Date());
+setInterval(()=>{const date=fmt.format(new Date());if(date!==lastDate){lastDate=date;requestCard();}},15000);
 q('copy').onclick=async()=>{const t=words[current].join('\n\n')+'\n\nLes Courriers du Cœur';try{await navigator.clipboard.writeText(t);q('notice').textContent='Ta petite douceur est copiée !';}catch(e){const a=document.createElement('textarea');a.value=t;a.readOnly=true;a.setAttribute('aria-label','Parole et conseil à copier');q('manual').replaceChildren(a);q('notice').textContent='Appuie dans le texte et choisis Copier.';a.focus();a.select();}};
 function showSaved(){
 q('kept').hidden=!saved.length;q('savedlist').replaceChildren();
