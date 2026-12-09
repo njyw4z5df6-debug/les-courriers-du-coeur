@@ -31,7 +31,7 @@
     },
     {
       "source": "/plumes",
-      "destination": "/index.html"
+      "destination": "/plumes/index.html"
     },
     {
       "source": "/ecrire",
