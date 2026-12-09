@@ -35,12 +35,15 @@ export function HomePage() {
             <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire un courrier</a>
             <a className="cdc-button cdc-button-secondary" href="/#tous-les-courriers" onClick={(e) => { e.preventDefault(); document.getElementById('tous-les-courriers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>Lire les extraits</a>
           </div>
+          {isChristmasCardsSeason() && <a href={christmasCardsPath} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,maxWidth:420,width:'100%',boxSizing:'border-box',margin:'16px auto 0',padding:'12px 16px',border:'1px solid #d6bd89',borderRadius:14,background:'#f8edda',color:'#34594a',textDecoration:'none',textAlign:'left'}}>
+            <span aria-hidden="true" style={{fontSize:27,flexShrink:0}}>🎄</span>
+            <span style={{flex:1,minWidth:0}}><span style={{display:'block',fontSize:11,fontWeight:700,letterSpacing:'.06em',color:'#8a4c37'}}>SPÉCIAL DÉCEMBRE · GRATUIT</span><strong style={{display:'block',fontSize:17,lineHeight:1.3,margin:'3px 0'}}>La Petite Douceur de Noël</strong><span style={{display:'block',fontSize:13,lineHeight:1.4}}>Choisissez votre carte du jour.</span></span>
+            <ArrowRight size={20} aria-hidden="true" style={{flexShrink:0}}/>
+          </a>}
         </div>
       </section>
 
       <DailyPositivePhrase />
-
-      {isChristmasCardsSeason() && <p style={{textAlign:'center',margin:'12px 16px',fontSize:16}}><a href={christmasCardsPath} style={{color:'#34594a',textDecoration:'underline',textUnderlineOffset:4}}>La Petite Douceur de Noël <span aria-hidden="true">✧</span></a></p>}
 
       <nav className="cafe-pillars" aria-label="Les espaces des Courriers du Cœur">
         <a href="/#tous-les-courriers"><strong>Les Courriers du Cœur</strong><small>Témoigner</small></a>
