@@ -16,3 +16,10 @@
     font-size: clamp(35px, 10.75vw, 66px) !important;
   }
 }
+
+.cdc-home .cdc-hero-copy .solar-tagline {
+  font-family: "Allura", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(26px, 3.4vw, 42px);
+  line-height: 1.18;
+}
