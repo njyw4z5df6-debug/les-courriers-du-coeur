@@ -1,0 +1,18 @@
+@font-face {
+  font-family: "Allura";
+  src: url("../assets/fonts/allura-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+.cdc-home .cdc-hero-copy .solar-title {
+  font: 400 clamp(44px, 5.2vw, 76px)/1.07 "Allura", Georgia, serif !important;
+  letter-spacing: 0;
+}
+
+@media (max-width: 850px) {
+  .cdc-home .cdc-hero-copy .solar-title {
+    font-size: clamp(35px, 10.75vw, 66px) !important;
+  }
+}
