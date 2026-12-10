@@ -44,7 +44,7 @@ export function EclairagesPage({slug}:{slug?:string}) {
         <p className="cdc-eyebrow">COMPRENDRE, SANS JUGER</p>
         <BookOpen size={30} style={{color:'#ad7967',margin:'12px auto'}} aria-hidden="true"/>
         <h1 style={{fontFamily:'Georgia, serif',fontWeight:400,color:'#654b3d',fontSize:'clamp(30px,5vw,48px)',lineHeight:1.2}}>{current?current.titre:'Les Éclairages du Cœur'}</h1>
-        <p style={{color:'#654b3d',lineHeight:1.9,fontSize:17,maxWidth:650,margin:'24px auto 0'}}>{current?current.resume:'Un rendez-vous hebdomadaire pour mieux comprendre ce que nous traversons. Des textes originaux, appuyés sur des sources identifiables, pour éclairer les questions humaines avec douceur et rigueur.'}</p>
+        <p style={{color:'#654b3d',lineHeight:1.9,fontSize:17,maxWidth:650,margin:'24px auto 0'}}>{current?current.resume:'Des articles pour mieux comprendre ce que nous traversons. Des textes originaux, appuyés sur des sources identifiables, pour éclairer les questions humaines avec douceur et rigueur.'}</p>
       </section>
       {loading&&<p style={{textAlign:'center',padding:30}}>Chargement des éclairages…</p>}
       {error&&<p role="status" style={{textAlign:'center',padding:30}}>Les éclairages sont momentanément indisponibles.</p>}
