@@ -51,10 +51,11 @@
 <div class="eyebrow">La Petite Douceur de Noël</div>
 <h1>Les Cartes de l’Avenir</h1>
 <div class="snow">✧ ❄ ✧</div>
-<p class="intro">Et si demain commençait par une carte ? Retourne une carte pour découvrir une parole et une petite idée pour aujourd’hui.</p>
+<p class="intro">Et si demain commençait par une carte ? Retourne une carte par jour pour découvrir une parole et une petite idée pour aujourd’hui.</p>
 <p id="unavailable" class="season-note" hidden>Ce tirage de Noël est proposé en décembre 2026.</p>
-<p style="font-size:14px;font-weight:bold" id="invitation">Quelle carte t'attire aujourd'hui ?</p>
-<div class="cards" id="cards">
+<p id="access-message" class="season-note" role="status">Un instant, on retrouve ta carte…</p><p id="login" hidden><a href="/compte?retour=cartes">Me connecter ou créer mon compte gratuitement</a></p>
+<p style="font-size:14px;font-weight:bold" id="invitation" hidden>Quelle carte t'attire aujourd'hui ?</p>
+<div class="cards" id="cards" hidden>
 <button class="christmas-card" aria-label="Retourner la première carte"><span class="frame"><span class="tiny">✧ ♡ ✧</span><span class="symbol">❄</span><span class="tiny">✦ 01 ✦</span></span></button>
 <button class="christmas-card" aria-label="Retourner la deuxième carte"><span class="frame"><span class="tiny">✧ ♡ ✧</span><span class="symbol">✦</span><span class="tiny">✦ 02 ✦</span></span></button>
 <button class="christmas-card" aria-label="Retourner la troisième carte"><span class="frame"><span class="tiny">✧ ♡ ✧</span><span class="symbol">♡</span><span class="tiny">✦ 03 ✦</span></span></button>
@@ -67,11 +68,11 @@
 <div class="actions">
 <button class="action" id="copy">Copier</button>
 <button class="action" id="save">♡ Garder</button>
-<button class="action primary" id="again">Nouveau tirage</button>
+
 </div>
 <div class="notice" id="notice" role="status"></div><div id="manual"></div>
 </div>
-<p id="hint" style="font-size:12px;color:#967f5e">Trois cartes, trois petites surprises. Laisse parler ton intuition.</p>
+<p id="hint" hidden style="font-size:12px;color:#967f5e">Trois cartes, trois petites surprises. Laisse parler ton intuition.</p>
 <div id="kept" hidden class="archive"><h2>♡ Mes petites douceurs</h2><div id="savedlist"></div></div>
 <div class="archive" id="public-archive" hidden>
 <h2>Les paroles du jour des sept derniers jours</h2>
@@ -81,5 +82,5 @@
 <div class="foot">✧ Les Courriers du Cœur ✧</div>
 <p class="season-note">Un tirage symbolique, pas une prédiction. Tes favoris restent sur cet appareil.</p>
 <p><a href="/">Retour aux Courriers du Cœur</a></p>
-<script defer src="/cartes-de-l-avenir/tirage.js"></script>
+<script defer src="/cartes-de-l-avenir/tirage.js?v=2"></script>
 </main></body></html>

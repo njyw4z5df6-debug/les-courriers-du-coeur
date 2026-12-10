@@ -1,3 +1,5 @@
+import christmasCard from './_christmas-card'
+
 const config = () => ({
   url: process.env.VITE_SUPABASE_URL?.replace(/\/$/, ''),
   key: process.env.SUPABASE_SERVICE_ROLE_KEY,
@@ -5,6 +7,7 @@ const config = () => ({
 })
 const todayParis = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 export default async function handler(req: any, res: any) {
+  if (req.query?.feature === 'christmas-card') return christmasCard(req, res)
   if (!['GET', 'POST'].includes(req.method)) return res.status(405).json({ error: 'Méthode non autorisée.' })
   const { url, key, anon } = config()
   if (!url || !key || !anon) return res.status(503).json({ error: 'Service indisponible.' })

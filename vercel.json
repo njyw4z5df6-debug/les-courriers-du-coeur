@@ -14,6 +14,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/christmas-card",
+      "destination": "/api/plume-interactions?feature=christmas-card"
+    },
+    {
       "source": "/cartes-de-l-avenir",
       "destination": "/cartes-de-l-avenir/index.html"
     },
