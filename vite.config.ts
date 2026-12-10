@@ -37,6 +37,12 @@ function seoPages(mode: string) {
       }
       const cafePage = JSON.parse(await readFile(join(process.cwd(), 'src/data/cafePage.json'), 'utf8')) as Entry & { cta: string }
       const entries: Entry[] = [cafePage, {
+        path: '/plumes',
+        title: 'La Plume du Jour | Les Courriers du Cœur',
+        description: 'Chaque jour, quelques mots pour réfléchir, ressentir et partager. Retrouvez les Plumes du Jour des Courriers du Cœur.',
+        heading: 'La Plume du Jour',
+        body: 'Quelques mots pour réfléchir, ressentir et partager, à découvrir selon vos envies.',
+      }, {
         path: '/ressources',
         title: 'Exercices gratuits pour mieux vivre ses émotions | Les Courriers du Cœur',
         description: 'Trois exercices gratuits et sans inscription pour prendre du recul sur les ruminations, reconnaître ses émotions et distinguer ce qui dépend de soi.',
@@ -165,6 +171,8 @@ function seoPages(mode: string) {
           .replace(/(<meta property="og:url" content=")[^"]*(")/, '$1' + canonical + '$2')
           .replace(/(<meta property="og:title" content=")[^"]*(")/, '$1' + title + '$2')
           .replace(/(<meta property="og:description" content=")[^"]*(")/, '$1' + desc + '$2')
+          .replace(/(<meta name="twitter:title" content=")[^"]*(")/, '$1' + title + '$2')
+          .replace(/(<meta name="twitter:description" content=")[^"]*(")/, '$1' + desc + '$2')
           .replace('<div id="root"></div>', '<div id="root">' + visible + '</div>')
         if (schema) page = page.replace('</head>', '<script type="application/ld+json">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script></head>')
         const folder = join(dist, entry.path.slice(1))

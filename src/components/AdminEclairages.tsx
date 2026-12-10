@@ -59,7 +59,7 @@ export function AdminEclairages({token}:{token:string}) {
   }
   const sourceChange=(index:number,key:keyof Source,value:string)=>change('sources',form.sources.map((s,i)=>i===index?{...s,[key]:value}:s))
   return <section style={{margin:'36px 0',paddingTop:24,borderTop:'1px solid #e4d7ce'}}>
-    <p className="script-label">Un éclairage chaque dimanche</p>
+    <p className="script-label">Publication hebdomadaire en pause</p>
     <h2 style={{display:'flex',alignItems:'center',gap:10}}><BookOpen size={23}/> Les Éclairages du Cœur</h2>
     <p className="moderation-copy">Rédige ou colle ton article et renseigne ses références. Enregistre-le en brouillon ou publie-le immédiatement, sans choisir de date.</p>
     <form id="eclairages-editor" onSubmit={submit} className="moderation-form" style={{maxWidth:'100%',marginTop:16}}>
