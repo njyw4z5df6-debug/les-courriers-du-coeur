@@ -224,6 +224,7 @@ export function AccountPage() {
           <div className="account-icon"><span>{avatars.find(([name]) => name === avatar)?.[1] || '❀'}</span> </div>
           <p className="script-label">Votre espace</p>
           <h1>Bonjour {session.pseudo}</h1>
+          <p><a className="button button-secondary" href="/carnet">Mes carnets — aperçu</a></p>
           <p>Votre pseudonyme actuel sera utilisé pour vos prochaines publications et réponses personnelles. Vos anciennes signatures restent inchangées.</p>
           {canChangePseudo && <form className="account-form" onSubmit={changePseudo} style={{maxWidth:520, margin:"20px auto"}}><label><span>Changer mon pseudonyme d’abonnée</span><input value={newPseudo} onChange={e => setNewPseudo(e.target.value)} minLength={2} maxLength={40} placeholder="Votre nouveau pseudonyme" required /><small>Réservé à votre profil personnel. Les réponses officielles des Courriers du Cœur ne changent pas.</small></label><button className="button button-secondary" type="submit" disabled={savingPseudo || newPseudo.trim().length < 2}>{savingPseudo ? "Enregistrement…" : "Enregistrer mon pseudonyme"}</button></form>}
           <div className="avatar-picker">

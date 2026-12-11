@@ -4,6 +4,7 @@ import { HelpPage } from './pages/HelpPage'
 import { AudienceMeasurement } from './components/AudienceMeasurement'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
+import { JournalPage } from './pages/JournalPage'
 import { ResourcesPage } from './pages/ResourcesPage'
 import { HomePage } from './pages/HomePage'
 import { ModerationPage } from './pages/ModerationPage'
@@ -23,6 +24,7 @@ export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
   const [audienceSettings, setAudienceSettings] = useState(false)
   const openAudienceSettings = () => setAudienceSettings(true)
+  if (path === '/carnet') return <JournalPage />
   return <>
     <Page path={path} onAudienceSettings={openAudienceSettings} />
     {path !== '/moderation' && <>
