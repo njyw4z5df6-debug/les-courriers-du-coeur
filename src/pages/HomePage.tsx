@@ -23,7 +23,7 @@ export function HomePage() {
     return () => { window.cancelAnimationFrame(frame); delays.forEach(window.clearTimeout) }
   }, [])
   return (
-    <main id="accueil" className="cdc-home">
+    <main id="accueil" className={isChristmasCardsSeason() ? "cdc-home christmas-home" : "cdc-home"}>
       <section className="cdc-hero">
         <div className="cdc-hero-photo" aria-hidden="true">
           <img src="/hero-site.jpg?v=4" alt="" />
