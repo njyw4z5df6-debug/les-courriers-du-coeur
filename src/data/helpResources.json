@@ -1,0 +1,13 @@
+{
+  "path": "/aide",
+  "heading": "Besoin d’aide rapidement ?",
+  "title": "Numéros utiles et aide en cas de détresse | Les Courriers du Cœur",
+  "description": "En France, retrouvez les services d’urgence et d’écoute spécialisés : prévention du suicide, violences faites aux femmes et enfance en danger.",
+  "intro": "Vous pouvez demander de l’aide sans attendre une réponse sur le site. Les Courriers du Cœur sont un espace d’entraide modéré, pas un service d’urgence ni un service de soins.",
+  "services": [
+    {"number":"112","label":"Danger immédiat","detail":"Pour une urgence nécessitant une intervention rapide, appelez le 112."},
+    {"number":"3114","label":"Détresse et pensées suicidaires","detail":"Écoute et soutien par des professionnels, gratuitement, 24 h/24 et 7 j/7, y compris pour les proches.","website":"https://3114.fr/"},
+    {"number":"3919","label":"Violences faites aux femmes","detail":"Écoute, information et orientation pour les victimes et leur entourage. Ce n’est pas un numéro d’urgence.","website":"https://www.solidaritefemmes.org/"},
+    {"number":"119","label":"Enfance en danger","detail":"Pour un enfant en danger ou risquant de l’être. Gratuit, 24 h/24 et 7 j/7.","website":"https://www.allo119.gouv.fr/"}
+  ]
+}

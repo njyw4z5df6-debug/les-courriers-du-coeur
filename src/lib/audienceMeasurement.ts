@@ -32,7 +32,9 @@ export function readAudiencePreference(): AudiencePreference | null {
   try {
     const saved = JSON.parse(localStorage.getItem(PREFERENCE_KEY) || 'null')
     if (typeof saved?.expiresAt !== 'number' || saved.expiresAt <= Date.now()) return null
-    return saved.choice === 'accepted' || saved.choice === 'refused' ? saved.choice : null
+    if (saved.choice === 'refused') return 'refused'
+    // Previously the notice only mentioned Google Analytics. Renew acceptance for the expanded notice.
+    return saved.choice === 'accepted' && saved.version === 2 ? 'accepted' : null
   } catch {
     return null
   }
@@ -42,6 +44,7 @@ export function saveAudiencePreference(choice: AudiencePreference) {
   try {
     localStorage.setItem(PREFERENCE_KEY, JSON.stringify({
       choice,
+      version: 2,
       expiresAt: Date.now() + PREFERENCE_DURATION * 1000,
     }))
   } catch {
@@ -72,9 +75,10 @@ export function updateAudienceMeasurement(choice: AudiencePreference | null, pat
   const page = audiencePage(path)
   browser[DISABLE_KEY] = choice !== 'accepted' || !page
 
-  if (choice === 'refused') {
+  if (choice !== 'accepted') {
     for (const name of ['_ga', STREAM_COOKIE]) {
       document.cookie = `${name}=; Path=/; Max-Age=0; Secure; SameSite=Lax`
+      document.cookie = `${name}=; Domain=lescourriersducoeur.fr; Path=/; Max-Age=0; Secure; SameSite=Lax`
     }
   }
 
@@ -85,12 +89,14 @@ export function updateAudienceMeasurement(choice: AudiencePreference | null, pat
     browser.dataLayer?.push(arguments)
   }
 
-  const attribution = new URLSearchParams(location.search).get('utm_source')?.toLowerCase()
+  const attribution = new URLSearchParams(location.search)
+  const source = attribution.get('utm_source')?.toLowerCase()
+  const paidGoogle = source === 'google' && /^(cpc|ppc|paidsearch)$/.test(attribution.get('utm_medium') || '')
   const pageFields = {
     page_location: page.location,
     page_title: page.title,
     page_referrer: referrerOrigin(),
-    ...(attribution === 'instagram' ? { campaign_source: 'instagram', campaign_medium: 'social' } : {}),
+    ...(paidGoogle ? { campaign_source: 'google', campaign_medium: 'cpc' } : source === 'instagram' ? { campaign_source: 'instagram', campaign_medium: 'social' } : {}),
   }
 
   if (!document.getElementById(SCRIPT_ID)) {

@@ -6,6 +6,7 @@ import './styles/account.css'
 import './styles/maquette.css'
 import './styles/christmas.css'
 import './styles/home-title.css'
+import './styles/help.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

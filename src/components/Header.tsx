@@ -1,5 +1,5 @@
 import { christmasCardsPath, isChristmasCardsSeason } from '../lib/christmasCards'
-import { Menu, PenLine, UserRound, X } from 'lucide-react'
+import { Menu, PenLine, UserRound, X, LifeBuoy } from 'lucide-react'
 import { useState } from 'react'
 
 const links = [
@@ -31,6 +31,7 @@ export function Header() {
   }
 
   return (
+    <>
     <header className={isChristmasCardsSeason() ? "site-header christmas-header" : "site-header"}>
       <a className="brand brand-luxe" href="/#accueil" aria-label="Les Courriers du Cœur, accueil" onClick={(e) => { e.preventDefault(); goToSection('accueil') }}>
         <span className="brand-seal" aria-hidden="true">
@@ -51,5 +52,7 @@ export function Header() {
         <a className="nav-write" href="/ecrire" onClick={() => setOpen(false)}><PenLine size={16} /> Écrire mon courrier</a>
       </nav>
     </header>
+    <a className="help-shortcut" href="/aide"><LifeBuoy size={16} aria-hidden="true" /> Besoin d’aide ? Numéros utiles</a>
+    </>
   )
 }

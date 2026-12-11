@@ -1,0 +1,16 @@
+.help-shortcut {
+  display:flex; justify-content:center; align-items:center; gap:7px;
+  min-height:36px; padding:6px 12px; background:#f7f0e7; border-bottom:1px solid #e9ddca;
+  color:#684b39; text-decoration:none; font-size:13px; font-weight:600; text-align:center;
+}
+.help-shortcut:hover, .help-shortcut:focus-visible { text-decoration:underline; }
+.help-page { max-width:850px; margin:36px auto 64px; padding:0 18px; color:#654b3d; line-height:1.7; }
+.help-page h1 { font-family:Georgia,serif; font-weight:400; font-size:clamp(27px,5vw,40px); line-height:1.2; }
+.help-services { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:24px 0; }
+.help-service { padding:20px; background:#fffaf5; border:1px solid #e1d4c0; border-radius:14px; }
+.help-service h2 { font-size:20px; line-height:1.3; margin:0 0 12px; }
+.help-phone { display:inline-flex; align-items:center; gap:8px; color:white; background:#8a4c37; border-radius:8px; padding:9px 17px; min-height:44px; text-decoration:none; font-weight:700; font-size:20px; }
+.help-page a:not(.help-phone) { color:#784b37; text-decoration:underline; }
+.public-letter-card[id^="courrier-"] { scroll-margin-top:160px; }
+.public-letter-card:focus { outline:2px solid #ad7956; outline-offset:2px; }
+@media(max-width:560px) {.help-services {grid-template-columns:1fr;} .help-page {margin-top:24px;} }

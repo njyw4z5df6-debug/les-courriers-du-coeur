@@ -13,6 +13,7 @@ export function Footer({ onAudienceSettings }: { onAudienceSettings: () => void 
         <button type="button" onClick={() => setInfo(info === 'bienveillance' ? null : 'bienveillance')}>Règles de bienveillance</button>
         <button type="button" onClick={() => setInfo(info === 'confidentialite' ? null : 'confidentialite')}>Confidentialité</button>
         <button type="button" onClick={onAudienceSettings}>Préférences de mesure</button>
+        <a href="/aide">Aide et numéros utiles</a>
         <a href={`mailto:${CONTACT_EMAIL}`}>Nous écrire</a>
         <a href={SITE_URL} rel="home">{SITE_HOST}</a>
         <a href="https://www.instagram.com/lescourriersducoeur.fr/" target="_blank" rel="noopener noreferrer" style={{display:'inline-flex',alignItems:'center',gap:7}}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none" /></svg> Retrouvez-nous sur Instagram</a>
@@ -29,7 +30,7 @@ export function Footer({ onAudienceSettings }: { onAudienceSettings: () => void 
         <div className="footer-info">
           <strong>♡ Votre histoire vous appartient.</strong>
           <p>Votre adresse e-mail n’est pas affichée publiquement : seul votre pseudonyme apparaît sur le site. Évitez de partager dans vos courriers des informations permettant de vous identifier ou d’identifier une autre personne. Les contenus publiés restent accessibles aux membres selon les conditions d’accès du site.</p>
-          <p>Si vous l’acceptez, Google Analytics mesure la provenance des visites et la consultation des rubriques publiques. Retrouvez votre choix dans « Préférences de mesure ».</p>
+          <p>Si vous l’acceptez, Google Analytics et Vercel Analytics mesurent la provenance des visites, les rubriques publiques consultées et des statistiques d’inscription. Aucun texte de courrier, réponse, pseudonyme ou adresse e-mail n’est envoyé à ces outils par le site. Retrouvez votre choix dans « Préférences de mesure ».</p>
         </div>
       )}
 

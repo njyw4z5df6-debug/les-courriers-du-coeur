@@ -2,7 +2,6 @@ import { DictationField } from '../components/DictationField'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { PenLine } from 'lucide-react'
-import { track } from '@vercel/analytics'
 import { categories, categoryStorage } from '../data/categories'
 import { getFreshUserSession, getUserSession } from '../lib/userAuth'
 
@@ -33,12 +32,10 @@ export function WritePage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!session || loading || !message.trim()) return
-    track('courrier_envoi_tentative')
     setLoading(true); setStatus('')
     try {
       const fresh = await getFreshUserSession()
       if (!fresh) {
-        track('courrier_envoi_echec')
         setStatus('Votre session n’a pas pu être renouvelée. Réessayez ou reconnectez-vous. Copiez votre texte avant de quitter cette page.')
         return
       }
@@ -48,10 +45,9 @@ export function WritePage() {
         body: JSON.stringify({ pseudo: fresh.pseudo, categorie: categoryStorage(categorie), message: message.trim(), avatar: fresh.avatar || 'fleur', statut: 'en_attente', valide: false }),
       })
       if (!response.ok) throw new Error()
-      track('courrier_envoi_reussi')
       setMessage('')
       setStatus('♡ Merci. Votre courrier a bien été envoyé et sera publié après modération.')
-    } catch { track('courrier_envoi_echec'); setStatus('Votre courrier n’a pas pu être envoyé pour le moment.') }
+    } catch { setStatus('Votre courrier n’a pas pu être envoyé pour le moment.') }
     finally { setLoading(false) }
   }
 

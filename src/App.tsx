@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Analytics } from '@vercel/analytics/react'
+import { ConsentedAnalytics } from './components/ConsentedAnalytics'
+import { HelpPage } from './pages/HelpPage'
 import { AudienceMeasurement } from './components/AudienceMeasurement'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
@@ -26,6 +27,7 @@ export default function App() {
     <Page path={path} onAudienceSettings={openAudienceSettings} />
     {path !== '/moderation' && <>
       <Cafe />
+      <ConsentedAnalytics path={path} />
       <AudienceMeasurement path={path} settingsOpen={audienceSettings} onClose={() => setAudienceSettings(false)} />
     </>}
   </>
@@ -34,15 +36,13 @@ export default function App() {
 function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: () => void }) {
   const footer = <Footer onAudienceSettings={onAudienceSettings} />
 
-  if (path.startsWith('/comprendre/')) { const slug = path.slice('/comprendre/'.length); if (searchArticles.some(article => article.slug === slug)) return <><Header /><SearchArticlePage slug={slug} />{footer}<Analytics /></> }
-
+  if (path.startsWith('/comprendre/')) { const slug = path.slice('/comprendre/'.length); if (searchArticles.some(article => article.slug === slug)) return <><Header /><SearchArticlePage slug={slug} />{footer}</> }
   if (path.startsWith('/themes/')) {
     const slug = path.slice('/themes/'.length)
-    if (themePages.some((theme) => theme.slug === slug)) return <><Header /><ThemePage slug={slug} />{footer}<Analytics /></>
+    if (themePages.some((theme) => theme.slug === slug)) return <><Header /><ThemePage slug={slug} />{footer}</>
   }
 
-  if (path.startsWith('/guides/')) { const slug = path.slice('/guides/'.length); if (searchGuides.some(g => g.slug === slug)) return <><Header /><SearchGuidePage slug={slug} />{footer}<Analytics /></> }
-
+  if (path.startsWith('/guides/')) { const slug = path.slice('/guides/'.length); if (searchGuides.some(g => g.slug === slug)) return <><Header /><SearchGuidePage slug={slug} />{footer}</> }
   if (path === cafePage.path) return <><Header /><main className="cafe-landing">
     <h1>{cafePage.heading}</h1>
     {cafePage.body.split('\n\n').map(paragraph => <p key={paragraph}>{paragraph}</p>)}
@@ -52,14 +52,12 @@ function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: 
         window.dispatchEvent(new Event('cdc-open-cafe'))
       }
     }}>{cafePage.cta}</a>
-  </main>{footer}<Analytics /></>
-
-  if (path === '/ressources') return <><Header /><ResourcesPage />{footer}<Analytics /></>
-
-  if (path === '/plumes') return <><Header /><main style={{padding:'36px 16px 80px',minHeight:'65vh'}}><DailyPlume /></main>{footer}<Analytics /></>
-
-  if (path === '/eclairages') return <><Header /><EclairagesPage />{footer}<Analytics /></>
-  if (path.startsWith('/eclairages/')) return <><Header /><EclairagesPage slug={path.slice('/eclairages/'.length)} />{footer}<Analytics /></>
+  </main>{footer}</>
+  if (path === '/aide') return <><Header /><HelpPage />{footer}</>
+  if (path === '/ressources') return <><Header /><ResourcesPage />{footer}</>
+  if (path === '/plumes') return <><Header /><main style={{padding:'36px 16px 80px',minHeight:'65vh'}}><DailyPlume /></main>{footer}</>
+  if (path === '/eclairages') return <><Header /><EclairagesPage />{footer}</>
+  if (path.startsWith('/eclairages/')) return <><Header /><EclairagesPage slug={path.slice('/eclairages/'.length)} />{footer}</>
 
   if (path === '/moderation') {
     return (
@@ -75,7 +73,6 @@ function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: 
         <Header />
         <WritePage />
         {footer}
-        <Analytics />
       </>
     )
   }
@@ -86,7 +83,6 @@ function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: 
         <Header />
         <AccountPage />
         {footer}
-        <Analytics />
       </>
     )
   }
@@ -96,7 +92,6 @@ function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: 
       <Header />
       <HomePage />
       {footer}
-      <Analytics />
     </>
   )
 }

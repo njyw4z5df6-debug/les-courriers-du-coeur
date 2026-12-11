@@ -1,10 +1,10 @@
 import { DictationField } from './DictationField'
 import { categoryGuideSlugs, categoryLabel } from '../data/categories'
 import searchArticles from '../data/searchArticles.json'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BookOpen, ChevronDown, ChevronUp, Feather, Heart, MessageCircle, Send } from 'lucide-react'
-import { track } from '@vercel/analytics'
+import { letterIdFromHash, letterAccountPath } from '../lib/letterReturn'
 import { getFreshUserSession, getUserSession, saveUserSession } from '../lib/userAuth'
 import { avatarSymbol } from '../lib/avatar'
 import { ExpandableText } from './ExpandableText'
@@ -30,14 +30,16 @@ type PublicReply = {
 }
 
 export function PublicLetters({ initialCategory }: { initialCategory?: string } = {}) {
+  const [targetId] = useState(() => letterIdFromHash(window.location.hash))
+  const hasFocusedTarget = useRef(false)
   const [session, setSession] = useState(getUserSession())
   const [letters, setLetters] = useState<PublicLetter[]>([])
   const [previews, setPreviews] = useState<PublicLetter[]>([])
   const [replies, setReplies] = useState<PublicReply[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
-  const [showAll, setShowAll] = useState(() => Boolean(initialCategory || new URLSearchParams(window.location.search).get('categorie')))
-  const [activeCategory, setActiveCategory] = useState(() => categoryLabel(initialCategory || new URLSearchParams(window.location.search).get('categorie') || 'Tous'))
+  const [showAll, setShowAll] = useState(() => Boolean(targetId || initialCategory || new URLSearchParams(window.location.search).get('categorie')))
+  const [activeCategory, setActiveCategory] = useState(() => categoryLabel(targetId ? 'Tous' : initialCategory || new URLSearchParams(window.location.search).get('categorie') || 'Tous'))
   const [replyingTo, setReplyingTo] = useState<number | null>(null)
   const [replyingToComment, setReplyingToComment] = useState<number | null>(null)
   const [replyPseudo, setReplyPseudo] = useState(getUserSession()?.pseudo || '')
@@ -140,6 +142,17 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
   )
 
   const displayedLetters = showAll ? visibleLetters : visibleLetters.slice(0, 1)
+  useEffect(() => {
+    if (hasFocusedTarget.current || !targetId || loading || loadError) return
+    const frame = window.requestAnimationFrame(() => {
+      const card = document.getElementById('courrier-' + targetId)
+      hasFocusedTarget.current = true
+      card?.focus({ preventScroll: true })
+      ;(card || document.getElementById('tous-les-courriers'))?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [targetId, loading, loadError, displayedLetters])
+
   const guideSlug = categoryGuideSlugs[activeCategory]
   const categoryGuide = searchArticles.find((guide) => guide.slug === guideSlug)
 
@@ -148,7 +161,6 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
       window.location.href = '/compte'
       return
     }
-    track('communaute_reponse_ouverte')
     setReplyingTo(letterId)
     setReplyingToComment(commentId)
     setReplyStatus('idle')
@@ -183,7 +195,6 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
       if (!response.ok) throw new Error()
       setReplyPseudo(session.pseudo)
       setReplyMessage('')
-      track('communaute_reponse_envoyee')
       setReplyStatus('success')
     } catch {
       setReplyStatus('error')
@@ -227,6 +238,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
           </div>
         )}
 
+        {targetId && !loading && !loadError && !availableLetters.some(letter => letter.id === targetId) && <p role="status" className="public-letters-empty">Ce courrier n’est plus disponible. Retrouvez les autres courriers ci-dessous.</p>}
         {loading ? (
           <p className="public-letters-empty">Chargement des courriers…</p>
         ) : loadError ? (
@@ -253,7 +265,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
               appendReplies(null, 0)
               letterReplies.filter(r => !seen.has(r.id)).forEach(r => orderedReplies.push({reply:r,depth:0}))
               return (
-                <article className="public-letter-card" id={`courrier-${letter.id}`} key={letter.id}>
+                <article className="public-letter-card" id={`courrier-${letter.id}`} tabIndex={-1} key={letter.id}>
                   <div className="public-letter-top">
                     <div className="public-letter-author">
                       <span className="public-letter-avatar">{avatarSymbol(letter.avatar, letter.pseudo.slice(0, 1).toUpperCase())}</span>
@@ -266,7 +278,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
                   </div>
 
                   <div className="public-letter-separator" />
-                  {session ? <ExpandableText className="public-letter-message" text={letter.message} /> : <><p className="public-letter-message" style={{whiteSpace:'pre-line'}}>{letter.message}{letter.message.length >= 260 ? '…' : ''}</p><p style={{marginTop:12}}><a className="button button-secondary" href="/compte">Se connecter ou s’inscrire pour lire la suite</a></p></>}
+                  {session ? <ExpandableText className="public-letter-message" text={letter.message} initialExpanded={targetId === letter.id} /> : <><p className="public-letter-message" style={{whiteSpace:'pre-line'}}>{letter.message}{letter.message.length >= 260 ? '…' : ''}</p><div style={{marginTop:12,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}><a className="button button-secondary" href={letterAccountPath(letter.id, true)}>Créer mon compte pour lire la suite</a><a href={letterAccountPath(letter.id)}>Déjà inscrit ? Me connecter</a></div></>}
                   {session && <div className="public-letter-footer">
                     <span><MessageCircle size={15} /> {letterReplies.length} réponse{letterReplies.length > 1 ? 's' : ''}</span>
                     <button type="button" className="public-reply-button" onClick={() => openReply(letter.id)}>

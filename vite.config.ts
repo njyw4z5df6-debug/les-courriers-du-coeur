@@ -6,7 +6,8 @@ import { join } from 'node:path'
 const base = 'https://www.lescourriersducoeur.fr'
 const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 const seoDescriptions: Record<string, string> = {
-  'se-sentir-seul-au-milieu-des-autres': 'Pourquoi se sentir seul même entouré de ses proches ? Comprendre la solitude émotionnelle, ses causes et les façons de retrouver des liens sincères.',
+  'se-sentir-seul-au-milieu-des-autres': 'Quand on ne se sent plus compris, comment retrouver des liens sincères sans se forcer ? Des pistes pour renouer avec les autres à son rythme.',
+  'pourquoi-je-me-sens-seul-meme-entoure': 'Se sentir seul dans son couple ou en famille : reconnaître ses besoins de proximité et trouver les mots pour en parler à ses proches.',
   'la-charge-mentale-quand-penser-a-tout-devient-un-travail-invisible': "Penser à tout, organiser, anticiper : découvrez ce qu'est la charge mentale, pourquoi elle épuise et comment mieux partager les responsabilités.",
 }
 const escapeXml = escapeHtml
@@ -36,7 +37,13 @@ function seoPages(mode: string) {
         descriptions[match[1] || match[2]] = match[3]
       }
       const cafePage = JSON.parse(await readFile(join(process.cwd(), 'src/data/cafePage.json'), 'utf8')) as Entry & { cta: string }
-      const entries: Entry[] = [cafePage, {
+      const help = JSON.parse(await readFile(join(process.cwd(), 'src/data/helpResources.json'), 'utf8')) as {
+        path: string; title: string; heading: string; description: string; intro: string;
+        services: Array<{number: string; label: string; detail: string; website?: string}>
+      }
+      const helpLinks = '<p><a href="/aide">Besoin d’aide ? Numéros utiles</a></p>'
+      const helpDirectory = '<div>' + help.services.map(service => '<section><h2>' + escapeHtml(service.label) + '</h2><p><a href="tel:' + escapeHtml(service.number) + '">' + escapeHtml(service.number) + '</a> · ' + escapeHtml(service.detail) + '</p>' + (service.website ? '<p><a href="' + escapeHtml(service.website) + '">Site officiel</a></p>' : '') + '</section>').join('') + '</div>'
+      const entries: Entry[] = [cafePage, {...help, body: help.intro + ' Ces numéros concernent la France.'}, {
         path: '/plumes',
         title: 'La Plume du Jour | Les Courriers du Cœur',
         description: 'Chaque jour, quelques mots pour réfléchir, ressentir et partager. Retrouvez les Plumes du Jour des Courriers du Cœur.',
@@ -143,6 +150,7 @@ function seoPages(mode: string) {
             .map(theme => '<li><a href="' + escapeHtml(theme.path) + '">' + escapeHtml(theme.heading) + '</a></li>').join('')
             + '<li><a href="/eclairages">Découvrir les Éclairages du Cœur</a></li></ul></nav>'
           : ''
+        const solitudeGuideLink = ['/eclairages/se-sentir-seul-au-milieu-des-autres', '/eclairages/pourquoi-je-me-sens-seul-meme-entoure'].includes(entry.path) ? '<p><a href="/guides/solitude-affective-pourquoi-je-me-sens-seul">Lire le guide complet sur la solitude affective</a></p>' : ''
         const writeLink = entry.path === '/guides/solitude-apres-divorce'
           ? '<p><a href="/ecrire">Mettre des mots sur l’après-divorce</a>. Vous pouvez écrire sous un pseudonyme, après avoir créé un compte.</p>'
           : entry.path === '/guides/perdre-un-parent-a-l-age-adulte'
@@ -152,7 +160,7 @@ function seoPages(mode: string) {
           ? '<p><a href="/compte?retour=ecrire&amp;mode=inscription">Créer mon compte pour écrire</a> · <a href="/compte?retour=ecrire">Me connecter pour écrire</a></p>'
           : ''
         const cafeLink = entry.path === cafePage.path ? '<p><a href="/compte?retour=cafe">' + escapeHtml(cafePage.cta) + '</a></p>' : ''
-        const visible = '<main style="max-width:900px;margin:50px auto;padding:24px;font-family:Georgia,serif;color:#654b3d"><h1>' + escapeHtml(entry.heading) + '</h1><p style="white-space:pre-wrap;line-height:1.8">' + escapeHtml(entry.body) + '</p>' + cafeLink + writeActions + writeLink + guideSection + linkSection + themeSection + '</main>'
+        const visible = '<main style="max-width:900px;margin:50px auto;padding:24px;font-family:Georgia,serif;color:#654b3d"><h1>' + escapeHtml(entry.heading) + '</h1><p style="white-space:pre-wrap;line-height:1.8">' + escapeHtml(entry.body) + '</p>' + cafeLink + writeActions + writeLink + solitudeGuideLink + guideSection + linkSection + themeSection + (entry.path === '/aide' ? helpDirectory + '<p><a href="/">Retour à l’accueil</a></p>' : helpLinks) + '</main>'
         const schema = entry.path.startsWith('/eclairages/') ? {
           '@context': 'https://schema.org',
           '@type': 'Article',
@@ -191,7 +199,7 @@ function seoPages(mode: string) {
       const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + [...sitemapEntries.values()].map(entry => '  <url><loc>' + escapeXml(base + entry.path) + '</loc>' + (entry.date && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? '<lastmod>' + entry.date + '</lastmod>' : '') + '</url>').join('\n')
         + '\n</urlset>\n'
-      const expectedPaths = ['/', '/ecrire', '/eclairages', '/ressources', ...themeEntries.map(e => e.path), ...focusedEntries.map(e=>e.path)]
+      const expectedPaths = ['/', '/aide', '/ecrire', '/eclairages', '/ressources', ...themeEntries.map(e => e.path), ...focusedEntries.map(e=>e.path)]
       for (const path of expectedPaths) {
         if (!sitemapEntries.has(path)) throw new Error('[SEO] URL manquante du sitemap : ' + path)
       }
@@ -208,7 +216,8 @@ function seoPages(mode: string) {
       // Donner aussi une vraie version HTML à l'accueil : le crawler ne doit pas dépendre de JavaScript.
       const homeStart = '<p>Un espace pour écrire, lire, comprendre et échanger. Sous pseudonyme, à votre rythme, sans jugement.</p><ul><li><a href="/#tous-les-courriers">Les Courriers du Cœur</a> · témoigner</li><li><a href="/plumes">La Plume du Jour</a> · s’inspirer</li><li><a href="/eclairages">Les Éclairages du Cœur</a> · comprendre</li><li><a href="/cafe-du-coeur">Le Café du Cœur</a> · échanger</li><li><a href="/ressources">Les Ressources du Cœur</a> · avancer</li></ul><p><a href="/ecrire">Écrire sous un pseudonyme</a></p>'
       const homeGuides = '<h2>Des questions qui nous touchent</h2><ul><li><a href="/guides/solitude-affective-pourquoi-je-me-sens-seul">Se sentir seul, même entouré</a></li><li><a href="/guides/perdre-un-parent-a-l-age-adulte">Perdre un parent à l’âge adulte</a></li><li><a href="/guides/epuisement-emotionnel-comment-le-reconnaitre">Reconnaître l’épuisement émotionnel</a></li></ul>'
-      const homeIntro = '<main style="max-width:920px;margin:40px auto;padding:24px;font-family:Georgia,serif;color:#654b3d;line-height:1.8"><h1>Les Courriers du Cœur : parler, témoigner et être écouté</h1>' + homeStart + homeGuides + '<p>Un espace de partage bienveillant pour raconter ce que l’on traverse : anxiété, dépression, deuil, solitude, violences, addictions, conflits familiaux, séparation, parentalité à distance ou épuisement au travail. Les témoignages sont publiés sous pseudonyme, après modération. Il n’est pas nécessaire d’avoir une histoire parfaitement organisée pour commencer à mettre des mots sur une difficulté. Les membres peuvent s’exprimer sur ce qu’ils vivent, ce qu’ils ressentent et ce qu’ils souhaitent comprendre.</p><p>Découvrez nos rubriques pour lire des récits et déposer vos mots à votre rythme. Nos Éclairages du Cœur proposent également des articles documentés, sans se substituer à un accompagnement médical ou juridique. Si vous traversez une période de solitude, un conflit ou une épreuve, vous pouvez consulter les textes à votre rythme et choisir ensuite de rejoindre les échanges. Les articles comportent des références pour poursuivre la lecture et explorer les sujets qui vous intéressent.</p><section id="tous-les-courriers"><h2>Lire les extraits</h2><noscript><p>Pour afficher les extraits, activez JavaScript dans votre navigateur.</p></noscript></section><h2>Explorer les témoignages par thème</h2><ul>' + themeEntries.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul><h2>Lire les Éclairages du Cœur</h2><p><a href="/eclairages">Tous les articles et éclairages</a></p><ul>' + articleEntries.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul></main>'
+      const homeThemeLinks = '<ul>' + themeEntries.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul>'
+      const homeIntro = '<main style="max-width:920px;margin:40px auto;padding:24px;font-family:Georgia,serif;color:#654b3d;line-height:1.8"><h1>Les Courriers du Cœur</h1><p>S’exprimer. Comprendre. Avancer.</p>' + helpLinks + homeStart + '<p>Les témoignages et réponses sont publiés sous pseudonyme après modération. Les extraits sont publics, les courriers complets accessibles aux membres inscrits.</p><section id="tous-les-courriers"><h2>Lire les extraits et explorer les témoignages par thème</h2><p>Consultez nos rubriques et guides publics ; les extraits de courriers sont chargés en direct pour respecter leur statut de publication.</p>' + homeThemeLinks + '<p><a href="/compte">Se connecter ou créer un compte</a></p></section>' + homeGuides + '<h2>Lire les Éclairages du Cœur</h2><p><a href="/eclairages">Tous les articles et éclairages</a></p><ul>' + articleEntries.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul><h2>Nos engagements</h2><p>Un espace d’entraide créé par Anne-Laure, professionnelle des ressources humaines. Les courriers et réponses sont modérés, les Éclairages fournissent des informations générales avec des références. Ce site ne remplace pas des soins ni les secours.</p></main>'
       const homeSchema = {
         '@context': 'https://schema.org',
         '@graph': [
