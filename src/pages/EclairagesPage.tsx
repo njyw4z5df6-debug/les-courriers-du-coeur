@@ -5,6 +5,7 @@ type Source = { auteur: string; titre: string; url: string }
 type Article = { id: number; slug: string; titre: string; categorie: string; resume: string; contenu: string; publication_date: string; sources: Source[] }
 const base = 'https://www.lescourriersducoeur.fr'
 const seoDescriptions: Record<string, string> = {
+  'epuisement-emotionnel-pourquoi-je-me-sens-a-bout': 'Je suis à bout, même quand je me repose. Comprendre les signes de l’épuisement émotionnel et trouver des mots pour dire ce qui pèse.',
   'se-sentir-seul-au-milieu-des-autres': 'Pourquoi se sentir seul même entouré de ses proches ? Comprendre la solitude émotionnelle, ses causes et les façons de retrouver des liens sincères.',
   'la-charge-mentale-quand-penser-a-tout-devient-un-travail-invisible': "Penser à tout, organiser, anticiper : découvrez ce qu'est la charge mentale, pourquoi elle épuise et comment mieux partager les responsabilités.",
 }
