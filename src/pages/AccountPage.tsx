@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Bell, LogOut, UserRound } from 'lucide-react'
-import { track } from '@vercel/analytics'
+import { track } from '../lib/consentedAnalytics'
+import { letterIdFromHash, letterHomePath, rememberLetterReturn, pendingLetterReturn, clearLetterReturn } from '../lib/letterReturn'
 import { clearUserSession, getFreshUserSession, getUserSession, saveUserSession } from '../lib/userAuth'
 import { CafeSettings } from '../components/CafeSettings'
 import { subscribeMemberToPush, unsubscribeMemberFromPush } from '../lib/pushNotifications'
@@ -11,10 +12,12 @@ type Mode = 'login' | 'signup'
 export function AccountPage() {
   const params = new URLSearchParams(window.location.search)
   const destination = params.get('retour')
+  const [returnLetterId, setReturnLetterId] = useState(() => destination === 'courrier' ? letterIdFromHash(window.location.hash) : !destination ? pendingLetterReturn() : null)
   const returnToWrite = destination === 'ecrire'
   const returnToCafe = destination === 'cafe'
   const returnToCards = destination === 'cartes'
-  const [mode, setMode] = useState<Mode>(() => returnToWrite && params.get('mode') === 'inscription' ? 'signup' : 'login')
+  const returnPath = returnLetterId ? letterHomePath(returnLetterId) : returnToCards ? '/cartes-de-l-avenir' : returnToCafe ? '/cafe-du-coeur?cafe=ouvrir' : returnToWrite ? '/ecrire' : null
+  const [mode, setMode] = useState<Mode>(() => (returnToWrite || returnLetterId) && params.get('mode') === 'inscription' ? 'signup' : 'login')
   const [email, setEmail] = useState('')
   const [pseudo, setPseudo] = useState('')
   const [password, setPassword] = useState('')
@@ -71,7 +74,7 @@ export function AccountPage() {
     event.preventDefault()
     setStatus('')
     setLoading(true)
-    track('compte_tentative', { mode, origine: returnToWrite ? 'courrier' : 'direct' })
+    track('compte_tentative', { mode, origine: returnToWrite || returnLetterId ? 'courrier' : 'direct' })
 
     try {
       if (mode === 'signup') {
@@ -97,12 +100,13 @@ export function AccountPage() {
             createdAt: data.user.created_at,
           })
           setSession(getUserSession())
-          track('compte_inscription_reussie', { origine: returnToWrite ? 'courrier' : 'direct' })
-          if (returnToWrite || returnToCafe || returnToCards) { window.location.assign(returnToCards ? '/cartes-de-l-avenir' : returnToCafe ? '/cafe-du-coeur?cafe=ouvrir' : '/ecrire'); return }
+          track('compte_inscription_reussie', { origine: returnToWrite || returnLetterId ? 'courrier' : 'direct' })
+          if (returnPath) { clearLetterReturn(); window.location.assign(returnPath); return }
           setStatus('Votre compte est créé et vous êtes connecté·e.')
         } else {
           track('compte_inscription_confirmation_requise')
-          setStatus('Inscription enregistrée. Essayez de vous connecter avec votre adresse e-mail et votre mot de passe.')
+          if (returnLetterId) rememberLetterReturn(returnLetterId)
+          setStatus(returnLetterId ? 'Inscription enregistrée. Si un e-mail de confirmation vous est envoyé, confirmez votre compte puis connectez-vous ici pour retrouver le courrier.' : 'Inscription enregistrée. Essayez de vous connecter avec votre adresse e-mail et votre mot de passe.')
           setMode('login')
         }
       } else {
@@ -126,8 +130,8 @@ export function AccountPage() {
           createdAt: data.user?.created_at,
         })
         setSession(getUserSession())
-        track('compte_connexion_reussie', { origine: returnToWrite ? 'courrier' : 'direct' })
-        if (returnToWrite || returnToCafe || returnToCards) { window.location.assign(returnToCards ? '/cartes-de-l-avenir' : returnToCafe ? '/cafe-du-coeur?cafe=ouvrir' : '/ecrire'); return }
+        track('compte_connexion_reussie', { origine: returnToWrite || returnLetterId ? 'courrier' : 'direct' })
+        if (returnPath) { clearLetterReturn(); window.location.assign(returnPath); return }
         setStatus('Connexion réussie.')
       }
 
@@ -207,6 +211,7 @@ export function AccountPage() {
   }
 
   function logout() {
+    clearLetterReturn()
     clearUserSession()
     setSession(null)
     setStatus('Vous êtes déconnecté·e.')
@@ -252,7 +257,7 @@ export function AccountPage() {
             <CafeSettings key={session.email} />
           </div>
           <div className="account-actions">
-            <a className="button button-primary" href="/">Accéder au site</a>
+            <a className="button button-primary" href={returnPath || "/"} onClick={clearLetterReturn}>{returnLetterId ? "Revenir au courrier" : "Accéder au site"}</a>
             <button className="button button-secondary" type="button" onClick={logout}><LogOut size={16} /> Se déconnecter</button>
           </div>
         </section>
@@ -269,6 +274,8 @@ export function AccountPage() {
         <p className="account-copy">
           Votre e-mail reste privé. Sur le site, les autres personnes ne voient que votre pseudonyme. Les courriers sont publiés après modération.
         </p>
+
+        {returnLetterId && <p role="note" className="account-copy">Après connexion ou inscription, vous retrouverez directement le courrier que vous étiez en train de lire. <button type="button" className="button button-secondary" onClick={() => { clearLetterReturn(); setReturnLetterId(null); window.history.replaceState(null, "", "/compte") }}>Annuler la reprise de lecture</button></p>}
 
         <div className="account-switch">
           <button type="button" className={mode === 'login' ? 'is-active' : ''} onClick={() => { setMode('login'); setStatus('') }}>Connexion</button>

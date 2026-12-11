@@ -5,7 +5,8 @@ type Source = { auteur: string; titre: string; url: string }
 type Article = { id: number; slug: string; titre: string; categorie: string; resume: string; contenu: string; publication_date: string; sources: Source[] }
 const base = 'https://www.lescourriersducoeur.fr'
 const seoDescriptions: Record<string, string> = {
-  'se-sentir-seul-au-milieu-des-autres': 'Pourquoi se sentir seul même entouré de ses proches ? Comprendre la solitude émotionnelle, ses causes et les façons de retrouver des liens sincères.',
+  'se-sentir-seul-au-milieu-des-autres': 'Quand on ne se sent plus compris, comment retrouver des liens sincères sans se forcer ? Des pistes pour renouer avec les autres à son rythme.',
+  'pourquoi-je-me-sens-seul-meme-entoure': 'Se sentir seul dans son couple ou en famille : reconnaître ses besoins de proximité et trouver les mots pour en parler à ses proches.',
   'la-charge-mentale-quand-penser-a-tout-devient-un-travail-invisible': "Penser à tout, organiser, anticiper : découvrez ce qu'est la charge mentale, pourquoi elle épuise et comment mieux partager les responsabilités.",
 }
 const day = (date:string) => new Date(date + 'T12:00:00').toLocaleDateString('fr-FR', { day:'numeric',month:'long',year:'numeric' })
@@ -35,6 +36,8 @@ export function EclairagesPage({slug}:{slug?:string}) {
     document.querySelector('link[rel="canonical"]')?.setAttribute('href',canonical)
     document.querySelector('meta[property="og:title"]')?.setAttribute('content',title)
     document.querySelector('meta[property="og:description"]')?.setAttribute('content',description)
+    document.querySelector('meta[name="twitter:title"]')?.setAttribute('content',title)
+    document.querySelector('meta[name="twitter:description"]')?.setAttribute('content',description)
     document.querySelector('meta[property="og:url"]')?.setAttribute('content',canonical)
   },[current,slug])
   return <main className="cdc-home" style={{minHeight:'65vh',padding:'32px 18px 80px'}}>
@@ -62,6 +65,7 @@ export function EclairagesPage({slug}:{slug?:string}) {
           <h2 style={{fontFamily:'Georgia, serif',fontWeight:400,fontSize:23,margin:'0 0 12px'}}>Continuer à explorer</h2>
           <p style={{lineHeight:1.8,margin:'0 0 12px'}}>Ce sujet fait écho à votre histoire ? Vous pouvez la partager sous pseudonyme, à votre rythme. L'inscription est nécessaire et votre courrier sera publié après modération.</p>
           <a href="/ecrire" style={{color:'#855e45',fontWeight:600,textDecoration:'underline'}}>Écrire mon courrier</a>
+          {['se-sentir-seul-au-milieu-des-autres', 'pourquoi-je-me-sens-seul-meme-entoure'].includes(current.slug) && <p><a href="/guides/solitude-affective-pourquoi-je-me-sens-seul" style={{color:'#855e45',textDecoration:'underline'}}>Lire le guide complet sur la solitude affective</a></p>}
           <div style={{marginTop:18,display:'grid',gap:10}}>
             {articles.filter(a=>a.slug!==current.slug).slice(0,3).map(a=><a key={a.id} href={'/eclairages/'+a.slug} style={{color:'#855e45',textDecoration:'underline'}}>{a.titre}</a>)}
           </div>

@@ -24,6 +24,7 @@ export function AudienceMeasurement({ path, settingsOpen, onClose }: {
 
   function choose(choice: AudiencePreference) {
     saveAudiencePreference(choice)
+    window.dispatchEvent(new Event('cdc-audience-changed'))
     updateAudienceMeasurement(choice, path)
     setPreference(choice)
     onClose()
@@ -33,7 +34,7 @@ export function AudienceMeasurement({ path, settingsOpen, onClose }: {
   return (
     <section className="audience-preferences" aria-labelledby="audience-preferences-title">
       <h2 id="audience-preferences-title">Mesure d’audience</h2>
-      <p>Avec votre accord, Google Analytics mesure d’où viennent les visites et quelles rubriques publiques sont consultées. Vous pouvez revoir votre choix dans « Préférences de mesure » en bas de page.</p>
+      <p>Avec votre accord, Google Analytics et Vercel Analytics mesurent d’où viennent les visites, les rubriques publiques consultées et des statistiques d’inscription, sans transmettre vos écrits ni votre pseudonyme. Vous pouvez revoir votre choix dans « Préférences de mesure » en bas de page.</p>
       <div>
         <button type="button" onClick={() => choose('refused')}>Refuser</button>
         <button type="button" onClick={() => choose('accepted')}>Accepter</button>

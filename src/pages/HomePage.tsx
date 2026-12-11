@@ -1,7 +1,7 @@
 import { christmasCardsPath, isChristmasCardsSeason } from '../lib/christmasCards'
 import { ArrowRight, PenLine, UsersRound } from 'lucide-react'
 import { useEffect } from 'react'
-import { track } from '@vercel/analytics'
+import { track } from '../lib/consentedAnalytics'
 import { categories } from '../data/categories'
 import { PublicLetters } from '../components/PublicLetters'
 import { DailyPositivePhrase } from '../components/DailyPositivePhrase'
@@ -9,7 +9,7 @@ import { DailyPositivePhrase } from '../components/DailyPositivePhrase'
 export function HomePage() {
   useEffect(() => {
     const hash = decodeURIComponent(window.location.hash.slice(1))
-    if (!hash) return
+    if (!hash || /^courrier-[0-9]+$/.test(hash)) return
     const align = () => {
       if (window.location.hash.slice(1) !== hash) return
       const target = document.getElementById(hash)
@@ -32,7 +32,7 @@ export function HomePage() {
           <h1 className="solar-title">Les Courriers du Cœur</h1>
           <p className="solar-tagline">S’exprimer. Comprendre. Avancer.</p>
           <div className="cdc-actions">
-            <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire un courrier</a>
+            <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire sous un pseudonyme</a>
             <a className="cdc-button cdc-button-secondary" href="/#tous-les-courriers" onClick={(e) => { e.preventDefault(); document.getElementById('tous-les-courriers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>Lire les extraits</a>
           </div>
           {isChristmasCardsSeason() && <a href={christmasCardsPath} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,maxWidth:420,width:'100%',boxSizing:'border-box',margin:'16px auto 0',padding:'12px 16px',border:'1px solid #d6bd89',borderRadius:14,background:'#f8edda',color:'#34594a',textDecoration:'none',textAlign:'left'}}>
@@ -80,7 +80,12 @@ export function HomePage() {
         <p className="cdc-eyebrow">L'HISTOIRE DU SITE</p>
         <h2 id="fondatrice-title" style={{fontFamily:'Georgia, serif',fontWeight:400,fontSize:'clamp(24px,4vw,34px)',lineHeight:1.35,color:'#654b3d',margin:'12px auto 18px'}}>Derrière Les Courriers du Cœur</h2>
         <p style={{fontSize:16,lineHeight:1.8,color:'#654b3d',maxWidth:700,margin:'0 auto 14px'}}>Je suis Anne-Laure, maman de deux enfants, professionnelle des ressources humaines et recruteuse de métier. Par passion pour l’humain et l’envie de mieux le comprendre, j’ai également suivi des formations en psychologie. Mon parcours et les histoires rencontrées m’ont appris combien une écoute sincère peut compter.</p>
-        <p style={{fontSize:16,lineHeight:1.8,color:'#654b3d',maxWidth:700,margin:'0 auto'}}>J’ai créé <strong>Les Courriers du Cœur</strong> comme un espace de partage fondé sur <strong>l’anonymat, la bienveillance et l’absence de jugement</strong>. Chacun peut y déposer ses mots, lire d’autres témoignages et trouver du soutien à son rythme. Ici, chaque histoire mérite d’être entendue.</p>
+        <p style={{fontSize:16,lineHeight:1.8,color:'#654b3d',maxWidth:700,margin:'0 auto'}}>J’ai créé <strong>Les Courriers du Cœur</strong> comme un espace de partage fondé sur <strong>le pseudonymat, la bienveillance et l’absence de jugement</strong>. Chacun peut y déposer ses mots, lire d’autres témoignages et trouver du soutien à son rythme. Ici, chaque histoire mérite d’être entendue.</p>
+        <div style={{borderTop:'1px solid #e9d8c2',marginTop:20,paddingTop:16,fontSize:14,lineHeight:1.7}}>
+          <strong>Nos engagements</strong>
+          <p style={{margin:'6px auto',maxWidth:700}}>Courriers et réponses modérés avant publication, pseudonyme à la place du nom, adresse e-mail non affichée. Les Éclairages proposent des informations générales avec des sources identifiables.</p>
+          <p style={{margin:'6px auto'}}>Ce site d’entraide ne remplace ni un suivi thérapeutique ni les secours. <a href="/aide" style={{textDecoration:'underline'}}>Trouver une aide spécialisée</a>.</p>
+        </div>
       </section>
 
       <section className="cdc-community">
