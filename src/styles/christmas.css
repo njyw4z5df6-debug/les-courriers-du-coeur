@@ -1,15 +1,15 @@
 /* Seasonal decoration only: no overlays, animation, or new interactive controls. */
 .site-header.christmas-header {
-  height: 94px !important;
-  padding-top: 24px !important;
+  height: 135px !important;
+  padding-top: 65px !important;
 }
 .christmas-header::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  height: 24px;
+  height: 65px;
   pointer-events: none;
-  background: url('/noel/guirlande.svg') repeat-x center top / 220px 24px;
+  background: url('/noel/guirlande.svg') repeat-x center top / 520px 65px;
 }
 .site-footer.christmas-footer {
   position: relative;
@@ -24,8 +24,24 @@
   background: url('/noel/village.svg') repeat-x center / 340px 76px;
 }
 @media (max-width: 850px) {
-  .site-header.christmas-header { height: 88px !important; }
-  .christmas-header .main-nav { top: 100%; }
+  .site-header.christmas-header { height: 122px !important; padding-top: 56px !important; }
+  .christmas-header::before { height: 56px; background-size: 448px 56px; }
+  .christmas-header .main-nav { top: 100%; max-height: calc(100dvh - 122px); overflow-y: auto; }
   .site-footer.christmas-footer { padding-top: 90px !important; }
   .christmas-footer::before { height: 68px; background-size: 304px 68px; }
+}
+
+/* Give the homepage photo a festive frame, without changing the original image. */
+.cdc-home.christmas-home .cdc-hero-photo {
+  position: relative;
+  border: 2px solid #c7a45e;
+}
+.cdc-home.christmas-home .cdc-hero-photo::after {
+  content: "";
+  display: block !important;
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(36px, 5vw, 58px);
+  background: url('/noel/guirlande.svg') repeat-x center top / auto 100%;
+  pointer-events: none;
 }
