@@ -31,7 +31,7 @@ export function Header() {
   }
 
   return (
-    <header className="site-header">
+    <header className={isChristmasCardsSeason() ? "site-header christmas-header" : "site-header"}>
       <a className="brand brand-luxe" href="/#accueil" aria-label="Les Courriers du Cœur, accueil" onClick={(e) => { e.preventDefault(); goToSection('accueil') }}>
         <span className="brand-seal" aria-hidden="true">
           <span className="brand-envelope">⌁</span>

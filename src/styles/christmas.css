@@ -1,0 +1,31 @@
+/* Seasonal decoration only: no overlays, animation, or new interactive controls. */
+.site-header.christmas-header {
+  height: 94px !important;
+  padding-top: 24px !important;
+}
+.christmas-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 24px;
+  pointer-events: none;
+  background: url('/noel/guirlande.svg') repeat-x center top / 220px 24px;
+}
+.site-footer.christmas-footer {
+  position: relative;
+  padding-top: 100px !important;
+}
+.christmas-footer::before {
+  content: "";
+  position: absolute;
+  inset: 8px 0 auto;
+  height: 76px;
+  pointer-events: none;
+  background: url('/noel/village.svg') repeat-x center / 340px 76px;
+}
+@media (max-width: 850px) {
+  .site-header.christmas-header { height: 88px !important; }
+  .christmas-header .main-nav { top: 100%; }
+  .site-footer.christmas-footer { padding-top: 90px !important; }
+  .christmas-footer::before { height: 68px; background-size: 304px 68px; }
+}
