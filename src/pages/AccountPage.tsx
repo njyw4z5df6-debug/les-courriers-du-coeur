@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Bell, LogOut, UserRound } from 'lucide-react'
 import { track } from '../lib/consentedAnalytics'
+import { measureConfirmedSignup } from '../lib/googleAdsMeasurement'
 import { letterIdFromHash, letterHomePath, rememberLetterReturn, pendingLetterReturn, clearLetterReturn } from '../lib/letterReturn'
 import { clearUserSession, getFreshUserSession, getUserSession, saveUserSession } from '../lib/userAuth'
 import { CafeSettings } from '../components/CafeSettings'
@@ -101,6 +102,7 @@ export function AccountPage() {
           })
           setSession(getUserSession())
           track('compte_inscription_reussie', { origine: returnToWrite || returnLetterId ? 'courrier' : 'direct' })
+          measureConfirmedSignup()
           if (returnPath) { clearLetterReturn(); window.location.assign(returnPath); return }
           setStatus('Votre compte est créé et vous êtes connecté·e.')
         } else {
