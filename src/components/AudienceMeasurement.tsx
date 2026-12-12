@@ -5,6 +5,7 @@ import {
 } from '../lib/audienceMeasurement'
 import { adsMeasurementEnabled, readAdPreference, saveAdPreference, measureAdLanding, stopAdsMeasurement } from '../lib/googleAdsMeasurement'
 import { isNeutralAdLanding } from '../lib/googleAdsPolicy'
+import { updatePaidArrival, clearPaidArrival } from '../lib/paidSignupAnalytics'
 import './audienceMeasurement.css'
 
 export function AudienceMeasurement({ path, settingsOpen, onClose }: {
@@ -17,15 +18,16 @@ export function AudienceMeasurement({ path, settingsOpen, onClose }: {
 
   useEffect(() => {
     updateAudienceMeasurement(preference, path)
+    updatePaidArrival()
     if (readAdPreference() && path === '/' && isNeutralAdLanding(new URL(location.href))) measureAdLanding()
     else if (!readAdPreference() || path !== '/compte' || location.search || location.hash) stopAdsMeasurement()
   }, [path, preference])
 
   useEffect(() => {
-    const sync = () => { setPreference(readAudiencePreference()); setAdsAllowed(readAdPreference()); if (!readAdPreference()) stopAdsMeasurement() }
-    const stopOnPrivateNavigation = () => { if (location.hash) stopAdsMeasurement() }
-    const stopOnCafe = () => stopAdsMeasurement()
-    const stopOnAuth = () => { if (path === '/') stopAdsMeasurement() }
+    const sync = () => { setPreference(readAudiencePreference()); setAdsAllowed(readAdPreference()); if (!readAdPreference()) stopAdsMeasurement(); if (readAudiencePreference() !== 'accepted') clearPaidArrival() }
+    const stopOnPrivateNavigation = () => { if (location.hash) { stopAdsMeasurement(); clearPaidArrival() } }
+    const stopOnCafe = () => { stopAdsMeasurement(); clearPaidArrival() }
+    const stopOnAuth = () => { if (path === '/') { stopAdsMeasurement(); clearPaidArrival() } }
     window.addEventListener('storage', sync)
     window.addEventListener('hashchange', stopOnPrivateNavigation)
     window.addEventListener('cdc-open-cafe', stopOnCafe)
@@ -35,6 +37,8 @@ export function AudienceMeasurement({ path, settingsOpen, onClose }: {
 
   function choose(choice: AudiencePreference) {
     saveAudiencePreference(choice)
+    if (choice === 'accepted') updatePaidArrival()
+    else clearPaidArrival()
     if (adsMeasurementEnabled) {
       saveAdPreference(choice === 'accepted' && adsAllowed)
       if (choice === 'refused') setAdsAllowed(false)

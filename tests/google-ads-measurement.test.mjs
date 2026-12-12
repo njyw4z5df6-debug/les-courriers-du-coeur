@@ -26,7 +26,7 @@ async function browser(enabled = true) {
     .replace("import { SITE_URL, SITE_HOST } from '../config/site'", "const SITE_URL = '"+origin+"'; const SITE_HOST = 'www.lescourriersducoeur.fr'")
     .replace("import { getUserSession } from './userAuth'", "const getUserSession = () => localStorage.getItem('signed-in') ? { pseudo: 'PERSONAL', email: 'private@example.test' } : null")
     .replace("from './googleAdsPolicy'", "from '"+new URL('../src/lib/googleAdsPolicy.ts',import.meta.url).href+"'")
-    .replace("import.meta.env.VITE_GOOGLE_ADS_MEASUREMENT_ENABLED", JSON.stringify(String(enabled)))
+    .replace("false as boolean", JSON.stringify(enabled))
   const code = ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText
   const measure = await import('data:text/javascript;base64,'+Buffer.from(code+'\n// '+serial++).toString('base64'))
   return { local, session, scripts, navigate, measure, calls: () => window.dataLayer.map(args=>Array.from(args)), signIn: () => local.setItem('signed-in','1') }

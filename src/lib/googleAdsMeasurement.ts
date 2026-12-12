@@ -4,8 +4,9 @@ import { ADS_TAG_ID, ADS_SIGNUP_DESTINATION, ADS_PREF_KEY, ADS_CLICK_KEY, ADS_PR
   ADS_CONFIRMATION_KEY, ADS_CONFIRMATION_PATH, ADS_CONFIRMATION_MAX_AGE,
   isNeutralAdLanding, isNeutralConfirmationUrl, isFreshTimestamp, parseAdPreference, mayMeasureSignup } from './googleAdsPolicy'
 
-// Off by default. Enable only following Google tag settings review and a staged privacy test.
-export const adsMeasurementEnabled = import.meta.env.VITE_GOOGLE_ADS_MEASUREMENT_ENABLED === 'true'
+// Safety interlock: never execute a third-party advertising script on the same origin as member data.
+// An isolated, independently validated implementation must replace this prototype before activation.
+export const adsMeasurementEnabled = false as boolean
 const TAG_ID = 'cdc-google-ads'
 let configured = false
 let sent = false
