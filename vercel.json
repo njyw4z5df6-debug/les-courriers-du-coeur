@@ -12,7 +12,11 @@
       "permanent": true
     }
   ],
+  "headers": [
+    {"source":"/confirmation-inscription","headers":[{"key":"X-Robots-Tag","value":"noindex, nofollow"},{"key":"Referrer-Policy","value":"no-referrer"},{"key":"Cache-Control","value":"no-store"}]}
+  ],
   "rewrites": [
+    {"source":"/confirmation-inscription","destination":"/index.html"},
     {"source":"/aide","destination":"/aide/index.html"},
     {
       "source": "/api/christmas-card",

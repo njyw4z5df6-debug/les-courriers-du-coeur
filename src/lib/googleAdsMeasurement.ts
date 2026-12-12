@@ -1,11 +1,13 @@
 import { SITE_URL, SITE_HOST } from '../config/site'
 import { getUserSession } from './userAuth'
-import { ADS_TAG_ID, ADS_SIGNUP_DESTINATION, ADS_PREF_KEY, ADS_CLICK_KEY, ADS_PREF_TTL, isNeutralAdLanding, parseAdPreference, mayMeasureSignup } from './googleAdsPolicy'
+import { ADS_TAG_ID, ADS_SIGNUP_DESTINATION, ADS_PREF_KEY, ADS_CLICK_KEY, ADS_PREF_TTL, ADS_CLICK_MAX_AGE,
+  ADS_CONFIRMATION_KEY, ADS_CONFIRMATION_PATH, ADS_CONFIRMATION_MAX_AGE,
+  isNeutralAdLanding, isNeutralConfirmationUrl, isFreshTimestamp, parseAdPreference, mayMeasureSignup } from './googleAdsPolicy'
 
-// Off by default. Enable only following Google tag/automatic event settings review and a staged privacy test.
+// Off by default. Enable only following Google tag settings review and a staged privacy test.
 export const adsMeasurementEnabled = import.meta.env.VITE_GOOGLE_ADS_MEASUREMENT_ENABLED === 'true'
 const TAG_ID = 'cdc-google-ads'
-const CLICK_MAX_AGE = 30 * 60 * 1000
+let configured = false
 let sent = false
 
 type AdsWindow = Window & { dataLayer?: IArguments[] }
@@ -23,7 +25,6 @@ export function readAdPreference() {
 export function saveAdPreference(allowed: boolean) {
   try { localStorage.setItem(ADS_PREF_KEY, JSON.stringify({ allowed, version: 1, expiresAt: Date.now() + ADS_PREF_TTL })) } catch { /* Fail closed. */ }
   if (!allowed) {
-    try { sessionStorage.removeItem(ADS_CLICK_KEY) } catch { /* unavailable */ }
     stopAdsMeasurement()
     for (const cookie of document.cookie.split(';')) {
       const name = cookie.trim().split('=')[0]
@@ -35,27 +36,36 @@ export function saveAdPreference(allowed: boolean) {
 }
 
 export function stopAdsMeasurement() {
-  if (document.getElementById(TAG_ID)) queue('consent', 'update', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' })
+  try {
+    sessionStorage.removeItem(ADS_CLICK_KEY)
+    sessionStorage.removeItem(ADS_CONFIRMATION_KEY)
+  } catch { /* unavailable */ }
+  if (configured) queue('consent', 'update', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' })
+  configured = false
 }
 
 const privacySettings = {
   send_page_view: false, allow_ad_personalization_signals: false,
   restricted_data_processing: true, user_data: {}, page_referrer: '',
 }
-function loadAdsTag(page: '/' | '/compte') {
+function loadAdsTag(page: '/' | typeof ADS_CONFIRMATION_PATH) {
   if (!readAdPreference() || location.hostname !== SITE_HOST) return false
-  if (!document.getElementById(TAG_ID)) {
+  const url = new URL(location.href)
+  if (page === '/' ? !isNeutralAdLanding(url) : !isNeutralConfirmationUrl(url)) return false
+  if (!configured) {
     queue('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' })
-    // No user-provided data, personalized advertising or enhanced conversion collection.
     queue('consent', 'update', { ad_storage: 'granted', ad_user_data: 'denied', ad_personalization: 'denied' })
     queue('js', new Date())
     queue('config', ADS_TAG_ID, { ...privacySettings, page_location: SITE_URL + page + (page === '/' ? location.search : ''), page_title: page === '/' ? 'Accueil' : 'Inscription' })
-    const script = document.createElement('script')
-    script.id = TAG_ID
-    script.async = true
-    script.referrerPolicy = 'no-referrer'
-    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + ADS_TAG_ID
-    document.head.append(script)
+    if (!document.getElementById(TAG_ID) && !document.getElementById('cdc-google-analytics')) {
+      const script = document.createElement('script')
+      script.id = TAG_ID
+      script.async = true
+      script.referrerPolicy = 'no-referrer'
+      script.src = 'https://www.googletagmanager.com/gtag/js?id=' + ADS_TAG_ID
+      document.head.append(script)
+    }
+    configured = true
   }
   return true
 }
@@ -67,16 +77,28 @@ export function measureAdLanding() {
   loadAdsTag('/')
 }
 
-// Called only following authenticated successful signup; no raw identities or data from the form.
-export function measureConfirmedSignup() {
-  let hasAdLanding: boolean
+// Called only following authenticated successful signup. No advertising script is loaded on /compte.
+export function prepareConfirmedSignup(): boolean {
+  if (location.hostname !== SITE_HOST || !getUserSession()) return false
   try {
-    const recorded = Number(sessionStorage.getItem(ADS_CLICK_KEY))
-    hasAdLanding = recorded > 0 && recorded <= Date.now() && Date.now() - recorded < CLICK_MAX_AGE
-  } catch { return }
-  if (sent || location.hostname !== SITE_HOST || !mayMeasureSignup({ enabled: adsMeasurementEnabled, consent: readAdPreference(), hasAdLanding, url: new URL(location.href) })) return
-  if (!loadAdsTag('/compte')) return
+    const hasAdLanding = isFreshTimestamp(sessionStorage.getItem(ADS_CLICK_KEY), ADS_CLICK_MAX_AGE)
+    if (!mayMeasureSignup({ enabled: adsMeasurementEnabled, consent: readAdPreference(), hasAdLanding, url: new URL(location.href) })) return false
+    sessionStorage.removeItem(ADS_CLICK_KEY)
+    sessionStorage.setItem(ADS_CONFIRMATION_KEY, String(Date.now()))
+    return true
+  } catch { return false }
+}
+
+// Consume the short-lived marker on a separate, neutral page without account/form content.
+export function recordSignupConfirmation(): boolean {
+  if (sent || !readAdPreference() || location.hostname !== SITE_HOST || !isNeutralConfirmationUrl(new URL(location.href)) || !getUserSession()) return false
+  try {
+    const eligible = isFreshTimestamp(sessionStorage.getItem(ADS_CONFIRMATION_KEY), ADS_CONFIRMATION_MAX_AGE)
+    sessionStorage.removeItem(ADS_CONFIRMATION_KEY)
+    if (!eligible) return false
+  } catch { return false }
+  if (!loadAdsTag(ADS_CONFIRMATION_PATH)) return false
   sent = true
-  try { sessionStorage.removeItem(ADS_CLICK_KEY) } catch { /* in-memory duplicate guard */ }
-  queue('event', 'conversion', { ...privacySettings, send_to: ADS_SIGNUP_DESTINATION, page_location: SITE_URL + '/compte', page_title: 'Inscription' })
+  queue('event', 'conversion', { ...privacySettings, send_to: ADS_SIGNUP_DESTINATION, page_location: SITE_URL + ADS_CONFIRMATION_PATH, page_title: 'Inscription' })
+  return true
 }

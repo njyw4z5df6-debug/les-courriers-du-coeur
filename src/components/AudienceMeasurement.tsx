@@ -4,6 +4,7 @@ import {
   type AudiencePreference,
 } from '../lib/audienceMeasurement'
 import { adsMeasurementEnabled, readAdPreference, saveAdPreference, measureAdLanding, stopAdsMeasurement } from '../lib/googleAdsMeasurement'
+import { isNeutralAdLanding } from '../lib/googleAdsPolicy'
 import './audienceMeasurement.css'
 
 export function AudienceMeasurement({ path, settingsOpen, onClose }: {
@@ -16,17 +17,21 @@ export function AudienceMeasurement({ path, settingsOpen, onClose }: {
 
   useEffect(() => {
     updateAudienceMeasurement(preference, path)
-    if (readAdPreference()) measureAdLanding()
-    else stopAdsMeasurement()
+    if (readAdPreference() && path === '/' && isNeutralAdLanding(new URL(location.href))) measureAdLanding()
+    else if (!readAdPreference() || path !== '/compte' || location.search || location.hash) stopAdsMeasurement()
   }, [path, preference])
 
   useEffect(() => {
     const sync = () => { setPreference(readAudiencePreference()); setAdsAllowed(readAdPreference()); if (!readAdPreference()) stopAdsMeasurement() }
     const stopOnPrivateNavigation = () => { if (location.hash) stopAdsMeasurement() }
+    const stopOnCafe = () => stopAdsMeasurement()
+    const stopOnAuth = () => { if (path === '/') stopAdsMeasurement() }
     window.addEventListener('storage', sync)
     window.addEventListener('hashchange', stopOnPrivateNavigation)
-    return () => { window.removeEventListener('storage', sync); window.removeEventListener('hashchange', stopOnPrivateNavigation) }
-  }, [])
+    window.addEventListener('cdc-open-cafe', stopOnCafe)
+    window.addEventListener('cdc-auth-changed', stopOnAuth)
+    return () => { window.removeEventListener('storage', sync); window.removeEventListener('hashchange', stopOnPrivateNavigation); window.removeEventListener('cdc-open-cafe', stopOnCafe); window.removeEventListener('cdc-auth-changed', stopOnAuth) }
+  }, [path])
 
   function choose(choice: AudiencePreference) {
     saveAudiencePreference(choice)

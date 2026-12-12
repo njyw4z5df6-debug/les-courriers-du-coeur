@@ -8,6 +8,8 @@ import { ResourcesPage } from './pages/ResourcesPage'
 import { HomePage } from './pages/HomePage'
 import { ModerationPage } from './pages/ModerationPage'
 import { AccountPage } from './pages/AccountPage'
+import { SignupConfirmationPage } from './pages/SignupConfirmationPage'
+import { ADS_CONFIRMATION_PATH } from './lib/googleAdsPolicy'
 import { WritePage } from './pages/WritePage'
 import { ThemePage, themePages } from './pages/ThemePage'
 import { EclairagesPage } from './pages/EclairagesPage'
@@ -22,6 +24,7 @@ import { DailyPlume } from './components/DailyPlume'
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
   const [audienceSettings, setAudienceSettings] = useState(false)
+  if (path === ADS_CONFIRMATION_PATH) return <SignupConfirmationPage />
   const openAudienceSettings = () => setAudienceSettings(true)
   return <>
     <Page path={path} onAudienceSettings={openAudienceSettings} />
