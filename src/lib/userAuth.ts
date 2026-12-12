@@ -1,3 +1,5 @@
+import { trialEndDate } from './membershipPolicy'
+
 export type UserSession = {
   accessToken: string
   refreshToken?: string
@@ -32,17 +34,12 @@ export function clearUserSession() {
 }
 
 export function isTrialActive(session: UserSession | null) {
-  if (!session?.createdAt) return false
-  const created = new Date(session.createdAt).getTime()
-  if (!Number.isFinite(created)) return false
-  return Date.now() < created + 30 * 24 * 60 * 60 * 1000
+  const end = getTrialEndDate(session)
+  return end !== null && Date.now() < end.getTime()
 }
 
 export function getTrialEndDate(session: UserSession | null) {
-  if (!session?.createdAt) return null
-  const created = new Date(session.createdAt).getTime()
-  if (!Number.isFinite(created)) return null
-  return new Date(created + 30 * 24 * 60 * 60 * 1000)
+  return trialEndDate(session?.createdAt)
 }
 
 export function getCurrentPseudo() {
