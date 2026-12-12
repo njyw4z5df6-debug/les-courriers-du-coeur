@@ -30,12 +30,11 @@ export function updatePaidArrival() {
 // Invoke ONLY after an authenticated direct signup response. A marker is one-use.
 // No HTTP call, no gtag, no transmission to Google Ads.
 export function consumePaidSignup(direct: boolean): boolean {
-  let eligible = false
   try {
-    eligible = direct && location.hostname === SITE_HOST && readAudiencePreference() === 'accepted'
+    const eligible = direct && location.hostname === SITE_HOST && readAudiencePreference() === 'accepted'
       && isNeutralSignupUrl(new URL(location.href)) && isFreshTimestamp(sessionStorage.getItem(KEY), ADS_CLICK_MAX_AGE)
       && Boolean(getUserSession())
     sessionStorage.removeItem(KEY)
+    return eligible
   } catch { return false }
-  return eligible
 }
