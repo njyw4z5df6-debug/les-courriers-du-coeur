@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ConsentedAnalytics } from './components/ConsentedAnalytics'
 import { HelpPage } from './pages/HelpPage'
 import { AudienceMeasurement } from './components/AudienceMeasurement'
@@ -8,6 +8,9 @@ import { ResourcesPage } from './pages/ResourcesPage'
 import { HomePage } from './pages/HomePage'
 import { ModerationPage } from './pages/ModerationPage'
 import { AccountPage } from './pages/AccountPage'
+import { SignupConfirmationPage } from './pages/SignupConfirmationPage'
+import { ADS_CONFIRMATION_PATH } from './lib/googleAdsPolicy'
+import { clearPaidArrival } from './lib/paidSignupAnalytics'
 import { WritePage } from './pages/WritePage'
 import { ThemePage, themePages } from './pages/ThemePage'
 import { EclairagesPage } from './pages/EclairagesPage'
@@ -22,6 +25,8 @@ import { DailyPlume } from './components/DailyPlume'
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
   const [audienceSettings, setAudienceSettings] = useState(false)
+  useEffect(() => { if (path === '/moderation' || path === ADS_CONFIRMATION_PATH) clearPaidArrival() }, [path])
+  if (path === ADS_CONFIRMATION_PATH) return <SignupConfirmationPage />
   const openAudienceSettings = () => setAudienceSettings(true)
   return <>
     <Page path={path} onAudienceSettings={openAudienceSettings} />

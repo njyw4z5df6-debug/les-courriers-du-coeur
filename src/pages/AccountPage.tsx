@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Bell, LogOut, UserRound } from 'lucide-react'
 import { track } from '../lib/consentedAnalytics'
+import { consumePaidSignup, clearPaidArrival } from '../lib/paidSignupAnalytics'
+import { prepareConfirmedSignup } from '../lib/googleAdsMeasurement'
+import { ADS_CONFIRMATION_PATH } from '../lib/googleAdsPolicy'
 import { letterIdFromHash, letterHomePath, rememberLetterReturn, pendingLetterReturn, clearLetterReturn } from '../lib/letterReturn'
 import { clearUserSession, getFreshUserSession, getUserSession, saveUserSession } from '../lib/userAuth'
 import { CafeSettings } from '../components/CafeSettings'
@@ -100,10 +103,13 @@ export function AccountPage() {
             createdAt: data.user.created_at,
           })
           setSession(getUserSession())
-          track('compte_inscription_reussie', { origine: returnToWrite || returnLetterId ? 'courrier' : 'direct' })
+          const paidSignup = consumePaidSignup(!returnPath)
+          track('compte_inscription_reussie', { origine: paidSignup ? 'google_ads' : returnToWrite || returnLetterId ? 'courrier' : 'direct' })
           if (returnPath) { clearLetterReturn(); window.location.assign(returnPath); return }
+          if (prepareConfirmedSignup()) { window.location.assign(ADS_CONFIRMATION_PATH); return }
           setStatus('Votre compte est créé et vous êtes connecté·e.')
         } else {
+          clearPaidArrival()
           track('compte_inscription_confirmation_requise')
           if (returnLetterId) rememberLetterReturn(returnLetterId)
           setStatus(returnLetterId ? 'Inscription enregistrée. Si un e-mail de confirmation vous est envoyé, confirmez votre compte puis connectez-vous ici pour retrouver le courrier.' : 'Inscription enregistrée. Essayez de vous connecter avec votre adresse e-mail et votre mot de passe.')
@@ -130,6 +136,7 @@ export function AccountPage() {
           createdAt: data.user?.created_at,
         })
         setSession(getUserSession())
+        clearPaidArrival()
         track('compte_connexion_reussie', { origine: returnToWrite || returnLetterId ? 'courrier' : 'direct' })
         if (returnPath) { clearLetterReturn(); window.location.assign(returnPath); return }
         setStatus('Connexion réussie.')

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { isChristmasCardsSeason } from '../lib/christmasCards'
 import { CONTACT_EMAIL, SITE_HOST, SITE_URL } from '../config/site'
+import { adsMeasurementEnabled } from '../lib/googleAdsMeasurement'
 
 export function Footer({ onAudienceSettings }: { onAudienceSettings: () => void }) {
   const [info, setInfo] = useState<'bienveillance' | 'confidentialite' | null>(null)
@@ -31,6 +32,7 @@ export function Footer({ onAudienceSettings }: { onAudienceSettings: () => void 
           <strong>♡ Votre histoire vous appartient.</strong>
           <p>Votre adresse e-mail n’est pas affichée publiquement : seul votre pseudonyme apparaît sur le site. Évitez de partager dans vos courriers des informations permettant de vous identifier ou d’identifier une autre personne. Les contenus publiés restent accessibles aux membres selon les conditions d’accès du site.</p>
           <p>Si vous l’acceptez, Google Analytics et Vercel Analytics mesurent la provenance des visites, les rubriques publiques consultées et des statistiques d’inscription. Aucun texte de courrier, réponse, pseudonyme ou adresse e-mail n’est envoyé à ces outils par le site. Retrouvez votre choix dans « Préférences de mesure ».</p>
+          {adsMeasurementEnabled && <p>Avec votre autorisation distincte, Google Ads peut mesurer une inscription issue d’une annonce, sans publicité personnalisée ni transmission d’écrits, de coordonnées ou de pseudonymes. Cette mesure est limitée au parcours direct d’inscription et peut être désactivée dans vos préférences.</p>}
         </div>
       )}
 

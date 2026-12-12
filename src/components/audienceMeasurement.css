@@ -47,3 +47,12 @@
     bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
 }
+
+.audience-ads-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.65rem 0;
+  font-size: 0.9rem;
+}
+.audience-ads-choice input { margin-top: 0.2rem; flex-shrink: 0; }
