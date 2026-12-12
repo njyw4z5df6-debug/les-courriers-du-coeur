@@ -1,5 +1,25 @@
-export default async function handler(req: any, res: any) {
+import { canOpenCheckout, isMembershipPlan, isExpectedStripePrice } from '../src/lib/membershipPolicy'
+
+type CheckoutRequest = {
+  method?: string
+  headers: { authorization?: string | string[] }
+  body?: { plan?: unknown }
+}
+type CheckoutResponse = {
+  setHeader(name: string, value: string): void
+  status(code: number): CheckoutResponse
+  json(payload: { error: string } | { url: string }): unknown
+}
+
+export default async function handler(req: CheckoutRequest, res: CheckoutResponse) {
+  res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
+
+  if (!canOpenCheckout(process.env.SUBSCRIPTIONS_ENABLED)) {
+    return res.status(503).json({ error: 'Les abonnements ne sont pas encore ouverts.' })
+  }
+  const plan = req.body?.plan
+  if (!isMembershipPlan(plan)) return res.status(400).json({ error: 'Formule inconnue.' })
 
   const stripeKey = process.env.STRIPE_SECRET_KEY
   const monthlyPrice = process.env.STRIPE_PRICE_MONTHLY
@@ -20,8 +40,13 @@ export default async function handler(req: any, res: any) {
   if (!userResponse.ok) return res.status(401).json({ error: 'Session invalide' })
   const user = await userResponse.json()
 
-  const plan = req.body?.plan === 'yearly' ? 'yearly' : 'monthly'
   const price = plan === 'yearly' ? yearlyPrice : monthlyPrice
+  const priceResponse = await fetch('https://api.stripe.com/v1/prices/' + encodeURIComponent(price), {
+    headers: { Authorization: 'Bearer ' + stripeKey },
+  })
+  if (!priceResponse.ok || !isExpectedStripePrice(plan, await priceResponse.json())) {
+    return res.status(503).json({ error: 'Cette formule est momentanément indisponible.' })
+  }
   const origin = 'https://www.lescourriersducoeur.fr'
 
   const params = new URLSearchParams()
@@ -44,7 +69,7 @@ export default async function handler(req: any, res: any) {
     body: params,
   })
   const data = await stripeResponse.json()
-  if (!stripeResponse.ok || !data.url) return res.status(400).json({ error: data?.error?.message || 'Paiement indisponible' })
+  if (!stripeResponse.ok || !data.url) return res.status(400).json({ error: 'Paiement indisponible' })
 
   return res.status(200).json({ url: data.url })
 }
