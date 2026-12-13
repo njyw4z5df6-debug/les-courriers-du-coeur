@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import sharp from 'sharp'
 import { categoryStorage } from '../src/data/categories'
-import handler, { sanitizeCourrierPhoto, courrierPhotosEnabledForServer } from '../api/_courrier-photo'
-import adminCourriers from '../api/admin-courriers'
+import adminCourriers, { handleCourrierPhoto as handler, sanitizeCourrierPhoto, courrierPhotosEnabledForServer } from '../api/admin-courriers'
 
 test('JPEG output strips metadata and is bounded; SVG and bad bytes rejected', async () => {
   const input = await sharp({ create: {width: 2000, height: 800, channels: 3, background: '#ff00aa'} })
