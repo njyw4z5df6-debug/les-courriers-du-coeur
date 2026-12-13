@@ -21,7 +21,7 @@ export function SearchGuidePage({ slug }: { slug: string }) {
  <nav aria-label="Poursuivre la lecture">
    <ul>
      {otherThemes.map(theme => <li key={theme.themeSlug}><a href={'/themes/' + theme.themeSlug}>{theme.name}</a></li>)}
-     <li><a href="/eclairages">Découvrir les Éclairages du Cœur</a></li>
+     <li><a href="/ressources">Découvrir les Ressources du Cœur</a></li>
    </ul>
  </nav>
  <nav aria-label="Autres sujets" style={{marginTop:24}}><h2>À découvrir aussi</h2>{searchGuides.filter(item=>item.slug!==slug).map(item=><p key={item.slug}><a href={'/guides/'+item.slug}>{item.title}</a></p>)}</nav>

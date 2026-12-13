@@ -48,11 +48,11 @@
     },
     {
       "source": "/eclairages",
-      "destination": "/eclairages/index.html"
+      "destination": "/api/admin-eclairages"
     },
     {
-      "source": "/eclairages/:slug",
-      "destination": "/eclairages/:slug/index.html"
+      "source": "/eclairages/:slug*",
+      "destination": "/api/admin-eclairages"
     },
     {
       "source": "/comprendre/:slug",

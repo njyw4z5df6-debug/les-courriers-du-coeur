@@ -48,7 +48,6 @@ export function HomePage() {
       <nav className="cafe-pillars" aria-label="Les espaces des Courriers du Cœur">
         <a href="/#tous-les-courriers"><strong>Les Courriers du Cœur</strong><small>Témoigner</small></a>
         <a href="/plumes"><strong>La Plume du Jour</strong><small>S’inspirer</small></a>
-        <a href="/eclairages"><strong>Les Éclairages du Cœur</strong><small>Comprendre</small></a>
         <a href="/cafe-du-coeur"><strong>Le Café du Cœur</strong><small>Échanger</small></a>
         <a href="/ressources"><strong>Les Ressources du Cœur</strong><small>Avancer</small></a>
       </nav>
@@ -83,7 +82,7 @@ export function HomePage() {
         <p style={{fontSize:16,lineHeight:1.8,color:'#654b3d',maxWidth:700,margin:'0 auto'}}>J’ai créé <strong>Les Courriers du Cœur</strong> comme un espace de partage fondé sur <strong>le pseudonymat, la bienveillance et l’absence de jugement</strong>. Chacun peut y déposer ses mots, lire d’autres témoignages et trouver du soutien à son rythme. Ici, chaque histoire mérite d’être entendue.</p>
         <div style={{borderTop:'1px solid #e9d8c2',marginTop:20,paddingTop:16,fontSize:14,lineHeight:1.7}}>
           <strong>Nos engagements</strong>
-          <p style={{margin:'6px auto',maxWidth:700}}>Courriers et réponses modérés avant publication, pseudonyme à la place du nom, adresse e-mail non affichée. Les Éclairages proposent des informations générales avec des sources identifiables.</p>
+          <p style={{margin:'6px auto',maxWidth:700}}>Courriers et réponses modérés avant publication, pseudonyme à la place du nom, adresse e-mail non affichée.</p>
           <p style={{margin:'6px auto'}}>Ce site d’entraide ne remplace ni un suivi thérapeutique ni les secours. <a href="/aide" style={{textDecoration:'underline'}}>Trouver une aide spécialisée</a>.</p>
         </div>
       </section>

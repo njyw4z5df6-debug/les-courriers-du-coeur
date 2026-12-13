@@ -4,7 +4,6 @@ import type { FormEvent } from 'react'
 import { Check, LogOut, MessageCircle, Send, ShieldCheck, X } from 'lucide-react'
 import { AdminStats } from '../components/AdminStats'
 import { AdminPlumes } from '../components/AdminPlumes'
-import { AdminEclairages } from '../components/AdminEclairages'
 
 type Courrier = {
   id: number
@@ -375,7 +374,6 @@ export function ModerationPage() {
 
         <AdminPlumes token={token} />
 
-        <AdminEclairages token={token} />
 
         <div id="admin-courriers-a-valider" className="moderation-section-heading">
           <h2>Courriers en attente</h2>

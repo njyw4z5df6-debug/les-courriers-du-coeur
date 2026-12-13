@@ -26,6 +26,6 @@ export function ResourcesPage() {
  <button onClick={()=>{if(!completionRecorded.current && selected !== null){completionRecorded.current=true;measureResourceEvent('resource_complete',resourceIds[selected])}setFinished(true)}}>Terminer mon exercice</button>
  {finished && <div role="status"><p>{exercise.end}</p><button onClick={reset}>Effacer mes réponses et revenir</button></div>}</section>}
  <p className="resources-note">Ces outils d’introspection ne remplacent pas un accompagnement médical ou psychologique. Vous pouvez arrêter à tout moment.</p>
- <nav aria-label="Pour aller plus loin"><a href="/eclairages" onClick={()=>measureResourceEvent('resource_link','eclairages')}>Lire les Éclairages du Cœur</a> · <a href="/#tous-les-courriers" onClick={()=>measureResourceEvent('resource_link','courriers')}>Découvrir les Courriers</a></nav>
+ <nav aria-label="Pour aller plus loin"><a href="/#tous-les-courriers" onClick={()=>measureResourceEvent('resource_link','courriers')}>Découvrir les Courriers</a></nav>
  </main>
 }

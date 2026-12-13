@@ -100,10 +100,6 @@ export function ThemePage({ slug }: { slug: string }) {
         {relatedGuides.map((article) => <li key={article.slug}><a style={{color:'#855e45',textDecoration:'underline',textUnderlineOffset:4}} href={'/guides/' + article.slug}>{article.title}</a></li>)}
       </ul>
     </section>}
-    <aside aria-label="Pour approfondir ce thème" style={{maxWidth:900,margin:'0 auto 32px',padding:'0 20px',textAlign:'center'}}>
-      <p style={{color:'#654b3d',lineHeight:1.7}}>Tu souhaites mieux comprendre ce que tu traverses ? Les Éclairages du Cœur proposent des articles documentés, accessibles et sans jugement.</p>
-      <a href="/eclairages" style={{color:'#855e45',fontWeight:600,textDecoration:'underline',textUnderlineOffset:4}}>Découvrir les Éclairages du Cœur</a>
-    </aside>
     {['detresse-psychologique', 'anxiete-depression', 'travail-burn-out'].includes(theme.slug) && <aside style={{maxWidth:900,margin:'0 auto 30px',padding:'0 20px',color:'#654b3d',lineHeight:1.8}}>
       <h2 style={{fontFamily:'Georgia, serif',fontSize:23,fontWeight:400}}>Psychologie, psychologue et thérapie : quelle place pour les témoignages ?</h2>
       <p>Les expériences partagées ici peuvent aider à trouver des mots, à comprendre ce que d’autres vivent et à se sentir moins seul. Elles ne constituent ni une consultation avec un psychologue, ni une psychothérapie, ni un diagnostic. Si tu envisages une thérapie ou un accompagnement psychologique, un professionnel qualifié pourra t’aider à identifier une approche adaptée à ta situation.</p>
