@@ -6,6 +6,7 @@ import {
 import { adsMeasurementEnabled, readAdPreference, saveAdPreference, measureAdLanding, stopAdsMeasurement } from '../lib/googleAdsMeasurement'
 import { isNeutralAdLanding } from '../lib/googleAdsPolicy'
 import { updatePaidArrival, clearPaidArrival } from '../lib/paidSignupAnalytics'
+import { clearPendingPaidSignup, syncPendingPaidSignupContext } from '../lib/pendingPaidSignup'
 import './audienceMeasurement.css'
 
 export function AudienceMeasurement({ path, settingsOpen, onClose }: {
@@ -19,14 +20,15 @@ export function AudienceMeasurement({ path, settingsOpen, onClose }: {
   useEffect(() => {
     updateAudienceMeasurement(preference, path)
     updatePaidArrival()
+    syncPendingPaidSignupContext()
     if (readAdPreference() && path === '/' && isNeutralAdLanding(new URL(location.href))) measureAdLanding()
     else if (!readAdPreference() || path !== '/compte' || location.search || location.hash) stopAdsMeasurement()
   }, [path, preference])
 
   useEffect(() => {
-    const sync = () => { setPreference(readAudiencePreference()); setAdsAllowed(readAdPreference()); if (!readAdPreference()) stopAdsMeasurement(); if (readAudiencePreference() !== 'accepted') clearPaidArrival() }
-    const stopOnPrivateNavigation = () => { if (location.hash) { stopAdsMeasurement(); clearPaidArrival() } }
-    const stopOnCafe = () => { stopAdsMeasurement(); clearPaidArrival() }
+    const sync = () => { setPreference(readAudiencePreference()); setAdsAllowed(readAdPreference()); if (!readAdPreference()) stopAdsMeasurement(); if (readAudiencePreference() !== 'accepted') { clearPaidArrival(); clearPendingPaidSignup() } }
+    const stopOnPrivateNavigation = () => { if (location.hash) { stopAdsMeasurement(); clearPaidArrival() }; syncPendingPaidSignupContext() }
+    const stopOnCafe = () => { stopAdsMeasurement(); clearPaidArrival(); clearPendingPaidSignup() }
     const stopOnAuth = () => { if (path === '/') { stopAdsMeasurement(); clearPaidArrival() } }
     window.addEventListener('storage', sync)
     window.addEventListener('hashchange', stopOnPrivateNavigation)
@@ -38,7 +40,7 @@ export function AudienceMeasurement({ path, settingsOpen, onClose }: {
   function choose(choice: AudiencePreference) {
     saveAudiencePreference(choice)
     if (choice === 'accepted') updatePaidArrival()
-    else clearPaidArrival()
+    else { clearPaidArrival(); clearPendingPaidSignup() }
     if (adsMeasurementEnabled) {
       saveAdPreference(choice === 'accepted' && adsAllowed)
       if (choice === 'refused') setAdsAllowed(false)
