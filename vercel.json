@@ -10,6 +10,66 @@
       "source": "/comprendre/je-n-ai-plus-envie-de-rien-que-faire",
       "destination": "/guides/je-n-ai-plus-envie-de-rien-que-faire",
       "permanent": true
+    },
+    {
+      "source": "/comprendre/se-sentir-seul-apres-un-demenagement",
+      "destination": "/guides/se-sentir-seul-apres-un-demenagement",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/amitie-toujours-moi-qui-prends-des-nouvelles",
+      "destination": "/guides/amitie-toujours-moi-qui-prends-des-nouvelles",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/solitude-le-dimanche",
+      "destination": "/guides/solitude-le-dimanche",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/se-sentir-seul-en-teletravail",
+      "destination": "/guides/se-sentir-seul-en-teletravail",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/oser-manger-seul-au-restaurant",
+      "destination": "/guides/oser-manger-seul-au-restaurant",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/frere-soeur-on-s-eloigne-sans-dispute",
+      "destination": "/guides/frere-soeur-on-s-eloigne-sans-dispute",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/revenir-vivre-chez-ses-parents-adulte",
+      "destination": "/guides/revenir-vivre-chez-ses-parents-adulte",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/se-sentir-a-l-ecart-dans-un-groupe-d-amis",
+      "destination": "/guides/se-sentir-a-l-ecart-dans-un-groupe-d-amis",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/premiers-mois-a-la-retraite-perte-de-reperes",
+      "destination": "/guides/premiers-mois-a-la-retraite-perte-de-reperes",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/quand-un-collegue-proche-quitte-l-entreprise",
+      "destination": "/guides/quand-un-collegue-proche-quitte-l-entreprise",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/reprendre-un-loisir-apres-avoir-arrete",
+      "destination": "/guides/reprendre-un-loisir-apres-avoir-arrete",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/se-sentir-en-retard-dans-sa-vie",
+      "destination": "/guides/se-sentir-en-retard-dans-sa-vie",
+      "permanent": true
     }
   ],
   "rewrites": [

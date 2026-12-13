@@ -1,3 +1,5 @@
+import { courrierPhotosEnabled } from '../lib/courrierPhotos'
+import { CourrierPhoto } from '../components/CourrierPhoto'
 import { AdminCafe } from '../components/AdminCafe'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -12,6 +14,7 @@ type Courrier = {
   categorie: string
   message: string
   valide: boolean
+  photo_jointe?: boolean
   statut: 'en_attente' | 'valide' | 'refuse'
 }
 
@@ -388,6 +391,7 @@ export function ModerationPage() {
               <article className="moderation-card" key={courrier.id}>
                 <div className="moderation-meta"><span>{courrier.pseudo}</span><span>{courrier.categorie}</span><time>{new Date(courrier.created_at).toLocaleString('fr-FR')}</time></div>
                 <p className="moderation-message">{courrier.message}</p>
+                {courrierPhotosEnabled && courrier.photo_jointe && <CourrierPhoto key={token} id={courrier.id} token={token} admin />}
                 <div className="moderation-actions">
                   <button className="button moderation-approve" type="button" onClick={() => moderateCourrier(courrier.id, 'valide')} disabled={loading}><Check size={17} /> Valider</button>
                   <button className="button moderation-reject" type="button" onClick={() => moderateCourrier(courrier.id, 'refuse')} disabled={loading}><X size={17} /> Refuser</button>
@@ -446,6 +450,7 @@ export function ModerationPage() {
                   <time>{new Date(courrier.created_at).toLocaleDateString('fr-FR')}</time>
                 </div>
                 <p className="moderation-message">{courrier.message}</p>
+                {courrierPhotosEnabled && courrier.photo_jointe && <CourrierPhoto key={token} id={courrier.id} token={token} admin />}
                 {officialReplies.filter((reply) => reply.courrier_id === courrier.id).map((reply) => (
                   <div key={reply.id}>
                     <strong>Les Courriers du Cœur — {new Date(reply.created_at).toLocaleDateString('fr-FR')}</strong>

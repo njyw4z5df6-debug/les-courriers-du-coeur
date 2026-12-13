@@ -326,3 +326,7 @@
   .public-reply-admin{margin-left:0}
   .public-reply-meta time{width:100%;margin-left:0}
 }
+.courrier-photo { margin: 0.9rem 0; }
+.courrier-photo img { display: block; max-width: 100%; max-height: 28rem; object-fit: contain; border-radius: 0.75rem; }
+.courrier-photo-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.6rem; }
+.courrier-photo-input { max-width: 100%; }
