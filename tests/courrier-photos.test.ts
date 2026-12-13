@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import sharp from 'sharp'
 import { categoryStorage } from '../src/data/categories'
-import handler, { sanitizeCourrierPhoto } from '../api/courrier-photo'
+import handler, { sanitizeCourrierPhoto } from '../api/_courrier-photo'
+import adminCourriers from '../api/admin-courriers'
 
 test('JPEG output strips metadata and is bounded; SVG and bad bytes rejected', async () => {
   const input = await sharp({ create: {width: 2000, height: 800, channels: 3, background: '#ff00aa'} })
@@ -30,13 +31,13 @@ test('photo endpoint is off by default; anonymous and fake admins cannot read; m
   }
   try {
     delete process.env.COURRIER_PHOTOS_ENABLED
-    await handler({ method: 'GET', headers: {}, query: { id: '1' } }, res)
+    await adminCourriers({ method: 'GET', headers: {}, query: { feature:'courrier-photo', id: '1' } }, res)
     assert.equal(output.status, 404)
     process.env.COURRIER_PHOTOS_ENABLED = 'true'
     process.env.VITE_SUPABASE_URL = 'https://test.invalid'
     process.env.VITE_SUPABASE_ANON_KEY = 'test'
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only'
-    await handler({ method: 'GET', headers: {}, query: { id: '1' } }, res)
+    await adminCourriers({ method: 'GET', headers: {}, query: { feature:'courrier-photo', id: '1' } }, res)
     assert.equal(output.status, 401)
     const calls: string[] = []
     let visible = false

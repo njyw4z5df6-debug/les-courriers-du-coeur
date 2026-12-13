@@ -1,7 +1,13 @@
-type Req = { method?: string; headers: Record<string, string | undefined>; body?: { id?: number; action?: string; pseudo?: string; before?: number; reported?: boolean; duration?: number; author?: string; body?: string } }
-type Res = { status: (code: number) => { json: (body: unknown) => void } }
+type Req = { method?: string; headers: Record<string, string | undefined>; query?: Record<string, string | string[] | undefined>; body?: { id?: number; action?: string; pseudo?: string; before?: number; reported?: boolean; duration?: number; author?: string; body?: string } }
+type Res = { setHeader: (name: string, value: string) => void; status: (code: number) => { json: (body: unknown) => void } }
 
 export default async function handler(req: Req, res: Res) {
+  // Reuse a deployed function without changing existing moderation calls.
+  // The photo handler independently verifies both member and admin identities.
+  if (req.query?.feature === 'courrier-photo') {
+    const { default: photo } = await import('./_courrier-photo')
+    return photo(req, res)
+  }
   if (req.method !== 'GET' && req.method !== 'PATCH' && req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée.' })
   const url = process.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
   const publicKey = process.env.VITE_SUPABASE_ANON_KEY

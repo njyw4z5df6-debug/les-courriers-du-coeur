@@ -48,7 +48,7 @@ export function WritePage() {
         return
       }
       const response = photo && courrierPhotosEnabled
-        ? await fetch('/api/courrier-photo', {
+        ? await fetch('/api/admin-courriers?feature=courrier-photo', {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + fresh.accessToken, 'Content-Type': 'application/json' },
           body: JSON.stringify({ categorie: categoryStorage(categorie), message: message.trim(), photo: await encodePhoto(photo) }),

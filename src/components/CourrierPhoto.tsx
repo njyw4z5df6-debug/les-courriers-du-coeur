@@ -8,7 +8,7 @@ export function CourrierPhoto({ id, token, admin = false }: { id: number; token:
   const [photo, setPhoto] = useState<Photo | null>(null)
   const [state, setState] = useState('')
   const [busy, setBusy] = useState(false)
-  const endpoint = '/api/courrier-photo?id=' + id + (admin ? '&admin=1' : '')
+  const endpoint = '/api/admin-courriers?feature=courrier-photo&id=' + id + (admin ? '&admin=1' : '')
   useEffect(() => {
     const node = marker.current
     if (!node || visible || admin) return
