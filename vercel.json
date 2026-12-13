@@ -14,6 +14,7 @@
   ],
   "rewrites": [
     {"source":"/aide","destination":"/aide/index.html"},
+    {"source":"/bureau-des-objets-perdus","destination":"/bureau-des-objets-perdus/index.html"},
     {
       "source": "/api/christmas-card",
       "destination": "/api/plume-interactions?feature=christmas-card"

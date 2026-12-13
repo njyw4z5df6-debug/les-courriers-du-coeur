@@ -1,0 +1,13 @@
+.main-nav .bureau-mobile-link { display: none; }
+.bureau-desktop-menu { position: relative; flex: 0 0 auto; align-self: center; }
+.bureau-desktop-menu summary { list-style: none; cursor: pointer; display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 12px; color: var(--ink); }
+.bureau-desktop-menu summary::-webkit-details-marker { display: none; }
+.bureau-desktop-menu[open] summary { background: #f7e9e3; }
+.bureau-desktop-menu > a { display: block; position: absolute; right: 0; top: calc(100% + 6px); width: max-content; max-width: 230px; padding: 14px 18px; border: 1px solid #e8cfc6; border-radius: 12px; background: #fffaf6; box-shadow: 0 10px 24px #634b4033; color: #713745; font-size: 14px; }
+.bureau-desktop-menu a:hover { text-decoration: underline; }
+.bureau-desktop-menu summary:focus-visible, .bureau-desktop-menu > a:focus-visible { outline: 2px solid #803c50; outline-offset: 3px; }
+@media (max-width: 850px) {
+  .bureau-desktop-menu { display: none; }
+  .main-nav .bureau-mobile-link { display: block; }
+  .main-nav.is-open { max-height: calc(100dvh - 84px); overflow-y: auto; }
+}
