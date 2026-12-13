@@ -1,3 +1,5 @@
+import { courrierPhotosEnabled } from '../lib/courrierPhotos'
+import { CourrierPhoto } from './CourrierPhoto'
 import { DictationField } from './DictationField'
 import { categoryGuideSlugs, categoryLabel } from '../data/categories'
 import searchArticles from '../data/searchArticles.json'
@@ -279,6 +281,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
 
                   <div className="public-letter-separator" />
                   {session ? <ExpandableText className="public-letter-message" text={letter.message} initialExpanded={targetId === letter.id} /> : <><p className="public-letter-message" style={{whiteSpace:'pre-line'}}>{letter.message}{letter.message.length >= 260 ? '…' : ''}</p><div style={{marginTop:12,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}><a className="button button-secondary" href={letterAccountPath(letter.id, true)}>Créer mon compte pour lire la suite</a><a href={letterAccountPath(letter.id)}>Déjà inscrit ? Me connecter</a></div></>}
+                  {session && courrierPhotosEnabled && <CourrierPhoto key={session.accessToken} id={letter.id} token={session.accessToken} />}
                   {session && <div className="public-letter-footer">
                     <span><MessageCircle size={15} /> {letterReplies.length} réponse{letterReplies.length > 1 ? 's' : ''}</span>
                     <button type="button" className="public-reply-button" onClick={() => openReply(letter.id)}>

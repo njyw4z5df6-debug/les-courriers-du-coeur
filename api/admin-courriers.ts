@@ -116,7 +116,17 @@ export default async function handler(req: Req, res: Res) {
       { headers: { apikey: key, Authorization: 'Bearer ' + key } },
     )
     if (!response.ok) throw new Error('Supabase: ' + response.status)
-    return res.status(200).json({ courriers: await response.json() })
+    const courriers = await response.json() as Array<{ id: number }>
+    if (process.env.COURRIER_PHOTOS_ENABLED === 'true' && courriers.length) {
+      // The moderation list only receives availability, never image bytes.
+      // Failing to load photo indicators must not block moderation of text.
+      const photoRows = await fetch(url + '/rest/v1/cdc_courrier_photos?select=courrier_id&order=courrier_id.desc&limit=1000', {
+        headers: { apikey: key, Authorization: 'Bearer ' + key },
+      }).then(async (result) => result.ok ? await result.json() as Array<{ courrier_id: number }> : []).catch(() => [])
+      const withPhoto = new Set(photoRows.map(({ courrier_id }) => courrier_id))
+      return res.status(200).json({ courriers: courriers.map((courrier) => ({ ...courrier, photo_jointe: withPhoto.has(courrier.id) })) })
+    }
+    return res.status(200).json({ courriers })
   } catch (error) {
     console.error('Admin letters retrieval failed', error)
     return res.status(500).json({ error: 'Impossible de récupérer les courriers pour le moment.' })
