@@ -34,7 +34,10 @@
     ],
     "relatedGuides": [
       "rupture-amicale-pourquoi-ca-fait-mal",
-      "amitie-toujours-moi-qui-prends-des-nouvelles"
+      "amitie-toujours-moi-qui-prends-des-nouvelles",
+      "frere-soeur-on-s-eloigne-sans-dispute",
+      "revenir-vivre-chez-ses-parents-adulte",
+      "se-sentir-a-l-ecart-dans-un-groupe-d-amis"
     ]
   },
   "detresse-psychologique": {
@@ -143,6 +146,12 @@
         "Quelle différence entre charge mentale et burn-out ?",
         "La charge mentale correspond au poids de devoir penser, organiser et anticiper de nombreuses tâches. Le burn-out désigne un phénomène d’épuisement lié au contexte professionnel. Ils peuvent se recouper, mais ne sont pas synonymes."
       ]
+    ],
+    "relatedGuides": [
+      "burn-out-peur-de-retourner-au-travail",
+      "anxiete-avant-retour-travail",
+      "se-sentir-seul-en-teletravail",
+      "quand-un-collegue-proche-quitte-l-entreprise"
     ]
   },
   "projets-de-vie-expatriation": {
@@ -153,7 +162,11 @@
       "Changer de vie à quarante ans, partir vivre à l’étranger en famille, se reconvertir, recommencer à zéro après une séparation ou faire face à la peur du changement sont des questions de projets de vie. La solitude de l’expatriation, le doute, les difficultés financières et l’envie de retrouver du sens peuvent se croiser. Les témoignages présentent des parcours personnels, pas des garanties de réussite.",
       "Quitter une vie qui ne nous convient plus, recommencer après une épreuve, préparer une expatriation avec des enfants ou chercher du travail à distance sont des projets qui mêlent enthousiasme et inquiétude. Des témoignages sur la reconversion professionnelle, le départ à l’étranger, le mal du pays et la reconstruction peuvent aider à se poser les bonnes questions sans promettre un résultat."
     ],
-    "seoTitle": "Expatriation et nouveaux départs | Courriers du Cœur"
+    "seoTitle": "Expatriation et nouveaux départs | Courriers du Cœur",
+    "relatedGuides": [
+      "refaire-sa-vie-dans-un-autre-pays",
+      "premiers-mois-a-la-retraite-perte-de-reperes"
+    ]
   },
   "conflits-familiaux-separation": {
     "title": "Divorce, rupture et conflits familiaux",
@@ -179,7 +192,8 @@
       "solitude-affective-pourquoi-je-me-sens-seul",
       "isolement-social-comment-renouer-contact",
       "solitude-apres-divorce",
-      "se-sentir-seul-apres-un-demenagement"
+      "se-sentir-seul-apres-un-demenagement",
+      "solitude-le-dimanche"
     ]
   },
   "amour-relations-couple": {
@@ -218,7 +232,9 @@
     "relatedGuides": [
       "peur-du-jugement-des-autres",
       "sentiment-ne-jamais-etre-a-la-hauteur",
-      "retrouver-confiance-apres-echec"
+      "retrouver-confiance-apres-echec",
+      "oser-manger-seul-au-restaurant",
+      "se-sentir-en-retard-dans-sa-vie"
     ]
   },
   "reconstruction-resilience": {
@@ -231,7 +247,8 @@
     "relatedGuides": [
       "separation-conjugale-comment-se-reconstruire",
       "se-reconstruire-apres-enfance-difficile",
-      "retrouver-confiance-apres-echec"
+      "retrouver-confiance-apres-echec",
+      "reprendre-un-loisir-apres-avoir-arrete"
     ]
   }
 }
