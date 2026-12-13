@@ -27,14 +27,17 @@ export function updatePaidArrival() {
   if (!isNeutralSignupUrl(url)) clearPaidArrival()
 }
 
-// Invoke ONLY after an authenticated direct signup response. A marker is one-use.
 // No HTTP call, no gtag, no transmission to Google Ads.
-export function consumePaidSignup(direct: boolean): boolean {
+function takePaidArrival(direct: boolean, authenticated: boolean): boolean {
   try {
     const eligible = direct && location.hostname === SITE_HOST && readAudiencePreference() === 'accepted'
       && isNeutralSignupUrl(new URL(location.href)) && isFreshTimestamp(sessionStorage.getItem(KEY), ADS_CLICK_MAX_AGE)
-      && Boolean(getUserSession())
+      && Boolean(getUserSession()) === authenticated
     sessionStorage.removeItem(KEY)
     return eligible
   } catch { return false }
 }
+
+// Call only on the two mutually exclusive, successful Supabase signup responses.
+export function consumePaidSignup(direct: boolean) { return takePaidArrival(direct, true) }
+export function consumePaidArrivalForConfirmation(direct: boolean) { return takePaidArrival(direct, false) }
