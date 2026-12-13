@@ -1,7 +1,13 @@
-type Req = { method?: string; headers: Record<string, string | undefined>; body?: { id?: number; action?: string; pseudo?: string; before?: number; reported?: boolean; duration?: number; author?: string; body?: string } }
-type Res = { status: (code: number) => { json: (body: unknown) => void } }
+type Req = { method?: string; headers: Record<string, string | undefined>; query?: Record<string, string | string[] | undefined>; body?: { id?: number; action?: string; pseudo?: string; before?: number; reported?: boolean; duration?: number; author?: string; body?: string } }
+type Res = { setHeader: (name: string, value: string) => void; status: (code: number) => { json: (body: unknown) => void } }
 
 export default async function handler(req: Req, res: Res) {
+  // Reuse a deployed function without changing existing moderation calls.
+  // The photo handler independently verifies both member and admin identities.
+  if (req.query?.feature === 'courrier-photo') {
+    const { default: photo } = await import('./_courrier-photo')
+    return photo(req, res)
+  }
   if (req.method !== 'GET' && req.method !== 'PATCH' && req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée.' })
   const url = process.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
   const publicKey = process.env.VITE_SUPABASE_ANON_KEY
@@ -116,7 +122,18 @@ export default async function handler(req: Req, res: Res) {
       { headers: { apikey: key, Authorization: 'Bearer ' + key } },
     )
     if (!response.ok) throw new Error('Supabase: ' + response.status)
-    return res.status(200).json({ courriers: await response.json() })
+    const courriers = await response.json() as Array<{ id: number }>
+    if (courriers.length && (process.env.COURRIER_PHOTOS_ENABLED === 'true' ||
+      (process.env.COURRIER_PHOTOS_ENABLED === undefined && process.env.VERCEL_ENV === 'production'))) {
+      // The moderation list only receives availability, never image bytes.
+      // Failing to load photo indicators must not block moderation of text.
+      const photoRows = await fetch(url + '/rest/v1/cdc_courrier_photos?select=courrier_id&order=courrier_id.desc&limit=1000', {
+        headers: { apikey: key, Authorization: 'Bearer ' + key },
+      }).then(async (result) => result.ok ? await result.json() as Array<{ courrier_id: number }> : []).catch(() => [])
+      const withPhoto = new Set(photoRows.map(({ courrier_id }) => courrier_id))
+      return res.status(200).json({ courriers: courriers.map((courrier) => ({ ...courrier, photo_jointe: withPhoto.has(courrier.id) })) })
+    }
+    return res.status(200).json({ courriers })
   } catch (error) {
     console.error('Admin letters retrieval failed', error)
     return res.status(500).json({ error: 'Impossible de récupérer les courriers pour le moment.' })
