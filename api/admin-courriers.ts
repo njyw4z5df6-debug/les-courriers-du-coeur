@@ -123,7 +123,8 @@ export default async function handler(req: Req, res: Res) {
     )
     if (!response.ok) throw new Error('Supabase: ' + response.status)
     const courriers = await response.json() as Array<{ id: number }>
-    if (process.env.COURRIER_PHOTOS_ENABLED === 'true' && courriers.length) {
+    if (courriers.length && (process.env.COURRIER_PHOTOS_ENABLED === 'true' ||
+      (process.env.COURRIER_PHOTOS_ENABLED === undefined && process.env.VERCEL_ENV === 'production'))) {
       // The moderation list only receives availability, never image bytes.
       // Failing to load photo indicators must not block moderation of text.
       const photoRows = await fetch(url + '/rest/v1/cdc_courrier_photos?select=courrier_id&order=courrier_id.desc&limit=1000', {

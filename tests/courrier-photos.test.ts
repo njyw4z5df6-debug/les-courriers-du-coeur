@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import sharp from 'sharp'
 import { categoryStorage } from '../src/data/categories'
-import handler, { sanitizeCourrierPhoto } from '../api/_courrier-photo'
+import handler, { sanitizeCourrierPhoto, courrierPhotosEnabledForServer } from '../api/_courrier-photo'
 import adminCourriers from '../api/admin-courriers'
 
 test('JPEG output strips metadata and is bounded; SVG and bad bytes rejected', async () => {
@@ -98,4 +98,17 @@ test('sending a photo passes only a clean image and the verified member to the a
     assert.equal(stored.exif, undefined)
     assert.equal(stored.format, 'jpeg')
   } finally { globalThis.fetch = fetchBefore; process.env = env }
+})
+
+test('release defaults to production only and respects explicit off', () => {
+  const env = { ...process.env }
+  try {
+    delete process.env.COURRIER_PHOTOS_ENABLED
+    process.env.VERCEL_ENV = 'preview'
+    assert.equal(courrierPhotosEnabledForServer(), false)
+    process.env.VERCEL_ENV = 'production'
+    assert.equal(courrierPhotosEnabledForServer(), true)
+    process.env.COURRIER_PHOTOS_ENABLED = 'false'
+    assert.equal(courrierPhotosEnabledForServer(), false)
+  } finally { process.env = env }
 })

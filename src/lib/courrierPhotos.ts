@@ -1,4 +1,7 @@
-export const courrierPhotosEnabled = import.meta.env.VITE_COURRIER_PHOTOS_ENABLED === 'true'
+const releaseFlag = import.meta.env.VITE_COURRIER_PHOTOS_ENABLED
+export const courrierPhotosEnabled = releaseFlag === 'true' ||
+  (releaseFlag === undefined && import.meta.env.VITE_VERCEL_ENV === 'production' &&
+    typeof window !== 'undefined' && window.location.hostname === 'www.lescourriersducoeur.fr')
 
 const browserMax = 15 * 1024 * 1024
 const sendMax = 2 * 1024 * 1024

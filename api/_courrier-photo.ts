@@ -27,13 +27,18 @@ export async function sanitizeCourrierPhoto(photo: unknown): Promise<Buffer | nu
   } catch { return null }
 }
 
+export function courrierPhotosEnabledForServer() {
+  const flag = process.env.COURRIER_PHOTOS_ENABLED
+  return flag === 'true' || (flag === undefined && process.env.VERCEL_ENV === 'production')
+}
+
 export default async function handler(req: Request, res: Response) {
   res.setHeader('Cache-Control', 'private, no-store, max-age=0')
   res.setHeader('Vary', 'Authorization')
   res.setHeader('X-Robots-Tag', 'noindex, nofollow')
   const respond = (status: number, error: string) => res.status(status).json({ error })
   const notFound = () => respond(404, 'Photo indisponible.')
-  if (process.env.COURRIER_PHOTOS_ENABLED !== 'true') return notFound()
+  if (!courrierPhotosEnabledForServer()) return notFound()
   const url = process.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
   const publicKey = process.env.VITE_SUPABASE_ANON_KEY
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY
