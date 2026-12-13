@@ -10,6 +10,16 @@
       "source": "/comprendre/je-n-ai-plus-envie-de-rien-que-faire",
       "destination": "/guides/je-n-ai-plus-envie-de-rien-que-faire",
       "permanent": true
+    },
+    {
+      "source": "/comprendre/se-sentir-seul-apres-un-demenagement",
+      "destination": "/guides/se-sentir-seul-apres-un-demenagement",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/amitie-toujours-moi-qui-prends-des-nouvelles",
+      "destination": "/guides/amitie-toujours-moi-qui-prends-des-nouvelles",
+      "permanent": true
     }
   ],
   "rewrites": [
