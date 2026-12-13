@@ -123,7 +123,7 @@ export function AdminPlumes({ token }: { token: string }) {
     </div>
     {entries.length > 0 && <>
       <h3 style={{ margin: '24px 0 12px' }}>Tes plumes ({entries.length})</h3>
-      <p style={{ fontSize: 13, color: '#826b61', marginBottom: 12 }}>Les textes sont repliés pour accéder plus facilement aux Éclairages du Cœur.</p>
+      <p style={{ fontSize: 13, color: '#826b61', marginBottom: 12 }}>Les textes sont repliés pour faciliter la navigation.</p>
       <div style={{ display: 'grid', gap: 12 }}>
         {(showAllPlumes ? entries : entries.slice(0, 5)).map(item => <article key={item.id} style={{ border: '1px solid #ebded5', background: '#fffaf6', borderRadius: 14, padding: 16 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>

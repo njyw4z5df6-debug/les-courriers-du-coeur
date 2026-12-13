@@ -10,7 +10,6 @@ import { ModerationPage } from './pages/ModerationPage'
 import { AccountPage } from './pages/AccountPage'
 import { WritePage } from './pages/WritePage'
 import { ThemePage, themePages } from './pages/ThemePage'
-import { EclairagesPage } from './pages/EclairagesPage'
 import { SearchArticlePage } from './pages/SearchArticlePage'
 import searchArticles from './data/searchArticles.json'
 import { SearchGuidePage, searchGuides } from './pages/SearchGuidePage'
@@ -53,11 +52,10 @@ function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: 
       }
     }}>{cafePage.cta}</a>
   </main>{footer}</>
+  if (path === '/eclairages' || path.startsWith('/eclairages/')) return <><Header /><main style={{padding:'40px 24px',textAlign:'center'}}><h1>Cette page n’est plus disponible.</h1><a href="/">Retour à l’accueil</a></main>{footer}</>
   if (path === '/aide') return <><Header /><HelpPage />{footer}</>
   if (path === '/ressources') return <><Header /><ResourcesPage />{footer}</>
   if (path === '/plumes') return <><Header /><main style={{padding:'36px 16px 80px',minHeight:'65vh'}}><DailyPlume /></main>{footer}</>
-  if (path === '/eclairages') return <><Header /><EclairagesPage />{footer}</>
-  if (path.startsWith('/eclairages/')) return <><Header /><EclairagesPage slug={path.slice('/eclairages/'.length)} />{footer}</>
 
   if (path === '/moderation') {
     return (

@@ -19,7 +19,6 @@ const pages: Record<string, string> = {
   '/guides': 'Guides',
   '/themes': 'Thèmes',
   '/comprendre': 'Articles',
-  '/eclairages': 'Les Éclairages du Cœur',
   '/ressources': 'Les Ressources du Cœur',
 }
 
@@ -129,7 +128,7 @@ export function updateAudienceMeasurement(choice: AudiencePreference | null, pat
 }
 
 // Fixed event names and identifiers only: never pass answers or free text.
-export function measureResourceEvent(event: 'resource_start' | 'resource_complete' | 'resource_link', item: 'tool_1' | 'tool_2' | 'tool_3' | 'eclairages' | 'courriers') {
+export function measureResourceEvent(event: 'resource_start' | 'resource_complete' | 'resource_link', item: 'tool_1' | 'tool_2' | 'tool_3' | 'courriers') {
   if (location.hostname !== SITE_HOST || location.pathname.replace(/\/+$/, '') !== '/ressources' || readAudiencePreference() !== 'accepted') return
   const browser = window as AnalyticsWindow
   if (browser[DISABLE_KEY] || !browser.dataLayer) return

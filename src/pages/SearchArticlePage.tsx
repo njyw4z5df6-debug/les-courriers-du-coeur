@@ -8,6 +8,5 @@ export function SearchArticlePage({slug}:{slug:string}) {
  <p style={{fontSize:18}}>{article.description}</p>
  {article.sections.map(([heading,body])=><section key={heading} style={{marginTop:28}}><h2 style={{fontFamily:'Georgia,serif',fontSize:25}}>{heading}</h2><p>{body}</p></section>)}
  <p style={{marginTop:35,padding:18,background:'#fff8f1',borderRadius:12}}>Vous souhaitez partager votre expérience ? <a href="/ecrire">Découvrez comment écrire un courrier</a> ou <a href="/#tous-les-courriers">lisez les témoignages</a>.</p>
- <a href="/eclairages">Découvrir les Éclairages du Cœur</a>
  </main>
 }
