@@ -1,6 +1,6 @@
 import { DictationField } from '../components/DictationField'
 import { useEffect, useRef, useState } from 'react'
-import { courrierPhotosEnabled } from '../lib/courrierPhotos'
+import { courrierPhotosEnabled, prepareCourrierPhoto } from '../lib/courrierPhotos'
 import type { FormEvent } from 'react'
 import { PenLine } from 'lucide-react'
 import { categories, categoryStorage } from '../data/categories'
@@ -15,6 +15,8 @@ export function WritePage() {
   const [photo, setPhoto] = useState<File | null>(null)
   const [photoPreview, setPhotoPreview] = useState('')
   const [photoError, setPhotoError] = useState('')
+  const [preparingPhoto, setPreparingPhoto] = useState(false)
+  const photoSelection = useRef(0)
   const inputRef = useRef<HTMLInputElement>(null)
   useEffect(() => () => {
     if (photoPreview) URL.revokeObjectURL(photoPreview)
@@ -39,7 +41,7 @@ export function WritePage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!session || loading || !message.trim()) return
+    if (!session || loading || preparingPhoto || !message.trim()) return
     setLoading(true); setStatus('')
     try {
       const fresh = await getFreshUserSession()
@@ -79,21 +81,32 @@ export function WritePage() {
   return <main className="account-shell" id="formulaire-courrier"><section className="account-card write-card"><div className="account-icon"><PenLine /></div><p className="script-label">Déposer ses mots</p><h1>Écrire mon courrier</h1><p className="account-copy">Vous publiez sous le pseudonyme <strong>{session.pseudo}</strong>. Choisissez la catégorie qui correspond à votre courrier.</p><form className="account-form" onSubmit={submit}><label><span>Catégorie</span><select value={categorie} onChange={(e)=>setCategorie(e.target.value)} required>{categories.map((item)=><option key={item.name} value={item.name}>{item.name}</option>)}</select></label>{categorie === 'Idées noires & détresse psychologique' && <div role="note" style={{padding: '15px 17px', border: '1px solid #e5d6c8', borderRadius: 12, background: '#fff9f2', color: '#624d44', fontSize: 13, lineHeight: 1.65, textAlign: 'left'}}><strong>Vous n’avez pas à traverser cela seul(e).</strong><p style={{margin: '6px 0'}}>Cet espace accueille vos mots avec bienveillance, mais ne remplace pas une aide immédiate.</p><p style={{margin: 0}}>Si vous êtes en détresse ou avez des pensées suicidaires, vous pouvez appeler gratuitement le <a href="tel:3114" style={{fontWeight: 700, color: '#805341'}}>3114</a>, 24 h/24 et 7 j/7. En cas de danger immédiat, appelez le <a href="tel:112" style={{fontWeight: 700, color: '#805341'}}>112</a>.</p></div>}<div role="note" style={{padding: '12px 15px', border: '1px solid #e5d6c8', borderRadius: 12, fontSize: 13, lineHeight: 1.65}}><strong>Protégeons la vie privée de chacun.</strong><p>Évitez les noms, adresses, établissements scolaires, dates précises et autres détails permettant de reconnaître une personne, notamment un enfant. Exprimez votre vécu et vos émotions sans exposer les informations confidentielles de tiers.</p></div><label htmlFor="courrier-message"><span>Votre courrier</span></label><DictationField id="courrier-message" value={message} onValueChange={setMessage} rows={10} maxLength={5000} placeholder="Écrivez ici, à votre rythme…" required />
       {courrierPhotosEnabled && <div>
         <label htmlFor="courrier-photo-input">Joindre une photo (facultatif)</label>
-        <p id="courrier-photo-help" className="account-copy">JPG, PNG ou WebP, 2 Mo maximum. Pas de visage reconnaissable ni d’information personnelle. La photo est relue séparément et n’est visible qu’avec le courrier publié, pour les membres connectés.</p>
+        <p id="courrier-photo-help" className="account-copy">JPG, PNG, WebP ou HEIC si votre appareil le permet. Pas de visage reconnaissable ni d’information personnelle. La photo est relue séparément et n’est visible qu’avec le courrier publié, pour les membres connectés.</p>
         <input ref={inputRef} className="courrier-photo-input" id="courrier-photo-input" type="file"
-          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-describedby="courrier-photo-help" disabled={loading}
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0]
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" aria-describedby="courrier-photo-help" disabled={loading}
+          onChange={async (event) => {
+            const input = event.currentTarget
+            const file = input.files?.[0]
+            const selection = ++photoSelection.current
             setPhotoError('')
             setPhotoPreview('')
-            if (file && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024)) {
-              setPhoto(null); event.currentTarget.value = ''
-              setPhotoError('Choisissez une image JPG, PNG ou WebP de 2 Mo maximum.')
-              return
+            setPhoto(null)
+            setPreparingPhoto(!!file)
+            if (!file) return
+            try {
+              const prepared = await prepareCourrierPhoto(file)
+              if (selection !== photoSelection.current) return
+              setPhoto(prepared)
+              setPhotoPreview(URL.createObjectURL(prepared))
+            } catch (error) {
+              if (selection !== photoSelection.current) return
+              input.value = ''
+              setPhotoError(error instanceof Error ? error.message : 'Photo indisponible. Vous pouvez envoyer votre texte seul.')
+            } finally {
+              if (selection === photoSelection.current) setPreparingPhoto(false)
             }
-            setPhoto(file ?? null)
-            if (file) setPhotoPreview(URL.createObjectURL(file))
           }} />
+        {preparingPhoto && <p role="status">Préparation de la photo…</p>}
         {photoError && <p role="status">{photoError}</p>}
         {photo && <div className="courrier-photo">
           {photoPreview && <img src={photoPreview} alt="Aperçu de votre photo" />}
@@ -101,7 +114,7 @@ export function WritePage() {
             setPhoto(null); setPhotoPreview(''); if (inputRef.current) inputRef.current.value = ''
           }}>Enlever la photo</button>
         </div>}
-      </div>}<button className="button button-primary account-submit" type="submit" disabled={loading}>{loading ? 'Envoi…' : 'Envoyer mon courrier'}</button></form>{status && <p className="account-status">{status}</p>}</section></main>
+      </div>}<button className="button button-primary account-submit" type="submit" disabled={loading || preparingPhoto}>{loading ? 'Envoi…' : 'Envoyer mon courrier'}</button></form>{status && <p className="account-status">{status}</p>}</section></main>
 }
 
 function encodePhoto(file: File): Promise<string> {
