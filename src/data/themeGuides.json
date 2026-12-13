@@ -31,6 +31,10 @@
         "Peut-on souffrir d’une relation familiale sans vouloir rompre ?",
         "Oui. Il est possible d’aimer un proche et de souffrir de certains comportements. Témoigner permet parfois de reconnaître cette ambivalence sans devoir choisir immédiatement entre réconciliation et rupture."
       ]
+    ],
+    "relatedGuides": [
+      "rupture-amicale-pourquoi-ca-fait-mal",
+      "amitie-toujours-moi-qui-prends-des-nouvelles"
     ]
   },
   "detresse-psychologique": {
@@ -174,7 +178,8 @@
     "relatedGuides": [
       "solitude-affective-pourquoi-je-me-sens-seul",
       "isolement-social-comment-renouer-contact",
-      "solitude-apres-divorce"
+      "solitude-apres-divorce",
+      "se-sentir-seul-apres-un-demenagement"
     ]
   },
   "amour-relations-couple": {
