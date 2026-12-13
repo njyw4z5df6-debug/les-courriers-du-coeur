@@ -34,7 +34,18 @@ export function HomePage() {
           <div className="cdc-actions">
             <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire sous un pseudonyme</a>
             <a className="cdc-button cdc-button-secondary" href="/#tous-les-courriers" onClick={(e) => { e.preventDefault(); document.getElementById('tous-les-courriers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>Lire les extraits</a>
-            <a className="cdc-button cdc-button-secondary" href="/#categories">Voir les 15 thèmes</a>
+            <a
+              className="cdc-button cdc-button-secondary"
+              href="/#categories"
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                const themes = document.getElementById('categories')
+                if (!themes) return
+                event.preventDefault()
+                themes.focus({ preventScroll: true })
+                themes.scrollIntoView({ block: 'start' })
+              }}
+            >Voir les 15 thèmes</a>
           </div>
           {isChristmasCardsSeason() && <a href={christmasCardsPath} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,maxWidth:420,width:'100%',boxSizing:'border-box',margin:'16px auto 0',padding:'12px 16px',border:'1px solid #d6bd89',borderRadius:14,background:'#f8edda',color:'#34594a',textDecoration:'none',textAlign:'left'}}>
             <span aria-hidden="true" style={{fontSize:27,flexShrink:0}}>🎄</span>
@@ -55,7 +66,7 @@ export function HomePage() {
       </nav>
 
       <section aria-label="Explorer les thèmes" style={{maxWidth:900,margin:'28px auto 12px',textAlign:'center',padding:'0 16px'}}><p className="cdc-eyebrow">TROUVER LES MOTS QUI VOUS PARLENT</p><h2 style={{fontFamily:'Georgia, serif',fontWeight:400,color:'#654b3d',fontSize:'clamp(25px,4vw,36px)',margin:'8px auto'}}>Explorer les catégories</h2></section>
-      <section className="cdc-categories" id="categories">
+      <section className="cdc-categories" id="categories" tabIndex={-1} aria-label="Les 15 thèmes">
         {categories.map((category) => (
           <a href={category.themeSlug ? `/themes/${category.themeSlug}` : `/?categorie=${encodeURIComponent(category.name)}#tous-les-courriers`} key={category.name}>
             <span>{category.symbol}</span><strong>{category.name}</strong>
