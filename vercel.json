@@ -70,10 +70,63 @@
       "source": "/comprendre/se-sentir-en-retard-dans-sa-vie",
       "destination": "/guides/se-sentir-en-retard-dans-sa-vie",
       "permanent": true
+    },
+    {
+      "source": "/comprendre/amie-annule-au-dernier-moment",
+      "destination": "/guides/amie-annule-au-dernier-moment",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/groupe-whatsapp-qui-epuise",
+      "destination": "/guides/groupe-whatsapp-qui-epuise",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/integrer-equipe-tous-se-connaissent",
+      "destination": "/guides/integrer-equipe-tous-se-connaissent",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/vivre-seul-apres-une-colocation",
+      "destination": "/guides/vivre-seul-apres-une-colocation",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/horaires-decales-et-vie-sociale",
+      "destination": "/guides/horaires-decales-et-vie-sociale",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/couple-on-ne-parle-que-des-taches",
+      "destination": "/guides/couple-on-ne-parle-que-des-taches",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/besoin-d-etre-seul-dans-le-couple",
+      "destination": "/guides/besoin-d-etre-seul-dans-le-couple",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/decliner-une-invitation-sans-culpabiliser",
+      "destination": "/guides/decliner-une-invitation-sans-culpabiliser",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/amis-parlent-toujours-de-leurs-enfants",
+      "destination": "/guides/amis-parlent-toujours-de-leurs-enfants",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/aller-evenement-seul-sans-connaitre-personne",
+      "destination": "/guides/aller-evenement-seul-sans-connaitre-personne",
+      "permanent": true
     }
   ],
   "rewrites": [
-    {"source":"/aide","destination":"/aide/index.html"},
+    {
+      "source": "/aide",
+      "destination": "/aide/index.html"
+    },
     {
       "source": "/api/christmas-card",
       "destination": "/api/plume-interactions?feature=christmas-card"
