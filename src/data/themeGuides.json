@@ -37,7 +37,10 @@
       "amitie-toujours-moi-qui-prends-des-nouvelles",
       "frere-soeur-on-s-eloigne-sans-dispute",
       "revenir-vivre-chez-ses-parents-adulte",
-      "se-sentir-a-l-ecart-dans-un-groupe-d-amis"
+      "se-sentir-a-l-ecart-dans-un-groupe-d-amis",
+      "amie-annule-au-dernier-moment",
+      "groupe-whatsapp-qui-epuise",
+      "amis-parlent-toujours-de-leurs-enfants"
     ]
   },
   "detresse-psychologique": {
@@ -151,7 +154,9 @@
       "burn-out-peur-de-retourner-au-travail",
       "anxiete-avant-retour-travail",
       "se-sentir-seul-en-teletravail",
-      "quand-un-collegue-proche-quitte-l-entreprise"
+      "quand-un-collegue-proche-quitte-l-entreprise",
+      "integrer-equipe-tous-se-connaissent",
+      "horaires-decales-et-vie-sociale"
     ]
   },
   "projets-de-vie-expatriation": {
@@ -193,7 +198,8 @@
       "isolement-social-comment-renouer-contact",
       "solitude-apres-divorce",
       "se-sentir-seul-apres-un-demenagement",
-      "solitude-le-dimanche"
+      "solitude-le-dimanche",
+      "vivre-seul-apres-une-colocation"
     ]
   },
   "amour-relations-couple": {
@@ -206,7 +212,9 @@
     "relatedGuides": [
       "se-sentir-invisible-dans-son-couple",
       "peur-abandon-relations",
-      "quand-on-ne-se-sent-plus-aime"
+      "quand-on-ne-se-sent-plus-aime",
+      "couple-on-ne-parle-que-des-taches",
+      "besoin-d-etre-seul-dans-le-couple"
     ]
   },
   "enfance-blessures-passe": {
@@ -234,7 +242,9 @@
       "sentiment-ne-jamais-etre-a-la-hauteur",
       "retrouver-confiance-apres-echec",
       "oser-manger-seul-au-restaurant",
-      "se-sentir-en-retard-dans-sa-vie"
+      "se-sentir-en-retard-dans-sa-vie",
+      "decliner-une-invitation-sans-culpabiliser",
+      "aller-evenement-seul-sans-connaitre-personne"
     ]
   },
   "reconstruction-resilience": {
