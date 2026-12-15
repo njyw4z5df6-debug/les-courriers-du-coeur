@@ -40,7 +40,11 @@
       "se-sentir-a-l-ecart-dans-un-groupe-d-amis",
       "amie-annule-au-dernier-moment",
       "groupe-whatsapp-qui-epuise",
-      "amis-parlent-toujours-de-leurs-enfants"
+      "amis-parlent-toujours-de-leurs-enfants",
+      "amitie-s-efface-sans-dispute",
+      "refuser-heberger-un-proche",
+      "dire-a-ses-amis-sortie-trop-chere",
+      "demander-fratrie-relais-parent-age"
     ]
   },
   "detresse-psychologique": {
@@ -81,7 +85,9 @@
     "seoTitle": "Comment faire son deuil ? Témoignages | Courriers du Cœur",
     "relatedGuides": [
       "perdre-un-parent-a-l-age-adulte",
-      "deuil-personne-encore-vivante"
+      "deuil-personne-encore-vivante",
+      "retour-travail-apres-deces-proche",
+      "trier-affaires-parent-decede"
     ],
     "faq": [
       [
@@ -156,7 +162,8 @@
       "se-sentir-seul-en-teletravail",
       "quand-un-collegue-proche-quitte-l-entreprise",
       "integrer-equipe-tous-se-connaissent",
-      "horaires-decales-et-vie-sociale"
+      "horaires-decales-et-vie-sociale",
+      "oser-poser-des-questions-au-travail"
     ]
   },
   "projets-de-vie-expatriation": {
@@ -170,7 +177,8 @@
     "seoTitle": "Expatriation et nouveaux départs | Courriers du Cœur",
     "relatedGuides": [
       "refaire-sa-vie-dans-un-autre-pays",
-      "premiers-mois-a-la-retraite-perte-de-reperes"
+      "premiers-mois-a-la-retraite-perte-de-reperes",
+      "entourage-se-moque-de-mon-projet"
     ]
   },
   "conflits-familiaux-separation": {
@@ -199,7 +207,8 @@
       "solitude-apres-divorce",
       "se-sentir-seul-apres-un-demenagement",
       "solitude-le-dimanche",
-      "vivre-seul-apres-une-colocation"
+      "vivre-seul-apres-une-colocation",
+      "se-faire-des-amis-sans-boire-alcool"
     ]
   },
   "amour-relations-couple": {
@@ -214,7 +223,8 @@
       "peur-abandon-relations",
       "quand-on-ne-se-sent-plus-aime",
       "couple-on-ne-parle-que-des-taches",
-      "besoin-d-etre-seul-dans-le-couple"
+      "besoin-d-etre-seul-dans-le-couple",
+      "conjoint-minimise-ce-que-je-ressens"
     ]
   },
   "enfance-blessures-passe": {
