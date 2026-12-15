@@ -1,0 +1,33 @@
+.latest-letter-preview {
+  width: min(460px, calc(100% - 32px));
+  margin: 18px auto 22px;
+  padding: 10px 12px 0;
+  border-top: 1px solid #e8d5be;
+  color: #654538;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.latest-letter-preview h2 {
+  margin: 0;
+  color: #844536;
+  font: 400 1.65rem/1.15 Allura, cursive;
+}
+
+.latest-letter-preview p {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.latest-letter-preview a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding-inline: 8px;
+  color: #774631;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

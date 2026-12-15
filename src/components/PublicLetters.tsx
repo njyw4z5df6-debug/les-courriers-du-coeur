@@ -20,6 +20,8 @@ type PublicLetter = {
   avatar?: string
 }
 
+export type PublicLetterPreview = Pick<PublicLetter, 'id' | 'message'>
+
 type PublicReply = {
   id: number
   courrier_id: number
@@ -31,7 +33,10 @@ type PublicReply = {
   avatar?: string
 }
 
-export function PublicLetters({ initialCategory }: { initialCategory?: string } = {}) {
+export function PublicLetters({ initialCategory, onLatestPreview }: {
+  initialCategory?: string
+  onLatestPreview?: (preview: PublicLetterPreview | null) => void
+} = {}) {
   const [targetId] = useState(() => letterIdFromHash(window.location.hash))
   const hasFocusedTarget = useRef(false)
   const [session, setSession] = useState(getUserSession())
@@ -77,17 +82,28 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
   }, [session, url, key])
 
   useEffect(() => {
-    if (session) return
+    if (session) {
+      onLatestPreview?.(null)
+      return
+    }
     let cancelled = false
     setLoading(true)
     setLoadError(false)
     fetch('/api/admin-courriers', { headers: { 'x-public-previews': '1' } })
       .then(async response => { if (!response.ok) throw new Error('previews-failed'); return response.json() })
-      .then(data => { if (!cancelled) setPreviews(data.courriers || []) })
+      .then(data => {
+        if (cancelled) return
+        const publishedPreviews: PublicLetter[] = Array.isArray(data?.courriers) ? data.courriers : []
+        setPreviews(publishedPreviews)
+        const latest = publishedPreviews[0]
+        onLatestPreview?.(latest && Number.isSafeInteger(latest.id) && latest.id > 0 && typeof latest.message === 'string'
+          ? { id: latest.id, message: latest.message }
+          : null)
+      })
       .catch(() => { if (!cancelled) setLoadError(true) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [session])
+  }, [session, onLatestPreview])
 
   useEffect(() => {
     if (!session || !url || !key) {
