@@ -120,6 +120,56 @@
       "source": "/comprendre/aller-evenement-seul-sans-connaitre-personne",
       "destination": "/guides/aller-evenement-seul-sans-connaitre-personne",
       "permanent": true
+    },
+    {
+      "source": "/comprendre/amitie-s-efface-sans-dispute",
+      "destination": "/guides/amitie-s-efface-sans-dispute",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/refuser-heberger-un-proche",
+      "destination": "/guides/refuser-heberger-un-proche",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/retour-travail-apres-deces-proche",
+      "destination": "/guides/retour-travail-apres-deces-proche",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/trier-affaires-parent-decede",
+      "destination": "/guides/trier-affaires-parent-decede",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/conjoint-minimise-ce-que-je-ressens",
+      "destination": "/guides/conjoint-minimise-ce-que-je-ressens",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/se-faire-des-amis-sans-boire-alcool",
+      "destination": "/guides/se-faire-des-amis-sans-boire-alcool",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/oser-poser-des-questions-au-travail",
+      "destination": "/guides/oser-poser-des-questions-au-travail",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/entourage-se-moque-de-mon-projet",
+      "destination": "/guides/entourage-se-moque-de-mon-projet",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/dire-a-ses-amis-sortie-trop-chere",
+      "destination": "/guides/dire-a-ses-amis-sortie-trop-chere",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/demander-fratrie-relais-parent-age",
+      "destination": "/guides/demander-fratrie-relais-parent-age",
+      "permanent": true
     }
   ],
   "rewrites": [
