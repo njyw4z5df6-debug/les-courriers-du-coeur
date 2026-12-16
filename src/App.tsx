@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ConsentedAnalytics } from './components/ConsentedAnalytics'
 import { HelpPage } from './pages/HelpPage'
 import { AudienceMeasurement } from './components/AudienceMeasurement'
@@ -17,10 +17,15 @@ import cafePage from './data/cafePage.json'
 import { getUserSession } from './lib/userAuth'
 import { Cafe } from './components/Cafe'
 import { DailyPlume } from './components/DailyPlume'
+import { clearPaidArrival } from './lib/paidSignupAnalytics'
+import { clearPendingPaidSignup } from './lib/pendingPaidSignup'
 
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
   const [audienceSettings, setAudienceSettings] = useState(false)
+  useEffect(() => {
+    if (path === '/moderation') { clearPaidArrival(); clearPendingPaidSignup() }
+  }, [path])
   const openAudienceSettings = () => setAudienceSettings(true)
   return <>
     <Page path={path} onAudienceSettings={openAudienceSettings} />
