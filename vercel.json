@@ -2,6 +2,216 @@
   "installCommand": "ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci",
   "redirects": [
     {
+      "source": "/comprendre/comment-vivre-placement-de-son-enfant",
+      "destination": "/guides/comment-vivre-placement-de-son-enfant",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/pourquoi-je-me-sens-triste-tout-le-temps",
+      "destination": "/guides/pourquoi-je-me-sens-triste-tout-le-temps",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/burn-out-peur-de-retourner-au-travail",
+      "destination": "/guides/burn-out-peur-de-retourner-au-travail",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/besoin-de-parler-a-quelqu-un-sans-jugement",
+      "destination": "/guides/besoin-de-parler-a-quelqu-un-sans-jugement",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/conflit-familial-comment-supporter-rupture",
+      "destination": "/guides/conflit-familial-comment-supporter-rupture",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/comment-faire-son-deuil-apres-deces-proche",
+      "destination": "/guides/comment-faire-son-deuil-apres-deces-proche",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/violence-psychologique-comment-la-reconnaitre",
+      "destination": "/guides/violence-psychologique-comment-la-reconnaitre",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/epuisement-emotionnel-comment-le-reconnaitre",
+      "destination": "/guides/epuisement-emotionnel-comment-le-reconnaitre",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/relation-mere-fille-conflictuelle",
+      "destination": "/guides/relation-mere-fille-conflictuelle",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/separation-conjugale-comment-se-reconstruire",
+      "destination": "/guides/separation-conjugale-comment-se-reconstruire",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/angoisse-le-soir-comment-apaiser-ses-pensees",
+      "destination": "/guides/angoisse-le-soir-comment-apaiser-ses-pensees",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/comment-vivre-loin-de-ses-enfants",
+      "destination": "/guides/comment-vivre-loin-de-ses-enfants",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/culpabilite-parentale-comment-s-en-liberer",
+      "destination": "/guides/culpabilite-parentale-comment-s-en-liberer",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/quand-on-ne-se-sent-plus-aime",
+      "destination": "/guides/quand-on-ne-se-sent-plus-aime",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/deuil-animal-de-compagnie-douleur",
+      "destination": "/guides/deuil-animal-de-compagnie-douleur",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/comment-reagir-face-au-denigrement",
+      "destination": "/guides/comment-reagir-face-au-denigrement",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/peur-du-jugement-des-autres",
+      "destination": "/guides/peur-du-jugement-des-autres",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/charge-mentale-familiale-epuisement",
+      "destination": "/guides/charge-mentale-familiale-epuisement",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/se-sentir-invisible-dans-son-couple",
+      "destination": "/guides/se-sentir-invisible-dans-son-couple",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/vivre-avec-une-addiction-dans-la-famille",
+      "destination": "/guides/vivre-avec-une-addiction-dans-la-famille",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/perdre-un-parent-a-l-age-adulte",
+      "destination": "/guides/perdre-un-parent-a-l-age-adulte",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/anxiete-avant-retour-travail",
+      "destination": "/guides/anxiete-avant-retour-travail",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/rupture-amicale-pourquoi-ca-fait-mal",
+      "destination": "/guides/rupture-amicale-pourquoi-ca-fait-mal",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/parents-ages-culpabilite-distance",
+      "destination": "/guides/parents-ages-culpabilite-distance",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/quand-les-fetes-ravivent-la-tristesse",
+      "destination": "/guides/quand-les-fetes-ravivent-la-tristesse",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/violences-verbales-effets-sur-confiance",
+      "destination": "/guides/violences-verbales-effets-sur-confiance",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/isolement-social-comment-renouer-contact",
+      "destination": "/guides/isolement-social-comment-renouer-contact",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/comment-vivre-une-injustice-ressentie",
+      "destination": "/guides/comment-vivre-une-injustice-ressentie",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/parentalite-apres-separation-garder-lien",
+      "destination": "/guides/parentalite-apres-separation-garder-lien",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/conflit-de-loyaute-enfant",
+      "destination": "/guides/conflit-de-loyaute-enfant",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/deuil-personne-encore-vivante",
+      "destination": "/guides/deuil-personne-encore-vivante",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/se-reconstruire-apres-enfance-difficile",
+      "destination": "/guides/se-reconstruire-apres-enfance-difficile",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/hypersensibilite-aux-cris",
+      "destination": "/guides/hypersensibilite-aux-cris",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/fatigue-compassion-aider-proches",
+      "destination": "/guides/fatigue-compassion-aider-proches",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/culpabilite-maternelle-pression-sociale",
+      "destination": "/guides/culpabilite-maternelle-pression-sociale",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/couper-les-ponts-avec-sa-famille",
+      "destination": "/guides/couper-les-ponts-avec-sa-famille",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/peur-abandon-relations",
+      "destination": "/guides/peur-abandon-relations",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/sentiment-ne-jamais-etre-a-la-hauteur",
+      "destination": "/guides/sentiment-ne-jamais-etre-a-la-hauteur",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/ruminations-nocturnes-sommeil",
+      "destination": "/guides/ruminations-nocturnes-sommeil",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/retrouver-confiance-apres-echec",
+      "destination": "/guides/retrouver-confiance-apres-echec",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/emprise-psychologique-familiale",
+      "destination": "/guides/emprise-psychologique-familiale",
+      "permanent": true
+    },
+    {
+      "source": "/comprendre/refaire-sa-vie-dans-un-autre-pays",
+      "destination": "/guides/refaire-sa-vie-dans-un-autre-pays",
+      "permanent": true
+    },
+    {
       "source": "/comprendre/solitude-apres-divorce",
       "destination": "/guides/solitude-apres-divorce",
       "permanent": true
