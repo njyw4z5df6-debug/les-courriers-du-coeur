@@ -2,6 +2,11 @@
   "installCommand": "ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci",
   "redirects": [
     {
+      "source": "/comprendre/solitude-apres-divorce",
+      "destination": "/guides/solitude-apres-divorce",
+      "permanent": true
+    },
+    {
       "source": "/comprendre/solitude-affective-pourquoi-je-me-sens-seul",
       "destination": "/guides/solitude-affective-pourquoi-je-me-sens-seul",
       "permanent": true
