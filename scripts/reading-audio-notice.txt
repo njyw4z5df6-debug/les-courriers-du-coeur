@@ -1,0 +1,9 @@
+Moteur de lecture audio local : Spellophone 0.2.1 / eSpeak NG 1.52.0.
+Licence GPL-3.0-or-later (voir LICENSE).
+Sources correspondantes et scripts de compilation du moteur (version exacte) :
+https://github.com/Spelling-Creator/spellophone/tree/6d51a872d54a773e4969d7130fdaed665b2d6d18
+Sources eSpeak NG (version exacte) :
+https://github.com/espeak-ng/espeak-ng/tree/1.52.0
+Instructions : https://github.com/Spelling-Creator/spellophone/blob/6d51a872d54a773e4969d7130fdaed665b2d6d18/README.md
+Le fichier worker.mjs est fourni sous GPL-3.0-or-later et constitue son propre code source. Aucun changement au moteur amont.
+Les textes lus ne sont pas envoyés au moteur sur un serveur : le calcul s'effectue dans le navigateur.
