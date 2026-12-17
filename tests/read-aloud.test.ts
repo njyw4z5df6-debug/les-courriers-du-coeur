@@ -7,6 +7,8 @@ class FakeUtterance {
   voice?: { lang: string; localService: boolean; default: boolean }
   lang = ''
   rate = 1
+  volume = 0
+  onstart?: () => void
   onend?: () => void
   onerror?: () => void
   constructor(text: string) { this.text = text }
@@ -22,6 +24,7 @@ Object.defineProperty(globalThis, 'window', { configurable: true, value: {
     speak: (utterance: FakeUtterance) => calls.push(utterance),
     cancel: () => { cancellations++ },
   },
+  navigator: { audioSession: { type: 'auto' } },
   SpeechSynthesisUtterance: FakeUtterance,
   addEventListener: (name: string, callback: () => void) => events.set(name, callback),
 }})
@@ -36,11 +39,16 @@ test('long text is kept intact across short chunks', () => {
 
 test('local French voice, pause/resume, next sentence, single player and stop', () => {
   player.startReadAloud('first', 'Bonjour. Deuxième phrase !')
+  assert.equal(player.readAloudSnapshot().phase, 'starting')
+  calls.at(-1)?.onstart?.()
   assert.equal(player.readAloudSnapshot().phase, 'playing')
   assert.equal(calls.at(-1)?.voice, french)
+  assert.equal(calls.at(-1)?.volume, 1)
+  assert.equal((window.navigator as unknown as {audioSession:{type:string}}).audioSession.type, 'playback')
   const first = calls.at(-1)!
   player.toggleReadAloud('first', '')
   assert.equal(player.readAloudSnapshot().phase, 'paused')
+  assert.equal((window.navigator as unknown as {audioSession:{type:string}}).audioSession.type, 'auto')
   first.onend?.() // a late browser event must not advance a paused player
   player.toggleReadAloud('first', '')
   assert.equal(calls.at(-1)?.text, 'Bonjour.')
@@ -48,6 +56,7 @@ test('local French voice, pause/resume, next sentence, single player and stop', 
   assert.equal(calls.at(-1)?.text, 'Deuxième phrase !')
   const former = calls.at(-1)!
   player.startReadAloud('second', 'Autre texte.')
+  calls.at(-1)?.onstart?.()
   former.onend?.()
   assert.equal(player.readAloudSnapshot().owner, 'second')
   assert.equal(calls.at(-1)?.text, 'Autre texte.')
@@ -66,7 +75,19 @@ test('refuses remote voices and stops on navigation', () => {
   assert.equal(calls.length, count)
   voices = [french]
   player.toggleReadAloud('private', 'Témoignage fictif.')
+  calls.at(-1)?.onstart?.()
   assert.equal(player.readAloudSnapshot().phase, 'playing')
   events.get('pagehide')?.()
   assert.equal(player.readAloudSnapshot().phase, 'idle')
+})
+
+test('reports a voice that never starts and restores audio output', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  player.startReadAloud('stalled', 'Une phrase fictive.')
+  assert.equal(player.readAloudSnapshot().phase, 'starting')
+  t.mock.timers.tick(6001)
+  assert.equal(player.readAloudSnapshot().phase, 'error')
+  assert.match(player.readAloudSnapshot().message || '', /n’a pas démarré/)
+  assert.equal((window.navigator as unknown as {audioSession:{type:string}}).audioSession.type, 'auto')
+  player.stopReadAloud('stalled')
 })
