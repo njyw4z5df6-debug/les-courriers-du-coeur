@@ -1,5 +1,5 @@
 /** A single local-only speech player shared by every reading button. */
-type Phase = 'idle' | 'playing' | 'paused' | 'error'
+type Phase = 'idle' | 'starting' | 'playing' | 'paused' | 'error'
 type Snapshot = { owner: string | null; phase: Phase; message?: string }
 const idle: Snapshot = { owner: null, phase: 'idle' }
 let snapshot = idle
@@ -9,6 +9,30 @@ let index = 0
 let voice: SpeechSynthesisVoice | undefined
 let generation = 0
 let utterance: SpeechSynthesisUtterance | null = null
+let startTimer: ReturnType<typeof setTimeout> | undefined
+let outputSession: { session: { type: string }; previous: string } | undefined
+
+function clearStartTimer() {
+  if (startTimer !== undefined) clearTimeout(startTimer)
+  startTimer = undefined
+}
+
+// Treat explicit listening as media playback on supporting mobile browsers.
+// Never override an active recording session, and restore the previous category.
+function prepareAudioOutput() {
+  try {
+    const session = (window.navigator as Navigator & { audioSession?: { type: string } } | undefined)?.audioSession
+    if (!session || session.type === 'play-and-record' || outputSession) return
+    const previous = session.type
+    session.type = 'playback'
+    outputSession = { session, previous }
+  } catch { /* Optional, not supported by every browser. */ }
+}
+function restoreAudioOutput() {
+  const output = outputSession
+  outputSession = undefined
+  try { if (output && output.session.type === 'playback') output.session.type = output.previous } catch { /* Optional. */ }
+}
 
 export function subscribeReadAloud(listener: () => void) {
   listeners.add(listener)
@@ -45,8 +69,10 @@ function supportsSpeech() {
 
 function cancelCurrent() {
   generation += 1
+  clearStartTimer()
   utterance = null
-  if (supportsSpeech()) window.speechSynthesis.cancel()
+  try { if (supportsSpeech()) window.speechSynthesis.cancel() } catch { /* Browser may be unloading. */ }
+  restoreAudioOutput()
 }
 export function stopReadAloud(owner?: string) {
   if (owner && owner !== snapshot.owner) return
@@ -72,8 +98,15 @@ function speakPart(owner: string) {
   next.voice = voice!
   next.lang = voice!.lang
   next.rate = 0.9
+  next.volume = 1
+  next.onstart = () => {
+    if (token !== generation || snapshot.owner !== owner) return
+    clearStartTimer()
+    if (snapshot.phase === 'starting') publish({ owner, phase: 'playing' })
+  }
   next.onend = () => {
-    if (token !== generation || snapshot.owner !== owner || snapshot.phase !== 'playing') return
+    if (token !== generation || snapshot.owner !== owner || !['starting', 'playing'].includes(snapshot.phase)) return
+    clearStartTimer()
     index += 1
     speakPart(owner)
   }
@@ -82,7 +115,15 @@ function speakPart(owner: string) {
   }
   // Keep the current utterance alive on browsers that otherwise collect it.
   utterance = next
-  try { window.speechSynthesis.speak(utterance) }
+  startTimer = setTimeout(() => {
+    if (token === generation) fail(owner, 'La voix n’a pas démarré. Vérifiez le volume et réessayez dans Safari ou votre navigateur habituel.')
+  }, 6000)
+  try {
+    prepareAudioOutput()
+    // Some mobile engines retain a paused queue from an earlier reading.
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume()
+    window.speechSynthesis.speak(utterance)
+  }
   catch { fail(owner, 'La lecture vocale est indisponible sur cet appareil.') }
 }
 
@@ -105,18 +146,18 @@ export function startReadAloud(owner: string, text: string) {
   parts = splitForSpeech(text)
   index = 0
   if (!parts.length) { stopReadAloud(); return }
-  publish({ owner, phase: 'playing' })
+  publish({ owner, phase: 'starting' })
   speakPart(owner)
 }
 
 export function toggleReadAloud(owner: string, text: string) {
   if (snapshot.owner !== owner || snapshot.phase === 'error') { startReadAloud(owner, text); return }
-  if (snapshot.phase === 'playing') {
+  if (snapshot.phase === 'playing' || snapshot.phase === 'starting') {
     // Cancel, then resume at the start of the current sentence/chunk: reliable on mobile.
     cancelCurrent()
     publish({ owner, phase: 'paused' })
   } else if (snapshot.phase === 'paused') {
-    publish({ owner, phase: 'playing' })
+    publish({ owner, phase: 'starting' })
     speakPart(owner)
   } else startReadAloud(owner, text)
 }
