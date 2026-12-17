@@ -1,12 +1,16 @@
 import { christmasCardsPath, isChristmasCardsSeason } from '../lib/christmasCards'
 import { ArrowRight, PenLine, UsersRound } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { track } from '../lib/consentedAnalytics'
 import { categories } from '../data/categories'
 import { PublicLetters } from '../components/PublicLetters'
+import type { PublicLetterPreview } from '../components/PublicLetters'
 import { DailyPositivePhrase } from '../components/DailyPositivePhrase'
+import { LatestLetterPreview } from '../components/LatestLetterPreview'
 
 export function HomePage() {
+  const [latestPreview, setLatestPreview] = useState<PublicLetterPreview | null>(null)
+
   useEffect(() => {
     const hash = decodeURIComponent(window.location.hash.slice(1))
     if (!hash || /^courrier-[0-9]+$/.test(hash)) return
@@ -44,6 +48,7 @@ export function HomePage() {
       </section>
 
       <DailyPositivePhrase />
+      {latestPreview && <LatestLetterPreview letter={latestPreview} />}
 
       <nav className="cafe-pillars" aria-label="Les espaces des Courriers du Cœur">
         <a href="/#tous-les-courriers"><strong>Les Courriers du Cœur</strong><small>Témoigner</small></a>
@@ -64,7 +69,7 @@ export function HomePage() {
 
 
 
-      <PublicLetters />
+      <PublicLetters onLatestPreview={setLatestPreview} />
 
       <section aria-label="Les rendez-vous du Cœur" style={{maxWidth:900,margin:'28px auto 40px',padding:'0 12px',display:'grid',gap:16}}>
         <article style={{padding:'24px 20px',background:'#fffaf6',border:'1px solid #e9d8c2',borderRadius:18,textAlign:'center'}}>
