@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { getFreshUserSession } from '../lib/userAuth'
 import './HeartChat.css'
+import { HeartVoiceRecorder, HeartVoicePlayer } from './HeartVoice'
+import { registerHeartPush, currentHeartPushEndpoint } from '../lib/heartChatPush'
 
 export const heartChatEnabled = import.meta.env.VITE_HEART_CHAT_PREVIEW === 'true'
-type Message = { id: number; from_founder: boolean; body: string; sent_at: string }
+type Message = { id: number; from_founder: boolean; body: string; sent_at: string; voice: boolean }
 type History = { messages: Message[]; closed: boolean; older: boolean; thread: string | null }
 type Thread = { id: string; pseudo: string; unread: number; closed: boolean; updated_at: string }
 type Status = { available: boolean; founder: boolean; thread: string | null; unread: number }
@@ -30,6 +32,7 @@ export function HeartChat({ adminToken }: { adminToken?: string }) {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pushActive, setPushActive] = useState(false)
   const [ready, setReady] = useState(false)
   const [refresh, setRefresh] = useState(0)
   const [older, setOlder] = useState<Message[]>([])
@@ -67,6 +70,11 @@ export function HeartChat({ adminToken }: { adminToken?: string }) {
     return () => { alive = false; window.clearInterval(timer); window.removeEventListener('cdc-auth-changed', resetAuth) }
   }, [admin, adminToken, target, refresh])
 
+  useEffect(() => {
+    let alive = true
+    if (ready) void currentHeartPushEndpoint().then(endpoint => endpoint ? call<{active:boolean}>('push_status', {endpoint}, adminToken) : {active:false}).then(value => {if(alive)setPushActive(value.active)}).catch(()=>{if(alive)setPushActive(false)})
+    return ()=>{alive=false}
+  }, [ready, adminToken, refresh])
   const newest = history?.messages.at(-1)?.id
   async function act(action: string, data: Record<string, unknown> = {}) {
     if (pending.current) return false
@@ -90,6 +98,23 @@ export function HeartChat({ adminToken }: { adminToken?: string }) {
     if (await act('send', { body, request_id: r.id })) { setDraft(''); request.current = null }
   }
 
+  async function togglePush() {
+    if(pending.current)return
+    pending.current=true;setBusy(true);setError('')
+    const generation=scope.current
+    try {
+      if(pushActive){
+        const endpoint=await currentHeartPushEndpoint()
+        if(endpoint)await call('push_off',{endpoint},adminToken)
+      } else {
+        const registration=await registerHeartPush(adminToken)
+        if(scope.current!==generation)return
+        await call('push_on',registration,adminToken)
+      }
+      if(scope.current===generation)setPushActive(!pushActive)
+    } catch(e){if(scope.current===generation)setError(e instanceof Error?e.message:'Notifications indisponibles.')}
+    finally{pending.current=false;setBusy(false)}
+  }
   async function loadOlder() {
     if (pending.current) return
     const before = older[0]?.id ?? history?.messages[0]?.id
@@ -109,13 +134,14 @@ export function HeartChat({ adminToken }: { adminToken?: string }) {
     {!admin && <><p>Un échange privé avec Anne-Laure. Écrivez à votre rythme ; les réponses ne sont pas immédiates.</p><p className="heart-chat-note">Ce chat n’est ni une consultation ni un service d’urgence. <a href="/aide">Besoin d’aide rapidement ?</a></p></>}
     {error && <p role="alert" className="heart-chat-error">{error} {!admin && !status && <a href="/compte">Mon compte</a>}</p>}
     {!ready && !error && <p role="status">Connexion…</p>}
+    {ready && <button type="button" disabled={busy} onClick={()=>void togglePush()}>{pushActive?'Désactiver les notifications du chat':'Activer les notifications du chat'}</button>}
     {ready && admin && <><button disabled={busy} onClick={() => void act('availability', { available: !status?.available })}>{status?.available ? 'Me rendre indisponible' : 'Me rendre disponible'}</button>
       <ul className="heart-chat-inbox">{threads.map(t => <li key={t.id}><button aria-pressed={selected === t.id} disabled={busy} onClick={() => { scope.current++; setHistory(null); setOlder([]); setMoreOlder(null); setDraft(''); request.current=null; setSelected(t.id) }}>{t.pseudo}{t.unread > 0 && <strong> · {t.unread} non lu{t.unread > 1 ? 's' : ''}</strong>}{t.closed && ' · Clôturé'}</button></li>)}</ul>{threads.length === 0 && <p>Aucune conversation pour le moment.</p>}</>}
     {ready && history && (!admin || selected) && <>
       {(moreOlder ?? history.older) && <button type="button" disabled={busy} onClick={() => void loadOlder()}>Messages précédents</button>}
       <div className="heart-chat-messages" role="log" aria-live="polite">
         {messages.length === 0 && <p>Votre conversation commence ici.</p>}
-        {messages.map(m => <article key={m.id} className={m.from_founder === admin ? 'heart-chat-mine' : 'heart-chat-other'}><small>{m.from_founder ? 'Anne-Laure' : admin ? 'Membre' : 'Vous'} · {new Date(m.sent_at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</small><p>{m.body}</p></article>)}
+        {messages.map(m => <article key={m.id} className={m.from_founder === admin ? 'heart-chat-mine' : 'heart-chat-other'}><small>{m.from_founder ? 'Anne-Laure' : admin ? 'Membre' : 'Vous'} · {new Date(m.sent_at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</small>{m.voice ? <HeartVoicePlayer load={()=>call<{encoded:string;mime:string}>('voice',{thread:target,message:m.id},adminToken)}/> : <p>{m.body}</p>}</article>)}
       </div>
       {newest && ((!admin && (status?.unread ?? 0) > 0) || (admin && threads.some(t => t.id === selected && t.unread > 0))) && <button type="button" disabled={busy} onClick={() => void act('read', { seen: newest })}>Marquer comme lu</button>}
       {history.closed ? <button disabled={busy} onClick={() => void act('reopen')}>Rouvrir la conversation</button> : <form onSubmit={e => { e.preventDefault(); void send() }}>
@@ -123,6 +149,7 @@ export function HeartChat({ adminToken }: { adminToken?: string }) {
         <textarea id="heart-chat-compose" rows={3} maxLength={2000} value={draft} disabled={busy} onChange={e => setDraft(e.target.value)} />
         <div className="heart-chat-actions"><button type="submit" disabled={busy || !draft.trim()}>Envoyer</button>{history.thread && <button disabled={busy} type="button" onClick={() => void act('close')}>Clôturer</button>}</div>
       </form>}
+      {!history.closed && <HeartVoiceRecorder disabled={busy} onSend={voice=>act('send_voice',voice)}/>}
     </>}
   </section>
 }
