@@ -16,12 +16,16 @@ import { SearchGuidePage, searchGuides } from './pages/SearchGuidePage'
 import cafePage from './data/cafePage.json'
 import { getUserSession } from './lib/userAuth'
 import { Cafe } from './components/Cafe'
+import { HeartChat, heartChatEnabled } from './components/HeartChat'
 import { DailyPlume } from './components/DailyPlume'
 
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
   const [audienceSettings, setAudienceSettings] = useState(false)
   const openAudienceSettings = () => setAudienceSettings(true)
+  if (heartChatEnabled && path === '/compte' && new URLSearchParams(window.location.search).get('chat') === 'coeur') {
+    return <><Header /><main><HeartChat /><p style={{textAlign:"center"}}><a href="/compte">Retour à mon compte</a></p></main></>
+  }
   return <>
     <Page path={path} onAudienceSettings={openAudienceSettings} />
     {path !== '/moderation' && <>
