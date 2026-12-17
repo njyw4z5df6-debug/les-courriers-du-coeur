@@ -160,6 +160,16 @@ test('independent mobile audio generates and plays PCM, resumes and terminates o
     assert.ok(sources[2].stopped)
     assert.ok(workers[1].terminated)
     assert.equal(player.readAloudSnapshot().phase, 'idle')
+    // Modern desktop browsers must also use the approved voice automatically.
+    Object.assign(window.navigator, { userAgent: 'Desktop', platform: 'Linux' })
+    player.startReadAloud('desktop', 'Bonjour.')
+    assert.equal(workers[2].natural, true)
+    assert.equal(calls.length, nativeCount)
+    workers[2].onerror?.()
+    assert.equal(player.readAloudSnapshot().phase, 'error')
+    assert.doesNotMatch(player.readAloudSnapshot().message || '', /voix légère/)
+    player.toggleReadAloud('desktop', 'Bonjour.')
+    assert.equal(workers[3].natural, true)
   } finally {
     player.stopReadAloud()
     Reflect.deleteProperty(window, 'AudioContext')

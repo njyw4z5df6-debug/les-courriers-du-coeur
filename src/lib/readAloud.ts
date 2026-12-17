@@ -73,13 +73,8 @@ function supportsSpeech() {
     typeof window.SpeechSynthesisUtterance === 'function'
 }
 
-export function supportsLocalAudio() {
+function supportsLocalAudio() {
   return typeof window !== 'undefined' && typeof window.AudioContext === 'function' && typeof window.Worker === 'function'
-}
-function preferLocalAudio() {
-  const nav = window.navigator
-  return /iPhone|iPad|iPod/i.test(nav.userAgent || '') ||
-    (/Mac/i.test(nav.platform || '') && nav.maxTouchPoints > 1)
 }
 
 function openLocalOutput() {
@@ -144,7 +139,7 @@ function readAudioPart(owner: string) {
   let nextFailed = false
   let requested = index - 1
   const error = () => {
-    if (token === generation) fail(owner, 'Impossible de jouer cette voix. Vous pouvez essayer la voix légère.')
+    if (token === generation) fail(owner, 'Impossible de démarrer la lecture. Vérifiez votre connexion et réessayez.')
   }
   if (!worker || !context || !ready) { error(); return }
   const waitForAudio = () => {
@@ -247,10 +242,10 @@ function speakPart(owner: string) {
   catch { fail(owner, 'La lecture vocale est indisponible sur cet appareil.') }
 }
 
-export function startReadAloud(owner: string, text: string, choice?: 'local' | 'native' | 'natural') {
+export function startReadAloud(owner: string, text: string) {
   stopReadAloud()
-  localAudio = supportsLocalAudio() && (choice === 'local' || choice === 'natural' || (choice !== 'native' && (preferLocalAudio() || !supportsSpeech())))
-  naturalAudio = localAudio && choice !== 'local'
+  localAudio = supportsLocalAudio()
+  naturalAudio = localAudio
   if (localAudio) {
     parts = splitForSpeech(text)
     index = 0

@@ -1,6 +1,6 @@
 import { useEffect, useId, useSyncExternalStore } from 'react'
 import { Pause, Play, Square, Volume2 } from 'lucide-react'
-import { readAloudSnapshot, stopReadAloud, subscribeReadAloud, toggleReadAloud, startReadAloud, supportsLocalAudio } from '../lib/readAloud'
+import { readAloudSnapshot, stopReadAloud, subscribeReadAloud, toggleReadAloud } from '../lib/readAloud'
 import './readAloud.css'
 
 export function ReadAloud({ text, label = 'Écouter', subject = 'ce texte' }: { text: string; label?: string; subject?: string }) {
@@ -21,10 +21,6 @@ export function ReadAloud({ text, label = 'Écouter', subject = 'ce texte' }: { 
     {(playing || paused) && <button type="button" className="read-aloud-button" onClick={() => stopReadAloud(owner)} aria-label={'Arrêter la lecture de ' + subject}>
       <Square size={15} aria-hidden="true" /> Arrêter
     </button>}
-    {(playing || paused || phase === 'error') && supportsLocalAudio() &&
-      <button type="button" className="read-aloud-button" onClick={() => startReadAloud(owner, text, current.naturalAudio ? 'local' : 'natural')}>
-        {current.naturalAudio ? 'Voix légère' : 'Voix naturelle'}
-      </button>}
     {current.owner === owner && current.localAudio && <a className="read-aloud-status" href="/lecture-audio/NOTICE.txt" target="_blank" rel="noopener noreferrer">À propos de la voix locale</a>}
     {starting && <p className="read-aloud-status" role="status">{current.naturalAudio ? 'Préparation de la voix naturelle… Le premier chargement peut prendre un moment.' : 'Démarrage de la voix…'}</p>}
     {phase === 'error' && <p className="read-aloud-status" role="status">{current.message}</p>}
