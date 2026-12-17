@@ -1,3 +1,4 @@
+import { membershipAccess } from '../src/lib/membershipPolicy'
 type Req = { method?: string; headers: Record<string, string | undefined>; body?: { slot?: number } }
 type Res = { setHeader: (name:string, value:string)=>void; status: (code:number)=>{json:(body:unknown)=>void} }
 async function christmasCard(req:Req,res:Res) {
@@ -27,8 +28,12 @@ const config = () => ({
 const todayParis = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 export default async function handler(req: any, res: any) {
   if (req.query?.feature === 'christmas-card') return christmasCard(req, res)
+  res.setHeader('Cache-Control', 'private, no-store')
   if (!['GET', 'POST'].includes(req.method)) return res.status(405).json({ error: 'Méthode non autorisée.' })
   const { url, key, anon } = config()
+  const membershipTest = process.env.VERCEL_ENV === 'preview' && process.env.SUBSCRIPTIONS_TEST_ENABLED === 'true'
+  if (membershipTest && (url !== process.env.TEST_SUPABASE_URL || url !== 'https://tdobpcfmgcfrjvenjrbp.supabase.co' ||
+    !Number.isFinite(Date.parse(process.env.TEST_MEMBERSHIP_CUTOVER_AT || '')))) return res.status(503).json({error: 'Environnement de test isolé requis.'})
   if (!url || !key || !anon) return res.status(503).json({ error: 'Service indisponible.' })
   const headers = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }
   try {
@@ -42,8 +47,18 @@ export default async function handler(req: any, res: any) {
       const auth = await fetch(url + '/auth/v1/user', { headers: { apikey: anon, Authorization: authHeader } })
       if (auth.ok) user = await auth.json()
     }
+    const meta = user?.app_metadata || {}
+    const canExchange = !membershipTest || (!!user?.id && membershipAccess({
+      createdAt: user.created_at, cutoverAt: process.env.TEST_MEMBERSHIP_CUTOVER_AT,
+      stripeState: meta.subscription_status,
+      trialEndsAt: meta.subscription_trial_ends_at,
+      trialPaymentMethodConfirmed: meta.subscription_trial_payment_method_confirmed,
+      paidUntil: meta.subscription_expires_at,
+      paidInvoiceConfirmed: meta.subscription_paid_invoice_confirmed,
+    }) !== 'excerpt')
     if (req.method === 'POST') {
       if (!user?.id) return res.status(401).json({ error: 'Connectez-vous pour réagir.' })
+      if (!canExchange) return res.status(403).json({ error: 'Un abonnement ou un essai actif est nécessaire pour participer.' })
       const action = String(req.body?.action || '')
       if (action === 'heart') {
         const existing = await fetch(url + '/rest/v1/plume_reactions?select=id&plume_id=eq.' + id + '&user_id=eq.' + user.id, { headers })
@@ -65,6 +80,7 @@ export default async function handler(req: any, res: any) {
       }
       return res.status(400).json({ error: 'Action invalide.' })
     }
+    if (!canExchange) return res.status(200).json({hearts: 0, liked: false, comments: []})
     const [hearts, comments] = await Promise.all([
       fetch(url + '/rest/v1/plume_reactions?select=user_id&plume_id=eq.' + id, { headers }),
       fetch(url + '/rest/v1/plume_commentaires?select=id,pseudo,message,created_at&plume_id=eq.' + id + '&statut=eq.valide&order=created_at.asc&limit=200', { headers }),
