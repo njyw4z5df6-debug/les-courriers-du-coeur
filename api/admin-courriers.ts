@@ -1,7 +1,7 @@
 import { limitedExcerpt } from '../src/lib/membershipPolicy'
 
 type Req = { method?: string; headers: Record<string, string | undefined>; body?: { id?: number; action?: string; pseudo?: string; before?: number; reported?: boolean; duration?: number; author?: string; body?: string } }
-type Res = { status: (code: number) => { json: (body: unknown) => void } }
+type Res = { setHeader: (name:string, value:string)=>void; status: (code: number) => { json: (body: unknown) => void } }
 
 export default async function handler(req: Req, res: Res) {
   if (req.method !== 'GET' && req.method !== 'PATCH' && req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée.' })
@@ -37,6 +37,9 @@ export default async function handler(req: Req, res: Res) {
     return res.status(405).json({ error: 'Méthode non autorisée.' })
   }
   if (req.method === 'GET' && req.headers['x-public-previews'] === '1') {
+    res.setHeader('Cache-Control','private, no-store')
+    const membershipTest = process.env.VERCEL_ENV === 'preview' && process.env.SUBSCRIPTIONS_TEST_ENABLED === 'true'
+    if (membershipTest && (url !== process.env.TEST_SUPABASE_URL || url !== 'https://tdobpcfmgcfrjvenjrbp.supabase.co')) return res.status(503).json({error: 'Environnement de test isolé requis.'})
     try {
       const response = await fetch(url + '/rest/v1/courriers?select=id,created_at,pseudo,categorie,message,avatar&valide=eq.true&statut=eq.valide&order=created_at.desc&limit=100', {
         headers: { apikey: key, Authorization: 'Bearer ' + key },
@@ -44,8 +47,8 @@ export default async function handler(req: Req, res: Res) {
       if (!response.ok) throw new Error('Public previews query failed: ' + response.status)
       const rows = await response.json() as Array<{ id: number; created_at: string; pseudo: string; categorie: string; message: string; avatar?: string }>
       const courriers = rows.map(({ id, created_at, pseudo, categorie, message, avatar }) => ({
-        id, created_at, pseudo, categorie, avatar,
-        message: process.env.VERCEL_ENV === 'preview' && process.env.SUBSCRIPTIONS_TEST_ENABLED === 'true' ? limitedExcerpt(String(message || '')) : String(message || '').slice(0, 260),
+        id, created_at, pseudo, categorie, ...(membershipTest ? {} : {avatar}),
+        message: membershipTest ? limitedExcerpt(String(message || '')) : String(message || '').slice(0, 260),
       }))
       return res.status(200).json({ courriers })
     } catch (error) {
