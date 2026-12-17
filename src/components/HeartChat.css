@@ -12,3 +12,4 @@
 .heart-chat button{padding:10px 16px;min-height:44px;border-radius:12px;border:1px solid #a48a6f;color:#493729;background:#f4eadb;cursor:pointer;font:inherit}
 .heart-chat button[type=submit]{background:#8c5038;color:#fff;border-color:#8c5038}.heart-chat button:disabled{opacity:.55;cursor:default}
 .heart-chat-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.heart-chat-inbox{list-style:none;padding:0;display:grid;gap:6px}.heart-chat-inbox button{width:100%;text-align:left}.heart-chat-inbox button[aria-pressed=true]{border:2px solid #8c5038;background:#e8d6bf}
+.heart-voice{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.heart-voice audio{max-width:100%;width:240px}.heart-voice p{font-size:.875rem}
