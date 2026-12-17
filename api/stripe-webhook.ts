@@ -1,4 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { stripeMembershipEvidence, subscriptionIdForEvent } from '../src/lib/stripeMembershipEvidence'
+import { isLegacyAccount } from '../src/lib/membershipPolicy'
 
 export const config = { api: { bodyParser: false } }
 
@@ -22,8 +24,8 @@ function verifyStripeSignature(body: Buffer, signatureHeader: string, secret: st
 }
 
 async function stripeGetSubscription(id: string, key: string) {
-  const response = await fetch('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(id), {
-    headers: { Authorization: 'Bearer ' + key },
+  const response = await fetch('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(id) + '?expand%5B%5D=latest_invoice', {
+    headers: { Authorization: 'Bearer ' + key, 'Stripe-Version': '2025-12-15.clover' },
   })
   if (!response.ok) throw new Error('Stripe subscription lookup failed: ' + response.status)
   return response.json()
@@ -39,7 +41,11 @@ async function updateUserSubscription(userId: string, fields: Record<string, unk
   const readResponse = await fetch(endpoint, { headers })
   if (!readResponse.ok) throw new Error('Supabase user lookup failed: ' + readResponse.status)
   const existing = await readResponse.json()
-  const appMetadata = { ...(existing.app_metadata || {}), ...fields }
+  // Only test-created accounts; never alter pre-cutover users or switch subscription identity.
+  if (existing.id !== userId || !Number.isFinite(Date.parse(existing.created_at || '')) || isLegacyAccount(existing.created_at, process.env.TEST_MEMBERSHIP_CUTOVER_AT)) return
+  const prior = existing.app_metadata || {}
+  if (prior.stripe_subscription_id && prior.stripe_subscription_id !== fields.stripe_subscription_id) throw new Error('Subscription identity conflict')
+  const appMetadata = { ...prior, ...fields }
 
   const response = await fetch(endpoint, {
     method: 'PUT',
@@ -53,8 +59,8 @@ export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
   const stripeKey = process.env.STRIPE_SECRET_KEY
   const secret = process.env.STRIPE_WEBHOOK_SECRET
-  if (process.env.VERCEL_ENV !== 'preview' || process.env.SUBSCRIPTIONS_TEST_ENABLED !== 'true' || !/^(sk|rk)_test_/.test(stripeKey || '') || !process.env.TEST_SUPABASE_URL || process.env.TEST_SUPABASE_URL.includes('dkzeikvswshnzihlezqq') || process.env.VITE_SUPABASE_URL !== process.env.TEST_SUPABASE_URL) return res.status(503).json({ error: 'Test isolé requis' })
-  if (!stripeKey || !secret || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (process.env.VERCEL_ENV !== 'preview' || process.env.SUBSCRIPTIONS_TEST_ENABLED !== 'true' || !/^(sk|rk)_test_/.test(stripeKey || '') || process.env.TEST_SUPABASE_URL !== 'https://tdobpcfmgcfrjvenjrbp.supabase.co' || process.env.VITE_SUPABASE_URL !== process.env.TEST_SUPABASE_URL) return res.status(503).json({ error: 'Test isolé requis' })
+  if (!stripeKey || !secret || !process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.STRIPE_PRICE_MONTHLY || !process.env.STRIPE_PRICE_YEARLY || !Number.isFinite(Date.parse(process.env.TEST_MEMBERSHIP_CUTOVER_AT || ''))) {
     console.error('Missing Stripe/Supabase webhook configuration')
     return res.status(500).json({ error: 'Webhook configuration incomplete' })
   }
@@ -67,33 +73,28 @@ export default async function handler(req: any, res: any) {
     }
     const event = JSON.parse(body.toString('utf8'))
     if (event.livemode !== false) return res.status(400).json({ error: 'Test event required' })
-    let subscription: any = null
-    let userId = ''
-
-    if (event.type === 'checkout.session.completed') {
-      const session = event.data.object
-      userId = session.metadata?.supabase_user_id || session.client_reference_id || ''
-      if (session.subscription) subscription = await stripeGetSubscription(session.subscription, stripeKey)
-    } else if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {
-      subscription = event.data.object
-      userId = subscription.metadata?.supabase_user_id || ''
-    } else if (event.type === 'invoice.payment_failed') {
-      const invoice = event.data.object
-      if (typeof invoice.subscription === 'string') subscription = await stripeGetSubscription(invoice.subscription, stripeKey)
-      userId = subscription?.metadata?.supabase_user_id || ''
-    }
-
-    if (subscription && userId) {
-      const active = ['active', 'trialing'].includes(subscription.status)
-      const priceId = subscription.items?.data?.[0]?.price?.id
-      const plan = priceId === process.env.STRIPE_PRICE_YEARLY ? 'yearly' : 'monthly'
-      const periodEnd = subscription.items?.data?.[0]?.current_period_end || subscription.current_period_end
-      await updateUserSubscription(userId, {
-        subscription_status: subscription.status,
-        subscription_plan: active ? plan : null,
-        subscription_expires_at: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
-        stripe_subscription_id: subscription.id,
-      })
+    const subscriptionId = subscriptionIdForEvent(event)
+    if (subscriptionId && /^sub_[a-zA-Z0-9]+$/.test(subscriptionId)) {
+      // Re-read the current Stripe state, never grant access from a potentially delayed event payload.
+      const subscription = await stripeGetSubscription(subscriptionId, stripeKey)
+      const userId = subscription.metadata?.supabase_user_id
+      if (subscription.livemode !== false || subscription.id !== subscriptionId) throw new Error('Invalid sandbox subscription')
+      if (typeof userId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+        const invoice = typeof subscription.latest_invoice === 'object' ? subscription.latest_invoice : null
+        const evidence = stripeMembershipEvidence(subscription, invoice, {
+          monthly: process.env.STRIPE_PRICE_MONTHLY,
+          yearly: process.env.STRIPE_PRICE_YEARLY,
+        })
+        await updateUserSubscription(userId, {
+          subscription_status: evidence.status,
+          subscription_plan: evidence.plan,
+          subscription_trial_payment_method_confirmed: evidence.trialPaymentMethodConfirmed,
+          subscription_trial_ends_at: evidence.trialEndsAt,
+          subscription_paid_invoice_confirmed: evidence.paidInvoiceConfirmed,
+          subscription_expires_at: evidence.paidUntil,
+          stripe_subscription_id: subscription.id,
+        })
+      }
     }
 
     res.status(200).json({ received: true })
