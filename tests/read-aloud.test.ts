@@ -102,9 +102,11 @@ test('independent mobile audio generates and plays PCM, resumes and terminates o
     onerror?: () => void
     terminated = false
     text: string | undefined
+    natural: boolean | undefined
+    requestCount = 0
     url: string
     constructor(url: string) { this.url = url; workers.push(this) }
-    postMessage(data: { text: string }) { this.text = data.text }
+    postMessage(data: { text: string; natural: boolean }) { this.text = data.text; this.natural = data.natural; this.requestCount++ }
     terminate() { this.terminated = true }
   }
   class FakeSource {
@@ -133,23 +135,29 @@ test('independent mobile audio generates and plays PCM, resumes and terminates o
     assert.equal(workers[0].url, '/lecture-audio/worker.mjs')
     assert.equal(workers[0].text, 'Bonjour.')
     assert.equal(calls.length, nativeCount)
-    const result = { data: { samples: new Float32Array([0.5, 0.25]), sampleRate: 22050 } }
+    assert.equal(workers[0].natural, true)
+    const result = { data: { samples: new Float32Array([0.5, 0.25]), sampleRate: 22050, chunk: 0 } }
+    const nextResult = { data: { ...result.data, chunk: 1 } }
     await workers[0].onmessage?.(result)
     assert.equal(player.readAloudSnapshot().phase, 'playing')
     assert.ok(sources[0].started)
+    assert.equal(workers[0].text, 'Deuxième phrase !') // already generating before end
+    await workers[0].onmessage?.(nextResult)
+    assert.equal(sources.length, 1)
     sources[0].onended?.()
-    assert.equal(workers[0].text, 'Deuxième phrase !')
+    await Promise.resolve()
+    assert.ok(sources[1].started)
     player.toggleReadAloud('mobile', '')
     assert.ok(workers[0].terminated)
     assert.equal(player.readAloudSnapshot().phase, 'paused')
     await workers[0].onmessage?.(result)
-    assert.equal(sources.length, 1)
+    assert.equal(sources.length, 2)
     player.toggleReadAloud('mobile', '')
     assert.equal(workers[1].text, 'Deuxième phrase !')
-    await workers[1].onmessage?.(result)
-    assert.ok(sources[1].started)
+    await workers[1].onmessage?.(nextResult)
+    assert.ok(sources[2].started)
     events.get('cdc-auth-changed')?.()
-    assert.ok(sources[1].stopped)
+    assert.ok(sources[2].stopped)
     assert.ok(workers[1].terminated)
     assert.equal(player.readAloudSnapshot().phase, 'idle')
   } finally {

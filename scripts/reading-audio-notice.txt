@@ -7,3 +7,13 @@ https://github.com/espeak-ng/espeak-ng/tree/1.52.0
 Instructions : https://github.com/Spelling-Creator/spellophone/blob/6d51a872d54a773e4969d7130fdaed665b2d6d18/README.md
 Le fichier worker.mjs est fourni sous GPL-3.0-or-later et constitue son propre code source. Aucun changement au moteur amont.
 Les textes lus ne sont pas envoyés au moteur sur un serveur : le calcul s'effectue dans le navigateur.
+
+Voix neuronale : Piper, fr_FR-siwis-medium, révision 614fc090ceb399b07c52e6c9e4c8cc6523a44b9f.
+Modèle et fiche : https://huggingface.co/rhasspy/piper-voices/tree/614fc090ceb399b07c52e6c9e4c8cc6523a44b9f/fr/fr_FR/siwis/medium
+Jeu de données SIWIS (Université d'Édimbourg), CC BY 4.0 :
+https://datashare.is.ed.ac.uk/handle/10283/2353
+https://creativecommons.org/licenses/by/4.0/
+La fiche du modèle décrit également l'entraînement à partir de Hi-Fi TTS, lectrice Cori Samuel.
+ONNX Runtime Web 1.22.0, Microsoft, licence MIT (voir neural-v1/ONNX-LICENSE.txt) :
+https://github.com/microsoft/onnxruntime/tree/v1.22.0
+Le fichier piper-neural.mjs est fourni sous GPL-3.0-or-later.

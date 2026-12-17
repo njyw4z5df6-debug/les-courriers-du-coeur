@@ -22,11 +22,11 @@ export function ReadAloud({ text, label = 'Écouter', subject = 'ce texte' }: { 
       <Square size={15} aria-hidden="true" /> Arrêter
     </button>}
     {(playing || paused || phase === 'error') && supportsLocalAudio() &&
-      <button type="button" className="read-aloud-button" onClick={() => startReadAloud(owner, text, current.localAudio ? 'native' : 'local')}>
-        {current.localAudio ? 'Voix de l’appareil' : 'Voix de secours'}
+      <button type="button" className="read-aloud-button" onClick={() => startReadAloud(owner, text, current.naturalAudio ? 'local' : 'natural')}>
+        {current.naturalAudio ? 'Voix légère' : 'Voix naturelle'}
       </button>}
     {current.owner === owner && current.localAudio && <a className="read-aloud-status" href="/lecture-audio/NOTICE.txt" target="_blank" rel="noopener noreferrer">À propos de la voix locale</a>}
-    {starting && <p className="read-aloud-status" role="status">Démarrage de la voix…</p>}
+    {starting && <p className="read-aloud-status" role="status">{current.naturalAudio ? 'Préparation de la voix naturelle… Le premier chargement peut prendre un moment.' : 'Démarrage de la voix…'}</p>}
     {phase === 'error' && <p className="read-aloud-status" role="status">{current.message}</p>}
   </div>
 }
