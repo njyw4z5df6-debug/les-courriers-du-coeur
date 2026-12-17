@@ -1,3 +1,4 @@
+import { dispatchHeartChat } from './heart-chat.ts'
 import { dispatchAdmin } from './admin.ts'
 import webpush from 'npm:web-push@3.6.7'
 
@@ -46,6 +47,11 @@ Deno.serve(async (request: Request) => {
         publicKey: config.vapid_public_key, privateKey: config.vapid_private_key,
       },
     }), validSubscription).catch(() => ({ handled: 0, failed: 1 }))
+    // Optional independent queue; an unavailable feature cannot block Café.
+    const chat = await dispatchHeartChat(rpc,(sub,payload)=>webpush.sendNotification(sub,payload,{
+      TTL: 900, timeout:8000, topic:'heart-chat',
+      vapidDetails:{subject:'mailto:contact@lescourriersducoeur.fr',publicKey:config.vapid_public_key,privateKey:config.vapid_private_key},
+    }),validSubscription).catch(()=>({handled:0,failed:1}))
     const claim = await rpc('cafe_claim_push', {})
     if (!claim.ok) return new Response('Queue unavailable', { status: 503 })
     const pending: PendingPush[] = await claim.json()
@@ -71,7 +77,7 @@ Deno.serve(async (request: Request) => {
       }
       return (await rpc('cafe_finish_push', { id, message_id })).ok
     }))
-    return Response.json({ handled: pending.length, failed: results.filter(result => !result).length, admin })
+    return Response.json({ handled: pending.length, failed: results.filter(result => !result).length, admin, chat })
   } catch {
     return new Response('Unavailable', { status: 503 })
   }
