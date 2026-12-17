@@ -1,0 +1,27 @@
+.read-aloud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.read-aloud-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #c8a78d;
+  border-radius: 999px;
+  background: #fffaf4;
+  color: #704b38;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.read-aloud-button:hover { background: #f3e3d5; }
+.read-aloud-button:focus-visible { outline: 3px solid #8a5640; outline-offset: 3px; }
+.read-aloud-status { flex-basis: 100%; color: #704b38; font-size: 14px; margin: 2px 0; line-height: 1.5; }

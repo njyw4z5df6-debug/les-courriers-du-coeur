@@ -1,3 +1,4 @@
+import { ReadAloud } from '../components/ReadAloud'
 import { useEffect } from 'react'
 import { categories, categoryLabel } from '../data/categories'
 import { PublicLetters } from '../components/PublicLetters'
@@ -93,7 +94,7 @@ export function ThemePage({ slug }: { slug: string }) {
       {theme.slug === 'detresse-psychologique' && <p style={{lineHeight: 1.7}}>En cas de détresse ou de pensées suicidaires, appelez le <a href="tel:3114">3114</a> (gratuit, 24 h/24). En cas de danger immédiat, le <a href="tel:112">112</a>.</p>}
       <a className="cdc-button cdc-button-primary" href="/ecrire" style={{display: 'inline-flex', marginTop: 14}}>Écrire mon courrier</a>
     </section>
-    {guide && <section aria-labelledby="guide-title" style={{maxWidth:900,margin:'0 auto 32px',padding:'12px 24px 26px',color:'#654b3d',lineHeight:1.85}}><h2 id="guide-title" style={{fontFamily:'Georgia,serif',fontSize:25,fontWeight:400,marginBottom:14}}>{guide.title}</h2>{guide.paragraphs.map((paragraph,i)=><p key={i} style={{margin:'12px 0'}}>{paragraph}</p>)}</section>}
+    {guide && <section aria-labelledby="guide-title" style={{maxWidth:900,margin:'0 auto 32px',padding:'12px 24px 26px',color:'#654b3d',lineHeight:1.85}}><h2 id="guide-title" style={{fontFamily:'Georgia,serif',fontSize:25,fontWeight:400,marginBottom:14}}>{guide.title}</h2><ReadAloud text={[guide.title, ...guide.paragraphs].join("\n\n")} subject="ce guide" />{guide.paragraphs.map((paragraph,i)=><p key={i} style={{margin:'12px 0'}}>{paragraph}</p>)}</section>}
     {relatedGuides.length > 0 && <section aria-labelledby="related-guides-title" style={{maxWidth:900,margin:'0 auto 32px',padding:'0 24px',color:'#654b3d'}}>
       <h2 id="related-guides-title" style={{fontFamily:'Georgia,serif',fontSize:25,fontWeight:400}}>Guides sur ce thème</h2>
       <ul style={{lineHeight:1.85,paddingLeft:22}}>
