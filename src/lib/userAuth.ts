@@ -1,5 +1,3 @@
-import { trialEndDate } from './membershipPolicy'
-
 export type UserSession = {
   accessToken: string
   refreshToken?: string
@@ -31,15 +29,6 @@ export function saveUserSession(session: UserSession) {
 export function clearUserSession() {
   localStorage.removeItem(SESSION_KEY)
   window.dispatchEvent(new Event('cdc-auth-changed'))
-}
-
-export function isTrialActive(session: UserSession | null) {
-  const end = getTrialEndDate(session)
-  return end !== null && Date.now() < end.getTime()
-}
-
-export function getTrialEndDate(session: UserSession | null) {
-  return trialEndDate(session?.createdAt)
 }
 
 export function getCurrentPseudo() {

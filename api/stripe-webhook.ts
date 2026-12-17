@@ -53,6 +53,7 @@ export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
   const stripeKey = process.env.STRIPE_SECRET_KEY
   const secret = process.env.STRIPE_WEBHOOK_SECRET
+  if (process.env.VERCEL_ENV !== 'preview' || process.env.SUBSCRIPTIONS_TEST_ENABLED !== 'true' || !/^(sk|rk)_test_/.test(stripeKey || '') || !process.env.TEST_SUPABASE_URL || process.env.TEST_SUPABASE_URL.includes('dkzeikvswshnzihlezqq') || process.env.VITE_SUPABASE_URL !== process.env.TEST_SUPABASE_URL) return res.status(503).json({ error: 'Test isolé requis' })
   if (!stripeKey || !secret || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     console.error('Missing Stripe/Supabase webhook configuration')
     return res.status(500).json({ error: 'Webhook configuration incomplete' })
@@ -65,6 +66,7 @@ export default async function handler(req: any, res: any) {
       return res.status(400).json({ error: 'Invalid Stripe signature' })
     }
     const event = JSON.parse(body.toString('utf8'))
+    if (event.livemode !== false) return res.status(400).json({ error: 'Test event required' })
     let subscription: any = null
     let userId = ''
 

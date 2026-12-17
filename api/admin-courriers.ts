@@ -1,3 +1,5 @@
+import { limitedExcerpt } from '../src/lib/membershipPolicy'
+
 type Req = { method?: string; headers: Record<string, string | undefined>; body?: { id?: number; action?: string; pseudo?: string; before?: number; reported?: boolean; duration?: number; author?: string; body?: string } }
 type Res = { status: (code: number) => { json: (body: unknown) => void } }
 
@@ -43,7 +45,7 @@ export default async function handler(req: Req, res: Res) {
       const rows = await response.json() as Array<{ id: number; created_at: string; pseudo: string; categorie: string; message: string; avatar?: string }>
       const courriers = rows.map(({ id, created_at, pseudo, categorie, message, avatar }) => ({
         id, created_at, pseudo, categorie, avatar,
-        message: String(message || '').slice(0, 260),
+        message: process.env.VERCEL_ENV === 'preview' && process.env.SUBSCRIPTIONS_TEST_ENABLED === 'true' ? limitedExcerpt(String(message || '')) : String(message || '').slice(0, 260),
       }))
       return res.status(200).json({ courriers })
     } catch (error) {
