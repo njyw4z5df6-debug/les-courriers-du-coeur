@@ -26,6 +26,9 @@ create table heart_chat_private.messages (
  thread_id uuid not null references heart_chat_private.threads(id) on delete cascade,
  from_founder boolean not null,
  body text not null check(char_length(body) between 1 and 2000),
+ voice bytea check(octet_length(voice) between 1 and 524288),
+ voice_mime text check(voice_mime in ('audio/webm','audio/mp4','audio/ogg')),
+ check ((voice is null) = (voice_mime is null)),
  sent_at timestamptz not null default clock_timestamp(),
  request_id uuid not null,
  unique(thread_id,from_founder,request_id)
@@ -37,6 +40,50 @@ alter table heart_chat_private.threads enable row level security;
 alter table heart_chat_private.messages enable row level security;
 revoke all on all tables in schema heart_chat_private from public, anon, authenticated, service_role;
 revoke all on all sequences in schema heart_chat_private from public, anon, authenticated, service_role;
+
+-- Notifications opt-in, indépendantes du Café. Aucune identité ni texte
+-- n'est transmis au prestataire push. Une inscription par appareil.
+create table heart_chat_private.devices (
+ endpoint text primary key,
+ owner_id uuid not null references auth.users(id) on delete cascade,
+ p256dh text not null,
+ auth_key text not null
+);
+create table heart_chat_private.deliveries (
+ id bigint generated always as identity primary key,
+ endpoint text not null references heart_chat_private.devices(endpoint) on delete cascade,
+ recipient uuid not null references auth.users(id) on delete cascade,
+ message_id bigint not null references heart_chat_private.messages(id) on delete cascade,
+ next_attempt timestamptz not null default now(),
+ attempts integer not null default 0,
+ created_at timestamptz not null default now(),
+ unique(endpoint,message_id)
+);
+alter table heart_chat_private.devices enable row level security;
+alter table heart_chat_private.deliveries enable row level security;
+revoke all on heart_chat_private.devices, heart_chat_private.deliveries from public, anon, authenticated, service_role;
+revoke all on all sequences in schema heart_chat_private from public, anon, authenticated, service_role;
+
+-- Vérifie le contrat de données de la PR #49 sans empreinte de session
+-- fabriquée. Ne pas activer si cette API interne de droits n'est pas validée.
+create function heart_chat_private.recipient_allowed(who uuid) returns boolean
+language plpgsql stable security definer set search_path='' as $$
+declare allowed boolean;
+begin
+ if exists(select 1 from heart_chat_private.settings s join auth.users u on u.id=s.founder where s.enabled and s.founder=who and not u.is_anonymous and u.email_confirmed_at is not null) then return true; end if;
+ if to_regclass('membership_private.configuration') is null or to_regclass('membership_private.entitlements') is null then return false; end if;
+ execute $q$
+   select exists(select 1 from auth.users u
+     join membership_private.configuration c on c.singleton
+     left join membership_private.entitlements e on e.user_id=u.id
+     where u.id=$1 and not u.is_anonymous and u.email_confirmed_at is not null
+     and (u.created_at<c.cutover_at
+       or (e.stripe_status='trialing' and e.trial_payment_method_confirmed and e.trial_ends_at>statement_timestamp())
+       or (e.stripe_status='active' and e.paid_invoice_confirmed and e.paid_until>statement_timestamp())))
+ $q$ into allowed using who;
+ return coalesce(allowed,false);
+end $$;
+revoke all on function heart_chat_private.recipient_allowed(uuid) from public, anon, authenticated, service_role;
 
 -- Le rôle fondateur est une affectation nominative côté serveur, pas un pseudo,
 -- un rôle transmis par le client ou un accès de modération générique.
@@ -56,6 +103,11 @@ declare
  seen_id bigint;
  result jsonb;
  nickname text;
+ audio_bytes bytea;
+ audio_mime text;
+ new_id bigint;
+ endpoint_value text;
+ recipient_id uuid;
 begin
  select * into cfg from heart_chat_private.settings where id;
  select * into account from auth.users where id=me and not is_anonymous and email_confirmed_at is not null;
@@ -71,6 +123,27 @@ begin
    if access_kind is null or access_kind not in ('legacy','trial','paid') then
      raise exception 'Un accès membre actif est nécessaire.' using errcode='42501';
    end if;
+ end if;
+
+ if action in ('push_on','push_off','push_status') then
+   endpoint_value := data->>'endpoint';
+   if endpoint_value is null or length(endpoint_value)>2048 then raise exception 'Appareil invalide.' using errcode='22023'; end if;
+   if action='push_status' then
+     return jsonb_build_object('active',exists(select 1 from heart_chat_private.devices where endpoint=endpoint_value and owner_id=me));
+   elsif action='push_off' then
+     delete from heart_chat_private.devices where endpoint=endpoint_value and owner_id=me;
+   else
+     if endpoint_value !~ '^https://(fcm[.]googleapis[.]com|updates[.]push[.]services[.]mozilla[.]com|web[.]push[.]apple[.]com|[a-z0-9.-]+[.]push[.]apple[.]com|[a-z0-9.-]+[.]notify[.]windows[.]com)/[^[:space:]#]+$'
+       or coalesce(data->>'p256dh','') !~ '^[A-Za-z0-9_-]{80,100}$'
+       or coalesce(data->>'auth','') !~ '^[A-Za-z0-9_-]{20,30}$' then
+       raise exception 'Appareil invalide.' using errcode='22023';
+     end if;
+     -- Supprime la file ancienne sur cet appareil avant une réaffectation.
+     insert into heart_chat_private.devices(endpoint,owner_id,p256dh,auth_key) values(endpoint_value,me,data->>'p256dh',data->>'auth')
+     on conflict(endpoint) do update set owner_id=excluded.owner_id,p256dh=excluded.p256dh,auth_key=excluded.auth_key;
+     delete from heart_chat_private.deliveries where endpoint=endpoint_value and recipient<>me;
+   end if;
+   return '{}'::jsonb;
  end if;
 
  if action='status' then
@@ -100,7 +173,7 @@ begin
  else
    select * into t from heart_chat_private.threads where member_id=me for update;
    -- Aucun identifiant provenant d'un membre ne peut sélectionner autrui.
-   if t.id is null and action='send' then
+   if t.id is null and action in ('send','send_voice') then
      nickname:=btrim(coalesce(account.raw_user_meta_data->>'pseudo',''));
      if char_length(nickname) not between 2 and 40 or nickname ~ '[[:cntrl:]<>@]' then
        raise exception 'Un pseudonyme valide est nécessaire.' using errcode='42501';
@@ -120,9 +193,15 @@ begin
      'older',coalesce(min(q.id)>(select min(id) from heart_chat_private.messages where thread_id=t.id),false),
      'closed',t.closed,'thread',t.id)
    into result from (
-     select id,from_founder,body,sent_at from heart_chat_private.messages
+     select id,from_founder,body,sent_at,(voice is not null) as voice from heart_chat_private.messages
      where thread_id=t.id and (before_id is null or id<before_id) order by id desc limit 60
    ) q;
+   return result;
+ when 'voice' then
+   seen_id := (data->>'message')::bigint;
+   select jsonb_build_object('encoded',encode(voice,'base64'),'mime',voice_mime) into result
+     from heart_chat_private.messages where thread_id=t.id and id=seen_id and voice is not null;
+   if result is null then raise exception 'Message vocal introuvable.' using errcode='42501'; end if;
    return result;
  when 'read' then
    seen_id := (data->>'seen')::bigint;
@@ -138,8 +217,21 @@ begin
  when 'reopen' then
    update heart_chat_private.threads set closed=false where id=t.id;
    return '{}'::jsonb;
- when 'send' then
-   body_text:=btrim(coalesce(data->>'body',''));
+ when 'send', 'send_voice' then
+   if action='send_voice' then
+     audio_mime := data->>'mime';
+     if audio_mime is null or audio_mime not in ('audio/webm','audio/mp4','audio/ogg')
+       or coalesce(length(data->>'encoded'),0) not between 4 and 699052
+       or (data->>'encoded') !~ '^[A-Za-z0-9+/]+={0,2}$' then raise exception 'Format vocal invalide.' using errcode='22023'; end if;
+     begin audio_bytes:=decode(data->>'encoded','base64');
+     exception when others then raise exception 'Format vocal invalide.' using errcode='22023'; end;
+     if octet_length(audio_bytes) not between 8 and 524288 or not (
+       (audio_mime='audio/webm' and substring(audio_bytes from 1 for 4)=decode('1a45dfa3','hex'))
+       or (audio_mime='audio/mp4' and substring(audio_bytes from 5 for 4)=decode('66747970','hex'))
+       or (audio_mime='audio/ogg' and substring(audio_bytes from 1 for 4)=decode('4f676753','hex'))
+     ) then raise exception 'Format vocal invalide.' using errcode='22023'; end if;
+     body_text:='Message vocal';
+   else body_text:=btrim(coalesce(data->>'body','')); end if;
    request_key:=(data->>'request_id')::uuid;
    if char_length(body_text) not between 1 and 2000 or request_key is null then raise exception 'Message invalide.' using errcode='22023'; end if;
    if exists(select 1 from heart_chat_private.messages where thread_id=t.id and from_founder=is_founder and request_id=request_key) then return '{}'::jsonb; end if;
@@ -150,7 +242,14 @@ begin
    if not is_founder and (select count(*) from heart_chat_private.messages m where m.thread_id=t.id and not m.from_founder and m.sent_at>clock_timestamp()-interval '1 day')>=50 then
      raise exception 'Limite de messages atteinte pour aujourd’hui.' using errcode='22023';
    end if;
-   insert into heart_chat_private.messages(thread_id,from_founder,body,request_id) values(t.id,is_founder,body_text,request_key);
+   insert into heart_chat_private.messages(thread_id,from_founder,body,request_id,voice,voice_mime)
+     values(t.id,is_founder,body_text,request_key,audio_bytes,audio_mime) returning id into new_id;
+   recipient_id:=case when is_founder then t.member_id else cfg.founder end;
+   if heart_chat_private.recipient_allowed(recipient_id) then
+     insert into heart_chat_private.deliveries(endpoint,recipient,message_id)
+       select endpoint,recipient_id,new_id from heart_chat_private.devices where owner_id=recipient_id
+       on conflict do nothing;
+   end if;
    update heart_chat_private.threads set updated_at=clock_timestamp() where id=t.id;
    return '{}'::jsonb;
  else raise exception 'Action inconnue.' using errcode='22023';
@@ -164,4 +263,44 @@ language sql security invoker set search_path='' as $$
 $$;
 revoke all on function public.heart_chat(text,jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.heart_chat(text,jsonb) to authenticated;
+-- Appels de distribution réservés au service worker serveur.
+create function heart_chat_private.claim() returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare batch jsonb;
+begin
+ delete from heart_chat_private.deliveries where created_at<now()-interval '1 day' or attempts>=5;
+ if not exists(select 1 from heart_chat_private.settings where enabled) then return '[]'::jsonb; end if;
+ with due as (
+   select q.id from heart_chat_private.deliveries q
+     join heart_chat_private.devices d on d.endpoint=q.endpoint and d.owner_id=q.recipient
+     join heart_chat_private.messages m on m.id=q.message_id
+     join heart_chat_private.threads t on t.id=m.thread_id
+     cross join heart_chat_private.settings cfg
+   where q.next_attempt<=now()
+     and ((not m.from_founder and cfg.founder=q.recipient and m.id>t.founder_read)
+          or (m.from_founder and t.member_id=q.recipient and m.id>t.member_read))
+     and heart_chat_private.recipient_allowed(q.recipient)
+   order by q.id limit 25 for update of q skip locked
+ ), claimed as (
+   update heart_chat_private.deliveries q set attempts=attempts+1,next_attempt=now()+interval '2 minutes'
+     from due where q.id=due.id returning q.*
+ )
+ select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'founder',c.recipient=cfg.founder,
+   'subscription',jsonb_build_object('endpoint',d.endpoint,'keys',jsonb_build_object('p256dh',d.p256dh,'auth',d.auth_key)))),'[]'::jsonb)
+ into batch from claimed c join heart_chat_private.devices d on d.endpoint=c.endpoint and d.owner_id=c.recipient cross join heart_chat_private.settings cfg;
+ return batch;
+end $$;
+create function heart_chat_private.finish(delivery_id bigint) returns void
+language sql security definer set search_path='' as $$
+ delete from heart_chat_private.deliveries where id=delivery_id
+$$;
+revoke all on function heart_chat_private.claim(),heart_chat_private.finish(bigint) from public, anon, authenticated, service_role;
+grant usage on schema heart_chat_private to service_role;
+grant execute on function heart_chat_private.claim(),heart_chat_private.finish(bigint) to service_role;
+create function public.heart_chat_claim_push() returns jsonb
+language sql security invoker set search_path='' as $$ select heart_chat_private.claim() $$;
+create function public.heart_chat_finish_push(delivery_id bigint) returns void
+language sql security invoker set search_path='' as $$ select heart_chat_private.finish(delivery_id) $$;
+revoke all on function public.heart_chat_claim_push(),public.heart_chat_finish_push(bigint) from public,anon,authenticated,service_role;
+grant execute on function public.heart_chat_claim_push(),public.heart_chat_finish_push(bigint) to service_role;
 commit;
