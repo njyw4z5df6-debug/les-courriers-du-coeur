@@ -31,6 +31,11 @@ export default async function handler(req: CheckoutRequest, res: CheckoutRespons
     return res.status(500).json({ error: 'Configuration incomplète' })
   }
 
+  // Only an isolated synthetic-user Supabase project may be used for checkout tests.
+  if (process.env.TEST_SUPABASE_URL !== 'https://tdobpcfmgcfrjvenjrbp.supabase.co' || supabaseUrl !== process.env.TEST_SUPABASE_URL ||
+      !process.env.TEST_MEMBERSHIP_CUTOVER_AT || !Number.isFinite(Date.parse(process.env.TEST_MEMBERSHIP_CUTOVER_AT))) {
+    return res.status(503).json({ error: 'Environnement de test isolé requis.' })
+  }
   const auth = String(req.headers.authorization || '')
   if (!auth.startsWith('Bearer ')) return res.status(401).json({ error: 'Connexion requise' })
 
@@ -40,11 +45,6 @@ export default async function handler(req: CheckoutRequest, res: CheckoutRespons
   if (!userResponse.ok) return res.status(401).json({ error: 'Session invalide' })
   const user = await userResponse.json()
 
-  // Only an isolated synthetic-user Supabase project may be used for checkout tests.
-  if (!process.env.TEST_SUPABASE_URL || process.env.TEST_SUPABASE_URL.includes('dkzeikvswshnzihlezqq') || supabaseUrl !== process.env.TEST_SUPABASE_URL ||
-      !process.env.TEST_MEMBERSHIP_CUTOVER_AT || !Number.isFinite(Date.parse(process.env.TEST_MEMBERSHIP_CUTOVER_AT))) {
-    return res.status(503).json({ error: 'Environnement de test isolé requis.' })
-  }
   if (!user.created_at || !Number.isFinite(Date.parse(user.created_at)) ||
       isLegacyAccount(user.created_at, process.env.TEST_MEMBERSHIP_CUTOVER_AT)) {
     return res.status(403).json({ error: 'Ce compte conserve son accès sans abonnement.' })
