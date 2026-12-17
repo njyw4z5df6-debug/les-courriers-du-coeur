@@ -29,3 +29,6 @@
 - Supabase test indiqué ACTIVE_HEALTHY mais nouvelle lecture SQL de la liste des tables a échoué par timeout. Aucune modification du schéma, aucun accès réel testé. Ne pas activer les flags de test avant vérification de l'isolation.
 - TVA : à confirmer avec le comptable, ne pas modifier la configuration réelle. Aucun déploiement de production.
 
+## Mise à jour — TVA et protection base
+- TVA applicable confirmée par Anne-Laure ; prix publics maintenus à 4,99 €/mois et 50 €/an TTC. Le taux, le code produit fiscal et les données de l'établissement/enregistrements restent à établir avant de configurer Stripe Tax. En sandbox, les paramètres Tax sont en attente (siège absent, valeurs par défaut absentes, aucun enregistrement). Aucune modification fiscale live et aucun débit.
+- Brouillon SQL et script de vérification fictif préparés dans docs/, volontairement exclus des migrations automatiques. Ils ne sont ni appliqués ni validés par PostgreSQL. Vérifier intégralement le schéma, les accès directs et médias, les rôles et les droits des membres avant tout déploiement.
