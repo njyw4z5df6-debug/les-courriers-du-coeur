@@ -1,3 +1,4 @@
+import { ReadAloud } from './ReadAloud'
 import { useEffect, useState } from 'react'
 import { getDailyPositivePhrase } from '../lib/dailyPositivePhrase'
 import './DailyPositivePhrase.css'
@@ -29,6 +30,7 @@ export function DailyPositivePhrase() {
     <section className="daily-positive-phrase" aria-labelledby="daily-positive-phrase-title">
       <h2 className="daily-positive-phrase-title" id="daily-positive-phrase-title">La parole du jour</h2>
       <p className="daily-positive-phrase-copy">{phrase}</p>
+      <ReadAloud text={phrase} subject="la parole du jour" />
     </section>
   )
 }

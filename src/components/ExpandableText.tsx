@@ -1,14 +1,16 @@
 import { useState } from 'react'
+import { ReadAloud } from './ReadAloud'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 
-type Props = { initialExpanded?: boolean; text: string; className?: string; style?: React.CSSProperties }
+type Props = { initialExpanded?: boolean; audioSubject?: string; text: string; className?: string; style?: React.CSSProperties }
 
 /** Compact reading preview; the complete text stays available without navigation. */
-export function ExpandableText({ text, className, style, initialExpanded = false }: Props) {
+export function ExpandableText({ text, className, style, initialExpanded = false, audioSubject = 'ce texte' }: Props) {
   const [expanded, setExpanded] = useState(initialExpanded)
   const canExpand = text.length > 180 || text.split('\n').length > 3
   return (
     <div>
+      <ReadAloud text={text} subject={audioSubject} />
       <p className={className} style={{
         ...style,
         ...(!expanded && canExpand ? {

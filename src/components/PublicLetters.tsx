@@ -9,6 +9,7 @@ import { BookOpen, ChevronDown, ChevronUp, Feather, Heart, MessageCircle, Send }
 import { letterIdFromHash, letterAccountPath } from '../lib/letterReturn'
 import { getFreshUserSession, getUserSession, saveUserSession } from '../lib/userAuth'
 import { avatarSymbol } from '../lib/avatar'
+import { ReadAloud } from './ReadAloud'
 import { ExpandableText } from './ExpandableText'
 
 type PublicLetter = {
@@ -280,7 +281,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
                   </div>
 
                   <div className="public-letter-separator" />
-                  {session ? <ExpandableText className="public-letter-message" text={letter.message} initialExpanded={targetId === letter.id} /> : <><p className="public-letter-message" style={{whiteSpace:'pre-line'}}>{letter.message}{letter.message.length >= 260 ? '…' : ''}</p><div style={{marginTop:12,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}><a className="button button-secondary" href={letterAccountPath(letter.id, true)}>Créer mon compte pour lire la suite</a><a href={letterAccountPath(letter.id)}>Déjà inscrit ? Me connecter</a></div></>}
+                  {session ? <ExpandableText className="public-letter-message" text={letter.message} audioSubject="ce courrier" initialExpanded={targetId === letter.id} /> : <><ReadAloud text={letter.message.slice(0, 260)} label="Écouter l’extrait" subject="ce courrier" /><p className="public-letter-message" style={{whiteSpace:'pre-line'}}>{letter.message}{letter.message.length >= 260 ? '…' : ''}</p><div style={{marginTop:12,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}><a className="button button-secondary" href={letterAccountPath(letter.id, true)}>Créer mon compte pour lire la suite</a><a href={letterAccountPath(letter.id)}>Déjà inscrit ? Me connecter</a></div></>}
                   {session && courrierPhotosEnabled && <CourrierPhoto key={session.accessToken} id={letter.id} token={session.accessToken} />}
                   {session && <div className="public-letter-footer">
                     <span><MessageCircle size={15} /> {letterReplies.length} réponse{letterReplies.length > 1 ? 's' : ''}</span>
@@ -298,7 +299,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
                             {reply.est_admin && <span><Heart size={12} aria-hidden="true" /> On vous répond</span>}
                             <time>{new Date(reply.created_at).toLocaleDateString('fr-FR')}</time>
                           </div>
-                          <ExpandableText text={reply.message} />
+                          <ExpandableText text={reply.message} audioSubject="cette réponse" />
                           <button type="button" className="public-reply-button" onClick={() => openReply(letter.id, reply.id)}>↳ Répondre à ce commentaire</button>
                         </div>
                       ))}
