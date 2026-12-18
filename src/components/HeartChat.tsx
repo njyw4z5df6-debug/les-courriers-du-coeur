@@ -23,9 +23,10 @@ async function call<T>(action: string, data: Record<string, unknown>, adminToken
   return value as T
 }
 
-export function HeartChat({ adminToken }: { adminToken?: string }) {
-  const admin = Boolean(adminToken)
+export function HeartChat({ adminToken, autoRole = false }: { adminToken?: string; autoRole?: boolean }) {
+  const expectedAdmin = Boolean(adminToken)
   const [status, setStatus] = useState<Status | null>(null)
+  const admin = autoRole ? status?.founder === true : expectedAdmin
   const [threads, setThreads] = useState<Thread[]>([])
   const [selected, setSelected] = useState<string | null>(null)
   const [history, setHistory] = useState<History | null>(null)
@@ -51,9 +52,9 @@ export function HeartChat({ adminToken }: { adminToken?: string }) {
       try {
         const s = await call<Status>('status', {}, adminToken)
         if (!alive || scope.current !== generation) return
-        if (s.founder !== admin) throw new Error('Ouvrez le chat depuis votre espace habituel.')
-        const list = admin ? await call<Thread[]>('list', {}, adminToken) : []
-        const h = !admin || target ? await call<History>('history', { thread: target }, adminToken) : null
+        if (!autoRole && s.founder !== expectedAdmin) throw new Error('Ouvrez le chat depuis votre espace habituel.')
+        const list = s.founder ? await call<Thread[]>('list', {}, adminToken) : []
+        const h = !s.founder || target ? await call<History>('history', { thread: target }, adminToken) : null
         if (!alive || scope.current !== generation) return
         setStatus(s); setThreads(list); setHistory(h); setError(''); setReady(true)
       } catch (e) {
@@ -66,9 +67,9 @@ export function HeartChat({ adminToken }: { adminToken?: string }) {
     void load()
     const timer = window.setInterval(() => { if (!document.hidden) void load() }, 5000)
     const resetAuth = () => { scope.current++; setStatus(null); setHistory(null); setThreads([]); setOlder([]); setMoreOlder(null); setDraft(''); setReady(false); setRefresh(n => n+1) }
-    if (!admin) window.addEventListener('cdc-auth-changed', resetAuth)
+    if (!expectedAdmin) window.addEventListener('cdc-auth-changed', resetAuth)
     return () => { alive = false; window.clearInterval(timer); window.removeEventListener('cdc-auth-changed', resetAuth) }
-  }, [admin, adminToken, target, refresh])
+  }, [autoRole, expectedAdmin, adminToken, target, refresh])
 
   useEffect(() => {
     let alive = true
@@ -131,11 +132,11 @@ export function HeartChat({ adminToken }: { adminToken?: string }) {
   const messages = [...new Map([...older, ...(history?.messages ?? [])].map(m => [m.id,m])).values()].sort((a,b) => a.id-b.id)
   return <section className="heart-chat" aria-label="Le Chat du Cœur">
     <div className="heart-chat-heading"><h1>Le Chat du Cœur</h1>{status && <span className="heart-chat-availability">{status.available ? 'Disponible' : 'Pas disponible actuellement'}</span>}</div>
-    {!admin && <><p>Un échange privé avec Anne-Laure. Écrivez à votre rythme ; les réponses ne sont pas immédiates.</p><p className="heart-chat-note">Ce chat n’est ni une consultation ni un service d’urgence. <a href="/aide">Besoin d’aide rapidement ?</a></p></>}
+    {!admin && (!autoRole || ready) && <><p>Un échange privé avec Anne-Laure. Écrivez à votre rythme ; les réponses ne sont pas immédiates.</p><p className="heart-chat-note">Ce chat n’est ni une consultation ni un service d’urgence. <a href="/aide">Besoin d’aide rapidement ?</a></p></>}
     {error && <p role="alert" className="heart-chat-error">{error} {!admin && !status && <a href="/compte">Mon compte</a>}</p>}
     {!ready && !error && <p role="status">Connexion…</p>}
     {ready && <button type="button" disabled={busy} onClick={()=>void togglePush()}>{pushActive?'Désactiver les notifications du chat':'Activer les notifications du chat'}</button>}
-    {ready && admin && <><button disabled={busy} onClick={() => void act('availability', { available: !status?.available })}>{status?.available ? 'Me rendre indisponible' : 'Me rendre disponible'}</button>
+    {ready && admin && <><h2>Messagerie de la fondatrice</h2><p>{threads.reduce((total,t)=>total+t.unread,0)} message(s) non lu(s)</p><button disabled={busy} onClick={() => void act('availability', { available: !status?.available })}>{status?.available ? 'Me rendre indisponible' : 'Me rendre disponible'}</button>
       <ul className="heart-chat-inbox">{threads.map(t => <li key={t.id}><button aria-pressed={selected === t.id} disabled={busy} onClick={() => { scope.current++; setHistory(null); setOlder([]); setMoreOlder(null); setDraft(''); request.current=null; setSelected(t.id) }}>{t.pseudo}{t.unread > 0 && <strong> · {t.unread} non lu{t.unread > 1 ? 's' : ''}</strong>}{t.closed && ' · Clôturé'}</button></li>)}</ul>{threads.length === 0 && <p>Aucune conversation pour le moment.</p>}</>}
     {ready && history && (!admin || selected) && <>
       {(moreOlder ?? history.older) && <button type="button" disabled={busy} onClick={() => void loadOlder()}>Messages précédents</button>}
