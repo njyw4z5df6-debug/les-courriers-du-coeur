@@ -1,9 +1,10 @@
 import { christmasCardsPath, isChristmasCardsSeason } from '../lib/christmasCards'
-import { ArrowRight, PenLine, UsersRound } from 'lucide-react'
+import { ArrowRight, MessageCircle, PenLine, UsersRound } from 'lucide-react'
 import { useEffect } from 'react'
 import { track } from '../lib/consentedAnalytics'
 import { categories } from '../data/categories'
 import { PublicLetters } from '../components/PublicLetters'
+import { heartChatEnabled } from '../components/HeartChat'
 import { DailyPositivePhrase } from '../components/DailyPositivePhrase'
 
 export function HomePage() {
@@ -34,6 +35,11 @@ export function HomePage() {
           <div className="cdc-actions">
             <a className="cdc-button cdc-button-primary" href="/ecrire" onClick={() => track("courrier_clic_accueil")}><PenLine size={17} /> Écrire sous un pseudonyme</a>
             <a className="cdc-button cdc-button-secondary" href="/#tous-les-courriers" onClick={(e) => { e.preventDefault(); document.getElementById('tous-les-courriers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>Lire les extraits</a>
+            {heartChatEnabled && <a className="cdc-button" href="/compte?chat=coeur" style={{background:'linear-gradient(135deg,#315e50,#234a3e)',color:'#fffcf5',border:'1px solid #b89a5c',borderRadius:8,minHeight:58,padding:'10px 14px',gap:12,boxSizing:'border-box',boxShadow:'0 4px 12px rgba(35,74,62,.18)',textAlign:'left'}}>
+              <MessageCircle size={25} strokeWidth={1.8} aria-hidden="true" style={{color:'#f4d28b',flexShrink:0}} />
+              <span style={{minWidth:0}}><strong style={{display:'block',fontSize:16,lineHeight:1.35,fontWeight:700}}>Le Chat du Cœur</strong><span style={{display:'block',fontSize:12,lineHeight:1.4,color:'#f9e9c9'}}>Échange privé avec Anne-Laure</span></span>
+              <ArrowRight size={19} aria-hidden="true" style={{color:'#f4d28b',flexShrink:0}} />
+            </a>}
           </div>
           {isChristmasCardsSeason() && <a href={christmasCardsPath} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,maxWidth:420,width:'100%',boxSizing:'border-box',margin:'16px auto 0',padding:'12px 16px',border:'1px solid #d6bd89',borderRadius:14,background:'#f8edda',color:'#34594a',textDecoration:'none',textAlign:'left'}}>
             <span aria-hidden="true" style={{fontSize:27,flexShrink:0}}>🎄</span>
@@ -48,7 +54,8 @@ export function HomePage() {
       <nav className="cafe-pillars" aria-label="Les espaces des Courriers du Cœur">
         <a href="/#tous-les-courriers"><strong>Les Courriers du Cœur</strong><small>Témoigner</small></a>
         <a href="/plumes"><strong>La Plume du Jour</strong><small>S’inspirer</small></a>
-        <a href="/cafe-du-coeur"><strong>Le Café du Cœur</strong><small>Échanger</small></a>
+        <a href="/cafe-du-coeur"><strong>Le Café du Cœur</strong><small>Échanger entre membres</small></a>
+        {heartChatEnabled && <a href="/compte?chat=coeur"><strong>Le Chat du Cœur</strong><small>Échanger en privé avec Anne-Laure</small></a>}
         <a href="/ressources"><strong>Les Ressources du Cœur</strong><small>Avancer</small></a>
       </nav>
 

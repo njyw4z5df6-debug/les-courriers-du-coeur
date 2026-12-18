@@ -27,6 +27,21 @@ export function saveUserSession(session: UserSession) {
 }
 
 export function clearUserSession() {
+  const previous = getUserSession()
+  // Retire uniquement l'inscription au chat, pas les notifications du Café.
+  // Le serveur vérifie l'appartenance de l'appareil à la session précédente.
+  if (previous && import.meta.env.VITE_HEART_CHAT_PREVIEW === 'true' && 'serviceWorker' in navigator) {
+    void (async () => {
+      const reg = await navigator.serviceWorker.getRegistration('/')
+      const sub = await reg?.pushManager.getSubscription()
+      if (!sub) return
+      await fetch(import.meta.env.VITE_SUPABASE_URL + '/rest/v1/rpc/heart_chat', {
+        method: 'POST', cache: 'no-store', keepalive: true,
+        headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: 'Bearer ' + previous.accessToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'push_off', data: { endpoint: sub.endpoint } }), signal: AbortSignal.timeout(5000),
+      })
+    })().catch(() => { /* Déconnexion locale même si le réseau est indisponible. */ })
+  }
   localStorage.removeItem(SESSION_KEY)
   window.dispatchEvent(new Event('cdc-auth-changed'))
 }

@@ -1,3 +1,4 @@
+import { heartChatEnabled } from './HeartChat'
 import { christmasCardsPath, isChristmasCardsSeason } from '../lib/christmasCards'
 import { Menu, PenLine, UserRound, X, LifeBuoy } from 'lucide-react'
 import { useState } from 'react'
@@ -47,6 +48,7 @@ export function Header() {
         {links.map(([label, id]) => <a href={'/#' + id} key={id} onClick={(e) => { e.preventDefault(); goToSection(id) }}>{label}</a>)}
         <a href="/plumes" onClick={() => setOpen(false)}>La Plume du Jour</a>
         {isChristmasCardsSeason() && <a href={christmasCardsPath} onClick={() => setOpen(false)}>La Petite Douceur de Noël</a>}
+        {heartChatEnabled && <a href="/compte?chat=coeur" onClick={() => setOpen(false)}>Le Chat du Cœur</a>}
         <a href="/compte" onClick={() => setOpen(false)}><UserRound size={15} /> Mon compte</a>
         <a className="nav-write" href="/ecrire" onClick={() => setOpen(false)}><PenLine size={16} /> Écrire mon courrier</a>
       </nav>

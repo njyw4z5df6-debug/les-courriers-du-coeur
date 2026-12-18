@@ -1,3 +1,4 @@
+import { HeartChat, heartChatEnabled } from '../components/HeartChat'
 import { courrierPhotosEnabled } from '../lib/courrierPhotos'
 import { CourrierPhoto } from '../components/CourrierPhoto'
 import { AdminCafe } from '../components/AdminCafe'
@@ -357,6 +358,7 @@ export function ModerationPage() {
           </div>
         </section>
 
+        {heartChatEnabled && <HeartChat key={token} adminToken={token} />}
         <AdminCafe key={token} token={token} />
 
         <section aria-label="Notifications administrateur" style={{margin:'0 0 24px',padding:20,border:'1px solid #e8d5c7',borderRadius:18}}>
