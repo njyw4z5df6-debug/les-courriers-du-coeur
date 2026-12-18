@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ConsentedAnalytics } from './components/ConsentedAnalytics'
 import { HelpPage } from './pages/HelpPage'
 import { AudienceMeasurement } from './components/AudienceMeasurement'
@@ -14,7 +14,7 @@ import { SearchArticlePage } from './pages/SearchArticlePage'
 import searchArticles from './data/searchArticles.json'
 import { SearchGuidePage, searchGuides } from './pages/SearchGuidePage'
 import cafePage from './data/cafePage.json'
-import { getUserSession } from './lib/userAuth'
+import { getFreshUserSession, getUserSession } from './lib/userAuth'
 import { Cafe } from './components/Cafe'
 import { HeartChat, heartChatEnabled } from './components/HeartChat'
 import { DailyPlume } from './components/DailyPlume'
@@ -24,7 +24,7 @@ export default function App() {
   const [audienceSettings, setAudienceSettings] = useState(false)
   const openAudienceSettings = () => setAudienceSettings(true)
   if (heartChatEnabled && path === '/compte' && new URLSearchParams(window.location.search).get('chat') === 'coeur') {
-    return <><Header /><main><HeartChat /><p style={{textAlign:"center"}}><a href="/compte">Retour à mon compte</a></p></main></>
+    return <><Header /><HeartChatPreview /></>
   }
   return <>
     <Page path={path} onAudienceSettings={openAudienceSettings} />
@@ -34,6 +34,33 @@ export default function App() {
       <AudienceMeasurement path={path} settingsOpen={audienceSettings} onClose={() => setAudienceSettings(false)} />
     </>}
   </>
+}
+
+function HeartChatPreview() {
+  const [session, setSession] = useState(getUserSession())
+  const [ready, setReady] = useState(false)
+  const founder = new URLSearchParams(window.location.search).get('role') === 'fondateur'
+  useEffect(() => {
+    let alive = true
+    const sync = () => {
+      if (!alive) return
+      setSession(getUserSession())
+      setReady(true)
+    }
+    window.addEventListener('cdc-auth-changed', sync)
+    void getFreshUserSession().then(fresh => {
+      if (alive) { setSession(fresh); setReady(true) }
+    })
+    return () => { alive = false; window.removeEventListener('cdc-auth-changed', sync) }
+  }, [])
+  if (!ready) return <main><p>Vérification de la connexion…</p></main>
+  // Ce paramètre ne donne aucun droit : le serveur vérifie le rôle fondateur
+  // pour chaque lecture et écriture. Aucun accès à l'administration générale.
+  return <div>
+    <p style={{textAlign:'center'}}>Aperçu de test — n’utilisez que des données fictives.</p>
+    {!session ? <AccountPage /> : <HeartChat key={session.email + String(founder)} adminToken={founder ? session.accessToken : undefined} />}
+    <p style={{textAlign:'center'}}><a href="/compte">Retour à mon compte</a></p>
+  </div>
 }
 
 function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: () => void }) {
@@ -97,3 +124,4 @@ function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: 
     </>
   )
 }
+
