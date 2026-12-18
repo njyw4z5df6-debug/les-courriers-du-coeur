@@ -24,9 +24,10 @@ select set_config('request.jwt.claims','{"sub":"c1000000-0000-4000-8000-00000000
 do $$ declare h jsonb; begin
  perform public.heart_chat('send','{"body":"Message fictif A","request_id":"c2000000-0000-4000-8000-000000000001"}');
  perform public.heart_chat('send','{"body":"Message fictif A","request_id":"c2000000-0000-4000-8000-000000000001"}');
- perform public.heart_chat('send_voice','{"encoded":"GkXfowAAAAA=","mime":"audio/webm","request_id":"c2000000-0000-4000-8000-000000000002"}');
+ perform public.heart_chat('send_voice','{"encoded":"GkXfowAAAAA=","mime":"audio/webm","transcript":"Transcription fictive A","request_id":"c2000000-0000-4000-8000-000000000002"}');
  h:=public.heart_chat('history','{}');
  if jsonb_array_length(h->'messages')<>2 then raise exception 'Idempotence ou vocal invalide'; end if;
+ if h->'messages'->1->>'transcript' is distinct from 'Transcription fictive A' then raise exception 'Transcription membre absente'; end if;
  if h::text like '%GkXfow%' then raise exception 'Audio exposé dans historique'; end if;
  perform set_config('fixture.heart_thread',h->>'thread',true);
  perform set_config('fixture.heart_audio',h->'messages'->1->>'id',true);
@@ -35,6 +36,7 @@ do $$ declare h jsonb; begin
  begin perform 1 from heart_chat_private.messages;raise exception 'Table accessible';exception when insufficient_privilege then null;end;
  begin perform public.heart_chat_claim_push();raise exception 'File push accessible';exception when insufficient_privilege then null;end;
  begin perform public.heart_chat('availability','{"available":true}');raise exception 'Disponibilité modifiable';exception when insufficient_privilege or invalid_parameter_value then null;end;
+ begin perform public.heart_chat('send_voice',jsonb_build_object('encoded','GkXfowAAAAA=','mime','audio/webm','transcript',repeat('x',2001),'request_id','c2000000-0000-4000-8000-000000000009'));raise exception 'Transcription trop longue acceptée';exception when invalid_parameter_value then null;end;
  begin perform public.heart_chat('send_voice','{"encoded":"AAAAAAAAAAA=","mime":"audio/webm","request_id":"c2000000-0000-4000-8000-000000000003"}');raise exception 'Mauvais format accepté';exception when invalid_parameter_value then null;end;
 end $$;
 select set_config('request.jwt.claim.sub','c1000000-0000-4000-8000-000000000002',true);
@@ -59,9 +61,10 @@ select set_config('request.jwt.claim.sub','c1000000-0000-4000-8000-000000000003'
 select set_config('request.jwt.claims','{"sub":"c1000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
 do $$ declare h jsonb; begin
  h:=public.heart_chat('list','{}');
- if jsonb_array_length(h)<>2 or h::text like '%Message fictif%' then raise exception 'Boîte fondateur invalide';end if;
+ if jsonb_array_length(h)<>2 or h::text like '%Transcription fictive%' or h::text like '%Message fictif%' then raise exception 'Boîte fondateur invalide';end if;
  h:=public.heart_chat('history',jsonb_build_object('thread',current_setting('fixture.heart_thread')));
  if jsonb_array_length(h->'messages')<>2 then raise exception 'Accès fondateur invalide';end if;
+ if h->'messages'->1->>'transcript' is distinct from 'Transcription fictive A' then raise exception 'Transcription fondatrice absente';end if;
  perform public.heart_chat('close',jsonb_build_object('thread',current_setting('fixture.heart_thread')));
 end $$;
 reset role;
