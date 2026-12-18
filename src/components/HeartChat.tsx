@@ -5,7 +5,7 @@ import { HeartVoiceRecorder, HeartVoicePlayer } from './HeartVoice'
 import { registerHeartPush, currentHeartPushEndpoint } from '../lib/heartChatPush'
 
 export const heartChatEnabled = import.meta.env.VITE_HEART_CHAT_PREVIEW === 'true'
-type Message = { id: number; from_founder: boolean; body: string; sent_at: string; voice: boolean }
+type Message = { id: number; from_founder: boolean; body: string; sent_at: string; voice: boolean; transcript?: string|null }
 type History = { messages: Message[]; closed: boolean; older: boolean; thread: string | null }
 type Thread = { id: string; pseudo: string; unread: number; closed: boolean; updated_at: string }
 type Status = { available: boolean; founder: boolean; thread: string | null; unread: number }
@@ -142,7 +142,7 @@ export function HeartChat({ adminToken, autoRole = false }: { adminToken?: strin
       {(moreOlder ?? history.older) && <button type="button" disabled={busy} onClick={() => void loadOlder()}>Messages précédents</button>}
       <div className="heart-chat-messages" role="log" aria-live="polite">
         {messages.length === 0 && <p>Votre conversation commence ici.</p>}
-        {messages.map(m => <article key={m.id} className={m.from_founder === admin ? 'heart-chat-mine' : 'heart-chat-other'}><small>{m.from_founder ? 'Anne-Laure' : admin ? 'Membre' : 'Vous'} · {new Date(m.sent_at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</small>{m.voice ? <HeartVoicePlayer load={()=>call<{encoded:string;mime:string}>('voice',{thread:target,message:m.id},adminToken)}/> : <p>{m.body}</p>}</article>)}
+        {messages.map(m => <article key={m.id} className={m.from_founder === admin ? 'heart-chat-mine' : 'heart-chat-other'}><small>{m.from_founder ? 'Anne-Laure' : admin ? 'Membre' : 'Vous'} · {new Date(m.sent_at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</small>{m.voice ? <HeartVoicePlayer transcript={m.transcript} load={()=>call<{encoded:string;mime:string}>('voice',{thread:target,message:m.id},adminToken)}/> : <p>{m.body}</p>}</article>)}
       </div>
       {newest && ((!admin && (status?.unread ?? 0) > 0) || (admin && threads.some(t => t.id === selected && t.unread > 0))) && <button type="button" disabled={busy} onClick={() => void act('read', { seen: newest })}>Marquer comme lu</button>}
       {history.closed ? <button disabled={busy} onClick={() => void act('reopen')}>Rouvrir la conversation</button> : <form onSubmit={e => { e.preventDefault(); void send() }}>
@@ -154,3 +154,4 @@ export function HeartChat({ adminToken, autoRole = false }: { adminToken?: strin
     </>}
   </section>
 }
+
