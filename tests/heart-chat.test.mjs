@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { encodeVoice,decodeVoice,voiceMime,maxVoiceBytes } from '../src/lib/heartChatMedia.ts'
+import { encodeVoice,decodeVoice,voiceMime,maxVoiceBytes,startHeartRecorder,voiceCaptureError } from '../src/lib/heartChatMedia.ts'
 import { dispatchHeartChat } from '../supabase/functions/cafe-push/heart-chat.ts'
 const samples={
  'audio/webm':Uint8Array.of(26,69,223,163,0,0,0,0),
@@ -71,4 +71,38 @@ test('SQL returns uninterrupted base64 for real recordings',()=>{
  assert.ok(sql.includes("replace(encode(voice,'base64'),chr(10),'')"))
  const bytes=new Uint8Array(4096); bytes.set(samples['audio/mp4']);
  assert.equal(decodeVoice(encodeVoice(bytes),'audio/mp4').size,4096)
+})
+
+
+test('Safari recorder retries if bitrate option fails, starts without timeslice',()=>{
+ const calls=[]
+ class Recorder {
+   static isTypeSupported(type){return type==='audio/mp4'}
+   constructor(_stream,options){calls.push(options);if(options.audioBitsPerSecond)throw new Error('unsupported bitrate');this.state='inactive'}
+   start(...args){assert.equal(args.length,0);assert.equal(typeof this.onstop,'function');this.state='recording'}
+ }
+ const rec=startHeartRecorder({},r=>{r.onstop=()=>{}},Recorder)
+ assert.equal(rec.state,'recording');assert.deepEqual(calls,[{mimeType:'audio/mp4',audioBitsPerSecond:64000},{mimeType:'audio/mp4'}])
+})
+test('recorder uses browser default if no known MIME is supported',()=>{
+ class Recorder {
+   static isTypeSupported(){return false}
+   constructor(_stream,opts){if(Object.keys(opts).length)throw new Error('unsupported');this.state='inactive'}
+   start(){this.state='recording'}
+ }
+ assert.equal(startHeartRecorder({},()=>{},Recorder).state,'recording')
+})
+test('recorder retries after a synchronous start failure',()=>{
+ const candidates=[]
+ class Recorder {
+   static isTypeSupported(type){return type==='audio/mp4'}
+   constructor(_stream,opts){this.opts=opts;this.state='inactive';candidates.push(this)}
+   start(){if(this.opts.audioBitsPerSecond)throw new Error('start failed');this.state='recording'}
+ }
+ assert.equal(startHeartRecorder({},r=>{r.ondataavailable=()=>{}},Recorder).state,'recording')
+ assert.equal(candidates[0].ondataavailable,null)
+})
+test('microphone permission and busy errors have useful French diagnostics',()=>{
+ assert.match(voiceCaptureError(new DOMException('Denied','NotAllowedError')), /autorisez le micro/)
+ assert.match(voiceCaptureError(new DOMException('Busy','NotReadableError')), /occupé/)
 })
