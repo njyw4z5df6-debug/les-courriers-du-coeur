@@ -109,6 +109,13 @@ declare
  endpoint_value text;
  recipient_id uuid;
 begin
+ -- La désinscription reste possible même après expiration des droits ou désactivation du chat.
+ if action='push_off' and me is not null then
+   endpoint_value := data->>'endpoint';
+   if endpoint_value is null or length(endpoint_value)>2048 then raise exception 'Appareil invalide.' using errcode='22023'; end if;
+   delete from heart_chat_private.devices where endpoint=endpoint_value and owner_id=me;
+   return '{}'::jsonb;
+ end if;
  select * into cfg from heart_chat_private.settings where id;
  select * into account from auth.users where id=me and not is_anonymous and email_confirmed_at is not null;
  if account.id is null or cfg.enabled is distinct from true or cfg.founder is null then
@@ -125,13 +132,11 @@ begin
    end if;
  end if;
 
- if action in ('push_on','push_off','push_status') then
+ if action in ('push_on','push_status') then
    endpoint_value := data->>'endpoint';
    if endpoint_value is null or length(endpoint_value)>2048 then raise exception 'Appareil invalide.' using errcode='22023'; end if;
    if action='push_status' then
      return jsonb_build_object('active',exists(select 1 from heart_chat_private.devices where endpoint=endpoint_value and owner_id=me));
-   elsif action='push_off' then
-     delete from heart_chat_private.devices where endpoint=endpoint_value and owner_id=me;
    else
      if endpoint_value !~ '^https://(fcm[.]googleapis[.]com|updates[.]push[.]services[.]mozilla[.]com|web[.]push[.]apple[.]com|[a-z0-9.-]+[.]push[.]apple[.]com|[a-z0-9.-]+[.]notify[.]windows[.]com)/[^[:space:]#]+$'
        or coalesce(data->>'p256dh','') !~ '^[A-Za-z0-9_-]{80,100}$'
