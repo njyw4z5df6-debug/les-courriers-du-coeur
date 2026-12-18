@@ -14,7 +14,7 @@ import { SearchArticlePage } from './pages/SearchArticlePage'
 import searchArticles from './data/searchArticles.json'
 import { SearchGuidePage, searchGuides } from './pages/SearchGuidePage'
 import cafePage from './data/cafePage.json'
-import { getFreshUserSession, getUserSession } from './lib/userAuth'
+import { clearUserSession, getFreshUserSession, getUserSession } from './lib/userAuth'
 import { Cafe } from './components/Cafe'
 import { HeartChat, heartChatEnabled } from './components/HeartChat'
 import { DailyPlume } from './components/DailyPlume'
@@ -39,7 +39,6 @@ export default function App() {
 function HeartChatPreview() {
   const [session, setSession] = useState(getUserSession())
   const [ready, setReady] = useState(false)
-  const founder = new URLSearchParams(window.location.search).get('role') === 'fondateur'
   useEffect(() => {
     let alive = true
     const sync = () => {
@@ -54,11 +53,16 @@ function HeartChatPreview() {
     return () => { alive = false; window.removeEventListener('cdc-auth-changed', sync) }
   }, [])
   if (!ready) return <main><p>Vérification de la connexion…</p></main>
-  // Ce paramètre ne donne aucun droit : le serveur vérifie le rôle fondateur
-  // pour chaque lecture et écriture. Aucun accès à l'administration générale.
+  // Le serveur identifie le rôle du compte connecté, sans paramètre d’URL.
   return <div>
     <p style={{textAlign:'center'}}>Aperçu de test — n’utilisez que des données fictives.</p>
-    {!session ? <AccountPage /> : <HeartChat key={session.email + String(founder)} adminToken={founder ? session.accessToken : undefined} />}
+    {!session ? <AccountPage /> : <>
+      <div style={{textAlign:'center',padding:'8px 16px'}}>
+        <p>Compte connecté : <strong>{session.pseudo}</strong></p>
+        <button className="button button-secondary" type="button" onClick={() => clearUserSession()}>Changer de compte</button>
+      </div>
+      <HeartChat key={session.email} autoRole />
+    </>}
     <p style={{textAlign:'center'}}><a href="/compte">Retour à mon compte</a></p>
   </div>
 }
