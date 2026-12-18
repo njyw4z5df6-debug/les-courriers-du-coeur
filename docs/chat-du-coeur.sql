@@ -204,7 +204,7 @@ begin
    return result;
  when 'voice' then
    seen_id := (data->>'message')::bigint;
-   select jsonb_build_object('encoded',encode(voice,'base64'),'mime',voice_mime) into result
+   select jsonb_build_object('encoded',replace(encode(voice,'base64'),chr(10),''),'mime',voice_mime) into result
      from heart_chat_private.messages where thread_id=t.id and id=seen_id and voice is not null;
    if result is null then raise exception 'Message vocal introuvable.' using errcode='42501'; end if;
    return result;
