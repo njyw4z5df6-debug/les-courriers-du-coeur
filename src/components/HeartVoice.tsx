@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { decodeVoice, encodeVoice, maxVoiceBytes, maxVoiceMs, voiceMime, startHeartRecorder, voiceCaptureError } from '../lib/heartChatMedia'
+import { decodeVoice, encodeVoice, maxVoiceBytes, maxVoiceMs, voiceMime, startHeartRecorder, voiceCaptureError, transcribeHeartVoice } from '../lib/heartChatMedia'
 
 type Voice = { encoded: string; mime: string }
-export function HeartVoiceRecorder({ disabled, onSend }: { disabled: boolean; onSend: (voice: Voice & {request_id:string}) => Promise<boolean> }) {
+export function HeartVoiceRecorder({ disabled, onSend }: { disabled: boolean; onSend: (voice: Voice & {request_id:string;transcript?:string}) => Promise<boolean> }) {
   const [recording,setRecording]=useState(false)
   const [starting,setStarting]=useState(false)
   const [finishing,setFinishing]=useState(false)
   const [preview,setPreview]=useState<{blob:Blob;url:string;id:string}|null>(null)
   const [error,setError]=useState('')
+  const [transcript,setTranscript]=useState('')
+  const [transcribing,setTranscribing]=useState(false)
+  const [transcriptionStatus,setTranscriptionStatus]=useState('')
+  const transcription=useRef<AbortController|null>(null)
   const recorder=useRef<MediaRecorder|null>(null)
   const stream=useRef<MediaStream|null>(null)
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null)
@@ -18,6 +22,7 @@ export function HeartVoiceRecorder({ disabled, onSend }: { disabled: boolean; on
     live.current=true
     return ()=>{
       live.current=false
+      transcription.current?.abort()
       if(timer.current) clearTimeout(timer.current)
       if(stopWatchdog.current) clearTimeout(stopWatchdog.current)
       if(recorder.current && recorder.current.state!=='inactive') { recorder.current.onstop=null; recorder.current.ondataavailable=null; recorder.current.onerror=null; try { recorder.current.stop() } catch { /* already stopped */ } }
@@ -25,7 +30,23 @@ export function HeartVoiceRecorder({ disabled, onSend }: { disabled: boolean; on
       if(objectUrl.current) URL.revokeObjectURL(objectUrl.current)
     }
   },[])
+  function cancelTranscription(){
+    transcription.current?.abort();transcription.current=null;setTranscribing(false)
+  }
+  async function transcribe(blob:Blob){
+    cancelTranscription()
+    const controller=new AbortController()
+    transcription.current=controller;setTranscribing(true);setTranscript('')
+    const active=()=>live.current&&transcription.current===controller&&!controller.signal.aborted
+    setTranscriptionStatus('Préparation de la transcription…')
+    try{
+      const text=await transcribeHeartVoice(blob,controller.signal,status=>{if(active())setTranscriptionStatus(status)})
+      if(active()){setTranscript(text);setTranscriptionStatus(text?'Relisez et corrigez le texte avant l’envoi.':'Aucun mot reconnu. Vous pouvez saisir le texte vous-même.')}
+    }catch{if(active())setTranscriptionStatus('Transcription automatique indisponible. Vous pouvez saisir le texte ou envoyer le vocal seul.')}
+    finally{if(active()){setTranscribing(false);transcription.current=null}}
+  }
   function clear(){
+    cancelTranscription();setTranscript('');setTranscriptionStatus('')
     if(objectUrl.current) URL.revokeObjectURL(objectUrl.current)
     objectUrl.current=null;setPreview(null)
   }
@@ -88,7 +109,7 @@ export function HeartVoiceRecorder({ disabled, onSend }: { disabled: boolean; on
             for(const type of types){try{blob=decodeVoice(encoded,type);break}catch{/* try correct container */}}
             if(!live.current)return
             if(!blob){setError('Le navigateur a produit un fichier vocal illisible. Réessayez dans Safari.');return}
-            const url=URL.createObjectURL(blob);objectUrl.current=url;setPreview({blob,url,id:crypto.randomUUID()})
+            const url=URL.createObjectURL(blob);objectUrl.current=url;setPreview({blob,url,id:crypto.randomUUID()});void transcribe(blob)
           } catch {if(live.current)setError('Impossible de préparer le vocal. Réessayez.')}
           finally {if(live.current)setFinishing(false)}
         }
@@ -99,20 +120,20 @@ export function HeartVoiceRecorder({ disabled, onSend }: { disabled: boolean; on
     finally{if(live.current)setStarting(false)}
   }
   async function send(){
-    if(!preview||disabled)return
+    if(!preview||disabled||transcribing)return
     try{
       const encoded=encodeVoice(new Uint8Array(await preview.blob.arrayBuffer()))
-      if(live.current&&await onSend({encoded,mime:preview.blob.type,request_id:preview.id}))clear()
+      if(live.current&&await onSend({encoded,mime:preview.blob.type,request_id:preview.id,transcript:transcript.trim()||undefined}))clear()
     }catch(e){if(live.current)setError(e instanceof Error?e.message:'Envoi impossible.')}
   }
   return <div className="heart-voice">
     {recording?<button type="button" disabled={finishing} onClick={stop}>{finishing?"Préparation du vocal…":"Arrêter l’enregistrement"}</button>:<button type="button" disabled={disabled||starting||finishing} onClick={()=>void start()}>{finishing?"Préparation du vocal…":starting?"Ouverture du micro…":"Enregistrer un vocal (30 s max.)"}</button>}
     {recording&&!finishing&&<span role="status">Micro ouvert — parlez maintenant.</span>}
-    {preview&&<><audio controls preload="metadata" src={preview.url}/><button type="button" disabled={disabled} onClick={()=>void send()}>Envoyer le vocal</button><button type="button" disabled={disabled} onClick={clear}>Supprimer le brouillon</button></>}
+    {preview&&<><audio controls preload="metadata" src={preview.url}/>{transcriptionStatus&&<p role="status">{transcriptionStatus}</p>}{transcribing?<button type="button" onClick={()=>{cancelTranscription();setTranscriptionStatus('Transcription ignorée. Vous pouvez envoyer le vocal seul ou écrire le texte.')}}>Passer la transcription</button>:<><label>Transcription du vocal<textarea aria-label="Transcription du vocal" value={transcript} onChange={e=>setTranscript(e.target.value)} maxLength={2000} rows={3} disabled={disabled} placeholder="Texte facultatif à relire avant l’envoi"/></label><button type="button" disabled={disabled} onClick={()=>void send()}>{transcript.trim()?'Envoyer le vocal et le texte':'Envoyer le vocal'}</button></>}<button type="button" disabled={disabled} onClick={clear}>Supprimer le brouillon</button></>}
     {error&&<p role="alert">{error}</p>}
   </div>
 }
-export function HeartVoicePlayer({ load }: {load:()=>Promise<Voice>}) {
+export function HeartVoicePlayer({ load, transcript }: {load:()=>Promise<Voice>;transcript?:string|null}) {
   const [url,setUrl]=useState<string|null>(null)
   const [loading,setLoading]=useState(false)
   const [error,setError]=useState('')
@@ -130,5 +151,5 @@ export function HeartVoicePlayer({ load }: {load:()=>Promise<Voice>}) {
     }catch(e){if(live.current)setError(e instanceof Error?e.message:'Vocal indisponible.')}
     finally{if(live.current)setLoading(false)}
   }
-  return <div className="heart-voice">{url?<audio controls preload="metadata" src={url}/>:<button type="button" disabled={loading} onClick={()=>void play()}>{loading?'Chargement…':'Écouter le vocal'}</button>}{error&&<p role="alert">{error}</p>}</div>
+  return <div className="heart-voice">{url?<audio controls preload="metadata" src={url}/>:<button type="button" disabled={loading} onClick={()=>void play()}>{loading?'Chargement…':'Écouter le vocal'}</button>}{transcript&&<div><small>Transcription du vocal</small><p>{transcript}</p></div>}{error&&<p role="alert">{error}</p>}</div>
 }
