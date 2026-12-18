@@ -26,6 +26,7 @@ create table heart_chat_private.messages (
  thread_id uuid not null references heart_chat_private.threads(id) on delete cascade,
  from_founder boolean not null,
  body text not null check(char_length(body) between 1 and 2000),
+ transcript text check (transcript is null or (voice is not null and char_length(transcript) between 1 and 2000)),
  voice bytea check(octet_length(voice) between 1 and 524288),
  voice_mime text check(voice_mime in ('audio/webm','audio/mp4','audio/ogg')),
  check ((voice is null) = (voice_mime is null)),
@@ -98,6 +99,7 @@ declare
  access_kind text;
  target uuid;
  body_text text;
+ transcript_text text;
  request_key uuid;
  before_id bigint;
  seen_id bigint;
@@ -198,7 +200,7 @@ begin
      'older',coalesce(min(q.id)>(select min(id) from heart_chat_private.messages where thread_id=t.id),false),
      'closed',t.closed,'thread',t.id)
    into result from (
-     select id,from_founder,body,sent_at,(voice is not null) as voice from heart_chat_private.messages
+     select id,from_founder,body,transcript,sent_at,(voice is not null) as voice from heart_chat_private.messages
      where thread_id=t.id and (before_id is null or id<before_id) order by id desc limit 60
    ) q;
    return result;
@@ -235,6 +237,9 @@ begin
        or (audio_mime='audio/mp4' and substring(audio_bytes from 5 for 4)=decode('66747970','hex'))
        or (audio_mime='audio/ogg' and substring(audio_bytes from 1 for 4)=decode('4f676753','hex'))
      ) then raise exception 'Format vocal invalide.' using errcode='22023'; end if;
+     if data ? 'transcript' and jsonb_typeof(data->'transcript') not in ('string','null') then raise exception 'Transcription invalide.' using errcode='22023'; end if;
+     transcript_text:=nullif(btrim(coalesce(data->>'transcript','')),'');
+     if char_length(transcript_text)>2000 then raise exception 'Transcription trop longue.' using errcode='22023'; end if;
      body_text:='Message vocal';
    else body_text:=btrim(coalesce(data->>'body','')); end if;
    request_key:=(data->>'request_id')::uuid;
@@ -247,8 +252,8 @@ begin
    if not is_founder and (select count(*) from heart_chat_private.messages m where m.thread_id=t.id and not m.from_founder and m.sent_at>clock_timestamp()-interval '1 day')>=50 then
      raise exception 'Limite de messages atteinte pour aujourd’hui.' using errcode='22023';
    end if;
-   insert into heart_chat_private.messages(thread_id,from_founder,body,request_id,voice,voice_mime)
-     values(t.id,is_founder,body_text,request_key,audio_bytes,audio_mime) returning id into new_id;
+   insert into heart_chat_private.messages(thread_id,from_founder,body,request_id,voice,voice_mime,transcript)
+     values(t.id,is_founder,body_text,request_key,audio_bytes,audio_mime,transcript_text) returning id into new_id;
    recipient_id:=case when is_founder then t.member_id else cfg.founder end;
    if heart_chat_private.recipient_allowed(recipient_id) then
      insert into heart_chat_private.deliveries(endpoint,recipient,message_id)
@@ -309,3 +314,4 @@ language sql security invoker set search_path='' as $$ select heart_chat_private
 revoke all on function public.heart_chat_claim_push(),public.heart_chat_finish_push(bigint) from public,anon,authenticated,service_role;
 grant execute on function public.heart_chat_claim_push(),public.heart_chat_finish_push(bigint) to service_role;
 commit;
+
