@@ -60,3 +60,71 @@ export function voiceCaptureError(error: unknown): string {
   if (name === 'NotReadableError' || name === 'AbortError' || name === 'TrackStartError') return 'Le micro est occupé ou inaccessible. Fermez les autres applications utilisant le micro, puis réessayez.'
   return error instanceof Error ? error.message : 'Micro indisponible. Réessayez dans Safari.'
 }
+
+
+// Decode the already recorded audio locally. Only the French acoustic model
+// is downloaded; the recording never goes to a speech recognition provider.
+export async function transcribeHeartVoice(blob: Blob, signal: AbortSignal, status: (text: string) => void): Promise<string> {
+  const { Model } = await import('vosk-browser')
+  signal.throwIfAborted()
+  const decoded = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await blob.arrayBuffer())
+  signal.throwIfAborted()
+  if (decoded.duration > 32) throw new Error('Vocal trop long.')
+  const mono = new Float32Array(decoded.length)
+  for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
+    const samples = decoded.getChannelData(channel)
+    for (let i = 0; i < mono.length; i++) mono[i] += samples[i] / decoded.numberOfChannels
+  }
+  status('Préparation de la transcription française (environ 40 Mo la première fois)…')
+  const model = new Model(new URL('/dictee/vosk-model-small-fr-0.22.tar.gz', location.origin).href, -2)
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const finish = (error?: Error) => {
+        clearTimeout(timer); signal.removeEventListener('abort', abort)
+        if (error) reject(error); else resolve()
+      }
+      const abort = () => finish(new Error('Transcription annulée'))
+      const timer = setTimeout(() => finish(new Error('Modèle indisponible')), 120000)
+      signal.addEventListener('abort', abort, { once: true })
+      if (signal.aborted) { abort(); return }
+      model.on('load', event => finish(event.event === 'load' && event.result ? undefined : new Error('Modèle indisponible')))
+      model.on('error', () => finish(new Error('Modèle indisponible')))
+    })
+    signal.throwIfAborted()
+    status('Transcription du vocal en cours…')
+    const recognizer = new model.KaldiRecognizer(decoded.sampleRate)
+    try {
+      return await new Promise<string>((resolve, reject) => {
+        const words: string[] = []
+        let offset = 0
+        let finalizing = false
+        let done = false
+        const finish = (error?: Error) => {
+          if (done) return
+          done = true; clearTimeout(timer); signal.removeEventListener('abort', abort)
+          if (error) reject(error); else resolve(words.join(' ').trim().slice(0,2000))
+        }
+        const abort = () => finish(new Error('Transcription annulée'))
+        const timer = setTimeout(() => finish(new Error('Transcription trop longue')), 90000)
+        const next = () => {
+          if (done) return
+          if (offset >= mono.length) { finalizing = true; recognizer.retrieveFinalResult(); return }
+          const end = Math.min(offset + 4096, mono.length)
+          const block = mono.slice(offset, end); offset = end
+          recognizer.acceptWaveformFloat(block, decoded.sampleRate)
+        }
+        signal.addEventListener('abort', abort, { once:true })
+        if (signal.aborted) { abort(); return }
+        recognizer.on('result', message => {
+          if (done || message.event !== 'result') return
+          if (message.result.text) words.push(message.result.text)
+          if (finalizing) finish(); else next()
+        })
+        recognizer.on('partialresult', () => { if (!finalizing) next() })
+        recognizer.on('error', () => finish(new Error('Transcription indisponible')))
+        model.on('error', () => finish(new Error('Transcription indisponible')))
+        next()
+      })
+    } finally { recognizer.remove() }
+  } finally { model.terminate() }
+}
