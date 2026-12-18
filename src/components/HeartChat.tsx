@@ -20,6 +20,7 @@ async function call<T>(action: string, data: Record<string, unknown>, adminToken
     body: JSON.stringify({ action, data }), signal: AbortSignal.timeout(10000),
   })
   const value = await response.json().catch(() => null)
+  if (response.status === 401) throw new Error('Votre session a expiré. Déconnectez-vous puis reconnectez-vous.')
   if (!response.ok) throw new Error(['42501','22023'].includes(value?.code) && typeof value?.message === 'string' ? value.message : 'Le chat est momentanément indisponible. Réessayez.')
   return value as T
 }
@@ -53,7 +54,7 @@ export function HeartChat({ adminToken, autoRole = false }: { adminToken?: strin
       try {
         const s = await call<Status>('status', {}, adminToken)
         if (!alive || scope.current !== generation) return
-        if (!autoRole && s.founder !== expectedAdmin) throw new Error('Ouvrez le chat depuis votre espace habituel.')
+        if (!autoRole && s.founder !== expectedAdmin) throw new Error(expectedAdmin ? 'Ce compte ne correspond pas au compte fondatrice autorisé. Déconnectez-vous puis reconnectez-vous avec votre compte administrateur.' : 'Ouvrez le chat depuis votre espace habituel.')
         const list = s.founder ? await call<Thread[]>('list', {}, adminToken) : []
         const h = !s.founder || target ? await call<History>('history', { thread: target }, adminToken) : null
         if (!alive || scope.current !== generation) return
@@ -137,8 +138,22 @@ export function HeartChat({ adminToken, autoRole = false }: { adminToken?: strin
     {error && <p role="alert" className="heart-chat-error">{error} {!admin && !status && <a href="/compte">Mon compte</a>}</p>}
     {!ready && !error && <p role="status">Connexion…</p>}
     {ready && heartChatPreview && <button type="button" disabled={busy} onClick={()=>void togglePush()}>{pushActive?'Désactiver les notifications du chat':'Activer les notifications du chat'}</button>}
-    {ready && admin && <><h2>Messagerie de la fondatrice</h2><p>{threads.reduce((total,t)=>total+t.unread,0)} message(s) non lu(s)</p><button disabled={busy} onClick={() => void act('availability', { available: !status?.available })}>{status?.available ? 'Me rendre indisponible' : 'Me rendre disponible'}</button>
-      <ul className="heart-chat-inbox">{threads.map(t => <li key={t.id}><button aria-pressed={selected === t.id} disabled={busy} onClick={() => { scope.current++; setHistory(null); setOlder([]); setMoreOlder(null); setDraft(''); request.current=null; setSelected(t.id) }}>{t.pseudo}{t.unread > 0 && <strong> · {t.unread} non lu{t.unread > 1 ? 's' : ''}</strong>}{t.closed && ' · Clôturé'}</button></li>)}</ul>{threads.length === 0 && <p>Aucune conversation pour le moment.</p>}</>}
+    {admin && <div className="heart-chat-admin-tools">
+      <button type="button" disabled={busy} onClick={() => setRefresh(n => n+1)}>↻ Actualiser</button>
+      {ready && <button type="button" disabled={busy} onClick={() => void act('availability', { available: !status?.available })}>{status?.available ? 'Me rendre indisponible' : 'Me rendre disponible'}</button>}
+    </div>}
+    {ready && admin && <div className="heart-chat-admin-inbox">
+      <h2>Boîte de réception</h2>
+      <p role="status">{threads.reduce((total,t)=>total+t.unread,0)} nouveau(x) message(s) · {threads.length} conversation(s)</p>
+      {threads.length === 0 ? <div className="heart-chat-empty"><strong>Aucun membre ne vous a encore écrit.</strong><p>Les conversations apparaîtront ici dès leur premier message. Les membres peuvent vous écrire même lorsque vous êtes indisponible.</p></div> : <>
+        <ul className="heart-chat-inbox">{threads.map(t => <li key={t.id}><button type="button" aria-pressed={selected === t.id} disabled={busy} onClick={() => {
+          if (selected === t.id) return
+          scope.current++; setHistory(null); setOlder([]); setMoreOlder(null); setDraft(''); request.current=null; setSelected(t.id)
+        }}><strong>{t.pseudo}</strong>{t.unread > 0 && <span className="heart-chat-unread">{t.unread} non lu{t.unread > 1 ? 's' : ''}</span>}{t.closed && ' · Clôturé'}<small>{new Date(t.updated_at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</small></button></li>)}</ul>
+        {!selected && <p>Choisissez une conversation pour lire les messages et répondre.</p>}
+        {selected && <div className="heart-chat-thread-title"><h2>{threads.find(t => t.id === selected)?.pseudo ?? 'Conversation'}</h2>{!history && <p role="status">Chargement de la conversation…</p>}</div>}
+      </>}
+    </div>}
     {ready && history && (!admin || selected) && <>
       {(moreOlder ?? history.older) && <button type="button" disabled={busy} onClick={() => void loadOlder()}>Messages précédents</button>}
       <div className="heart-chat-messages" role="log" aria-live="polite">
