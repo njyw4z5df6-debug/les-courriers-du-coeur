@@ -65,3 +65,10 @@ test('DB draft remains closed by default and voice read scoped to chosen thread 
  assert.match(sql,/revoke all on function public.heart_chat_claim_push\(\),public.heart_chat_finish_push\(bigint\) from public,anon,authenticated,service_role/)
  assert.match(sql,/grant execute on function public.heart_chat_claim_push\(\),public.heart_chat_finish_push\(bigint\) to service_role/)
 })
+
+test('SQL returns uninterrupted base64 for real recordings',()=>{
+ const sql=readFileSync(new URL('../docs/chat-du-coeur.sql',import.meta.url),'utf8')
+ assert.ok(sql.includes("replace(encode(voice,'base64'),chr(10),'')"))
+ const bytes=new Uint8Array(4096); bytes.set(samples['audio/mp4']);
+ assert.equal(decodeVoice(encodeVoice(bytes),'audio/mp4').size,4096)
+})
