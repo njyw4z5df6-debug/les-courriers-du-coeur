@@ -1,5 +1,5 @@
--- BROUILLON EXCLUSIVEMENT EN TEST. Ne pas appliquer en production.
--- Dépend de public.membership_access() validée dans la PR abonnements #49.
+-- Lancement limité aux membres existants, puis activation séparée des droits payants.
+-- Installation fermée par défaut ; activation explicite de la fondatrice et de la date limite.
 -- Aucun propriétaire ni activation préconfigurés.
 begin;
 create schema heart_chat_private;
@@ -10,7 +10,8 @@ create table heart_chat_private.settings (
  id boolean primary key default true check(id),
  enabled boolean not null default false,
  founder uuid references auth.users(id) on delete set null,
- available boolean not null default false
+ available boolean not null default false,
+ legacy_before timestamptz
 );
 insert into heart_chat_private.settings(id) values(true);
 create table heart_chat_private.threads (
@@ -72,6 +73,10 @@ language plpgsql stable security definer set search_path='' as $$
 declare allowed boolean;
 begin
  if exists(select 1 from heart_chat_private.settings s join auth.users u on u.id=s.founder where s.enabled and s.founder=who and not u.is_anonymous and u.email_confirmed_at is not null) then return true; end if;
+ if exists(select 1 from heart_chat_private.settings s where s.enabled and s.legacy_before is not null) then
+   return exists(select 1 from heart_chat_private.settings s join auth.users u on u.id=who
+     where s.enabled and not u.is_anonymous and u.email_confirmed_at is not null and u.created_at<s.legacy_before);
+ end if;
  if to_regclass('membership_private.configuration') is null or to_regclass('membership_private.entitlements') is null then return false; end if;
  execute $q$
    select exists(select 1 from auth.users u
@@ -125,6 +130,9 @@ begin
  end if;
  is_founder := me=cfg.founder;
  if not is_founder then
+   if cfg.legacy_before is not null then
+     if not heart_chat_private.recipient_allowed(me) then raise exception 'Le chat est réservé aux membres déjà inscrits lors de son ouverture.' using errcode='42501'; end if;
+   else
    if to_regprocedure('public.membership_access()') is null then
      raise exception 'Le Chat du Cœur est momentanément indisponible.' using errcode='42501';
    end if;
@@ -132,9 +140,14 @@ begin
    if access_kind is null or access_kind not in ('legacy','trial','paid') then
      raise exception 'Un accès membre actif est nécessaire.' using errcode='42501';
    end if;
+   end if;
  end if;
 
  if action in ('push_on','push_status') then
+   if cfg.legacy_before is not null then
+     if action='push_status' then return jsonb_build_object('active',false); end if;
+     raise exception 'Les notifications mobiles ne sont pas encore disponibles.' using errcode='22023';
+   end if;
    endpoint_value := data->>'endpoint';
    if endpoint_value is null or length(endpoint_value)>2048 then raise exception 'Appareil invalide.' using errcode='22023'; end if;
    if action='push_status' then
