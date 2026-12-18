@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { decodeVoice, encodeVoice, maxVoiceBytes, maxVoiceMs, voiceMime, voiceTypes } from '../lib/heartChatMedia'
+import { decodeVoice, encodeVoice, maxVoiceBytes, maxVoiceMs, voiceMime, startHeartRecorder, voiceCaptureError } from '../lib/heartChatMedia'
 
 type Voice = { encoded: string; mime: string }
 export function HeartVoiceRecorder({ disabled, onSend }: { disabled: boolean; onSend: (voice: Voice & {request_id:string}) => Promise<boolean> }) {
   const [recording,setRecording]=useState(false)
   const [starting,setStarting]=useState(false)
+  const [finishing,setFinishing]=useState(false)
   const [preview,setPreview]=useState<{blob:Blob;url:string;id:string}|null>(null)
   const [error,setError]=useState('')
   const recorder=useRef<MediaRecorder|null>(null)
   const stream=useRef<MediaStream|null>(null)
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null)
+  const stopWatchdog=useRef<ReturnType<typeof setTimeout>|null>(null)
   const live=useRef(false)
   const objectUrl=useRef<string|null>(null)
   useEffect(()=>{
@@ -17,7 +19,8 @@ export function HeartVoiceRecorder({ disabled, onSend }: { disabled: boolean; on
     return ()=>{
       live.current=false
       if(timer.current) clearTimeout(timer.current)
-      if(recorder.current?.state==='recording') recorder.current.stop()
+      if(stopWatchdog.current) clearTimeout(stopWatchdog.current)
+      if(recorder.current && recorder.current.state!=='inactive') { recorder.current.onstop=null; recorder.current.ondataavailable=null; recorder.current.onerror=null; try { recorder.current.stop() } catch { /* already stopped */ } }
       stream.current?.getTracks().forEach(t=>t.stop())
       if(objectUrl.current) URL.revokeObjectURL(objectUrl.current)
     }
@@ -28,36 +31,71 @@ export function HeartVoiceRecorder({ disabled, onSend }: { disabled: boolean; on
   }
   function stop(){
     if(timer.current) clearTimeout(timer.current)
-    if(recorder.current?.state==='recording') recorder.current.stop()
-    stream.current?.getTracks().forEach(t=>t.stop())
+    const rec=recorder.current
+    if(!rec || rec.state==='inactive') return
+    setFinishing(true)
+    try {
+      rec.stop()
+      // Safari may finalize async. Do not cut its microphone track before the file arrives.
+      stopWatchdog.current=setTimeout(()=>{
+        rec.onstop=null; rec.ondataavailable=null; rec.onerror=null
+        stream.current?.getTracks().forEach(t=>t.stop())
+        recorder.current=null
+        if(live.current){setRecording(false);setFinishing(false);setError('Le navigateur n’a pas terminé le vocal. Réessayez sans quitter la page.')}
+      },5000)
+    } catch {
+      stream.current?.getTracks().forEach(t=>t.stop());recorder.current=null
+      setRecording(false);setFinishing(false);setError('Impossible de terminer le vocal. Réessayez.')
+    }
   }
   async function start(){
-    if(disabled||starting||recording) return
+    if(disabled||starting||recording||finishing) return
     setError('');setStarting(true);clear()
     try{
-      if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined') throw new Error('L’enregistrement vocal n’est pas disponible sur cet appareil.')
+      if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined') throw new Error('Enregistrement indisponible ici. Ouvrez cette page directement dans Safari.')
       const mic=await navigator.mediaDevices.getUserMedia({audio:true})
       if(!live.current){mic.getTracks().forEach(t=>t.stop());return}
       stream.current=mic
-      const type=voiceTypes.find(t=>MediaRecorder.isTypeSupported(t))
-      if(!type) throw new Error('Format audio non compatible.')
-      const rec=new MediaRecorder(mic,{mimeType:type,audioBitsPerSecond:64000})
+      const rec=startHeartRecorder(mic,candidate=>{
+        const chunks:Blob[]=[]
+        let failed=false
+        candidate.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+        candidate.onerror=()=>{
+          failed=true
+          if(candidate.state!=='inactive')stop()
+          else {mic.getTracks().forEach(t=>t.stop());if(timer.current)clearTimeout(timer.current);recorder.current=null;if(live.current){setRecording(false);setFinishing(false)}}
+          if(live.current)setError('Enregistrement interrompu. Réessayez sans quitter la page.')
+        }
+        candidate.onstop=async()=>{
+          mic.getTracks().forEach(t=>t.stop())
+          if(timer.current)clearTimeout(timer.current)
+          if(stopWatchdog.current)clearTimeout(stopWatchdog.current)
+          recorder.current=null
+          if(!live.current)return
+          setRecording(false);setFinishing(true)
+          if(failed){setFinishing(false);return}
+          // Safari may report video/mp4 for an audio-only stream: the container is still MP4.
+          const reported=chunks.find(c=>c.type)?.type||candidate.mimeType
+          const raw=new Blob(chunks)
+          if(!raw.size){setFinishing(false);setError('Aucun son enregistré. Autorisez le micro dans Safari et réessayez.');return}
+          if(raw.size>maxVoiceBytes){setFinishing(false);setError('Message vocal trop volumineux. Essayez un vocal plus court.');return}
+          try {
+            const bytes=new Uint8Array(await raw.arrayBuffer())
+            const mime=voiceMime(reported)||(/^video\/mp4(?:;|$)/i.test(reported)?'audio/mp4':null)
+            const types=mime?[mime,...(['audio/mp4','audio/webm','audio/ogg'] as const).filter(t=>t!==mime)]:['audio/mp4','audio/webm','audio/ogg'] as const
+            let blob:Blob|null=null
+            const encoded=encodeVoice(bytes)
+            for(const type of types){try{blob=decodeVoice(encoded,type);break}catch{/* try correct container */}}
+            if(!live.current)return
+            if(!blob){setError('Le navigateur a produit un fichier vocal illisible. Réessayez dans Safari.');return}
+            const url=URL.createObjectURL(blob);objectUrl.current=url;setPreview({blob,url,id:crypto.randomUUID()})
+          } catch {if(live.current)setError('Impossible de préparer le vocal. Réessayez.')}
+          finally {if(live.current)setFinishing(false)}
+        }
+      })
       recorder.current=rec
-      const chunks:Blob[]=[]
-      rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
-      rec.onerror=()=>{stop(); if(live.current)setError('Enregistrement interrompu.')}
-      rec.onstop=()=>{
-        mic.getTracks().forEach(t=>t.stop())
-        if(timer.current)clearTimeout(timer.current)
-        if(!live.current)return
-        setRecording(false)
-        const mime=voiceMime(rec.mimeType||type)
-        const blob=new Blob(chunks,{type:mime??''})
-        if(!mime||!blob.size||blob.size>maxVoiceBytes){setError('Message vocal trop volumineux ou illisible.');return}
-        const url=URL.createObjectURL(blob);objectUrl.current=url;setPreview({blob,url,id:crypto.randomUUID()})
-      }
-      rec.start(500);setRecording(true);timer.current=setTimeout(stop,maxVoiceMs)
-    }catch(e){stream.current?.getTracks().forEach(t=>t.stop());if(live.current)setError(e instanceof Error?e.message:'Micro indisponible.')}
+      setRecording(true);timer.current=setTimeout(stop,maxVoiceMs)
+    }catch(e){stream.current?.getTracks().forEach(t=>t.stop());if(live.current)setError(voiceCaptureError(e))}
     finally{if(live.current)setStarting(false)}
   }
   async function send(){
@@ -68,8 +106,8 @@ export function HeartVoiceRecorder({ disabled, onSend }: { disabled: boolean; on
     }catch(e){if(live.current)setError(e instanceof Error?e.message:'Envoi impossible.')}
   }
   return <div className="heart-voice">
-    {recording?<button type="button" onClick={stop}>Arrêter l’enregistrement</button>:<button type="button" disabled={disabled||starting} onClick={()=>void start()}>Enregistrer un vocal (30 s max.)</button>}
-    {recording&&<span role="status">Micro ouvert…</span>}
+    {recording?<button type="button" disabled={finishing} onClick={stop}>{finishing?"Préparation du vocal…":"Arrêter l’enregistrement"}</button>:<button type="button" disabled={disabled||starting||finishing} onClick={()=>void start()}>{finishing?"Préparation du vocal…":starting?"Ouverture du micro…":"Enregistrer un vocal (30 s max.)"}</button>}
+    {recording&&!finishing&&<span role="status">Micro ouvert — parlez maintenant.</span>}
     {preview&&<><audio controls preload="metadata" src={preview.url}/><button type="button" disabled={disabled} onClick={()=>void send()}>Envoyer le vocal</button><button type="button" disabled={disabled} onClick={clear}>Supprimer le brouillon</button></>}
     {error&&<p role="alert">{error}</p>}
   </div>
