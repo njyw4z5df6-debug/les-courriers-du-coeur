@@ -4,7 +4,8 @@ import './HeartChat.css'
 import { HeartVoiceRecorder, HeartVoicePlayer } from './HeartVoice'
 import { registerHeartPush, currentHeartPushEndpoint } from '../lib/heartChatPush'
 
-export const heartChatEnabled = import.meta.env.VITE_HEART_CHAT_PREVIEW === 'true'
+export const heartChatPreview = import.meta.env.VITE_HEART_CHAT_PREVIEW === 'true'
+export const heartChatEnabled = heartChatPreview || import.meta.env.VITE_HEART_CHAT_LIVE === 'true'
 type Message = { id: number; from_founder: boolean; body: string; sent_at: string; voice: boolean; transcript?: string|null }
 type History = { messages: Message[]; closed: boolean; older: boolean; thread: string | null }
 type Thread = { id: string; pseudo: string; unread: number; closed: boolean; updated_at: string }
@@ -132,10 +133,10 @@ export function HeartChat({ adminToken, autoRole = false }: { adminToken?: strin
   const messages = [...new Map([...older, ...(history?.messages ?? [])].map(m => [m.id,m])).values()].sort((a,b) => a.id-b.id)
   return <section className="heart-chat" aria-label="Le Chat du Cœur">
     <div className="heart-chat-heading"><h1>Le Chat du Cœur</h1>{status && <span className="heart-chat-availability">{status.available ? 'Disponible' : 'Pas disponible actuellement'}</span>}</div>
-    {!admin && (!autoRole || ready) && <><p>Un échange privé avec Anne-Laure. Écrivez à votre rythme ; les réponses ne sont pas immédiates.</p><p className="heart-chat-note">Ce chat n’est ni une consultation ni un service d’urgence. <a href="/aide">Besoin d’aide rapidement ?</a></p></>}
+    {!admin && (!autoRole || ready) && <><p>Un échange privé avec Anne-Laure. Écrivez à votre rythme ; les réponses ne sont pas immédiates.</p><p className="heart-chat-note">Ce chat n’est ni une consultation ni un service d’urgence. <a href="/aide">Besoin d’aide rapidement ?</a></p><details className="heart-chat-note"><summary>Confidentialité des échanges</summary><p>Vos messages et vocaux ne sont pas publics. Seuls votre compte et le compte de la fondatrice accèdent à la conversation dans le site. Les données sont conservées dans la base privée, sans chiffrement de bout en bout ; un accès technique privilégié reste possible. La transcription automatique s’effectue sur votre appareil. Vous pouvez envoyer le vocal seul. Pour demander un export ou une suppression de vos messages, contactez-nous via le lien Nous écrire. Évitez les informations identifiantes concernant des tiers.</p></details></>}
     {error && <p role="alert" className="heart-chat-error">{error} {!admin && !status && <a href="/compte">Mon compte</a>}</p>}
     {!ready && !error && <p role="status">Connexion…</p>}
-    {ready && <button type="button" disabled={busy} onClick={()=>void togglePush()}>{pushActive?'Désactiver les notifications du chat':'Activer les notifications du chat'}</button>}
+    {ready && heartChatPreview && <button type="button" disabled={busy} onClick={()=>void togglePush()}>{pushActive?'Désactiver les notifications du chat':'Activer les notifications du chat'}</button>}
     {ready && admin && <><h2>Messagerie de la fondatrice</h2><p>{threads.reduce((total,t)=>total+t.unread,0)} message(s) non lu(s)</p><button disabled={busy} onClick={() => void act('availability', { available: !status?.available })}>{status?.available ? 'Me rendre indisponible' : 'Me rendre disponible'}</button>
       <ul className="heart-chat-inbox">{threads.map(t => <li key={t.id}><button aria-pressed={selected === t.id} disabled={busy} onClick={() => { scope.current++; setHistory(null); setOlder([]); setMoreOlder(null); setDraft(''); request.current=null; setSelected(t.id) }}>{t.pseudo}{t.unread > 0 && <strong> · {t.unread} non lu{t.unread > 1 ? 's' : ''}</strong>}{t.closed && ' · Clôturé'}</button></li>)}</ul>{threads.length === 0 && <p>Aucune conversation pour le moment.</p>}</>}
     {ready && history && (!admin || selected) && <>
