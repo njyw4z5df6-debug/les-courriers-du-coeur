@@ -30,6 +30,7 @@ type Reponse = {
 }
 
 export function ModerationPage() {
+  const chatMode = heartChatEnabled && new URLSearchParams(window.location.search).get('section') === 'chat'
   const [pushStatus, setPushStatus] = useState('')
   const [pushEnabled, setPushEnabled] = useState(false)
   const [email, setEmail] = useState('')
@@ -51,13 +52,13 @@ export function ModerationPage() {
   const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
   useEffect(() => {
-    if (!token) return
+    if (!token || chatMode) return
 
     void loadModeration(token)
     const refresh = window.setInterval(() => void loadModeration(token, true), 30000)
 
     return () => window.clearInterval(refresh)
-  }, [token])
+  }, [token, chatMode])
 
   useEffect(() => {
     let current = true
@@ -335,6 +336,20 @@ export function ModerationPage() {
     )
   }
 
+  if (chatMode) {
+    return (
+      <main className="moderation-shell">
+        <section className="moderation-panel">
+          <div className="heart-chat-admin-nav">
+            <a className="button button-secondary" href="/moderation">← Modération</a>
+            <button className="button button-secondary" type="button" onClick={logout}><LogOut size={17} /> Déconnexion</button>
+          </div>
+          <HeartChat key={token} adminToken={token} />
+        </section>
+      </main>
+    )
+  }
+
   return (
     <main className="moderation-shell">
       <section className="moderation-panel">
@@ -344,6 +359,11 @@ export function ModerationPage() {
         </div>
 
         {status && <p className="form-status form-success">{status}</p>}
+        {heartChatEnabled && <a className="heart-chat-admin-entry" href="/moderation?section=chat">
+          <MessageCircle size={28} aria-hidden="true" />
+          <span><strong>Le Chat du Cœur</strong><small>Lire les messages privés et y répondre</small></span>
+          <span aria-hidden="true">→</span>
+        </a>}
 
         <section aria-label="À traiter en priorité" style={{margin:'14px 0 24px',padding:'clamp(18px,4vw,28px)',border:'1px solid #e8d5c7',borderRadius:18,background:'#fffaf5'}}>
           <p className="script-label" style={{marginBottom:8}}>Ton coup d'œil du jour</p>
@@ -358,7 +378,7 @@ export function ModerationPage() {
           </div>
         </section>
 
-        {heartChatEnabled && <HeartChat key={token} adminToken={token} />}
+
         <AdminCafe key={token} token={token} />
 
         <section aria-label="Notifications administrateur" style={{margin:'0 0 24px',padding:20,border:'1px solid #e8d5c7',borderRadius:18}}>
