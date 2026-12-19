@@ -19,10 +19,15 @@ import { Cafe } from './components/Cafe'
 import { HeartChat, heartChatEnabled, heartChatPreview } from './components/HeartChat'
 import { PwaFrame } from './components/Pwa'
 import { DailyPlume } from './components/DailyPlume'
+import { clearPaidArrival } from './lib/paidSignupAnalytics'
+import { clearPendingPaidSignup } from './lib/pendingPaidSignup'
 
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
   const [audienceSettings, setAudienceSettings] = useState(false)
+  useEffect(() => {
+    if (path === '/moderation') { clearPaidArrival(); clearPendingPaidSignup() }
+  }, [path])
   const openAudienceSettings = () => setAudienceSettings(true)
   if (heartChatEnabled && path === '/compte' && new URLSearchParams(window.location.search).get('chat') === 'coeur') {
     return <PwaFrame path={path} chatEnabled={heartChatEnabled}><Header /><HeartChatPage /></PwaFrame>

@@ -20,7 +20,13 @@ export function filterAnalytics(event: BeforeSendEvent): BeforeSendEvent | null 
 type EventName = 'courrier_clic_accueil' | 'compte_tentative' | 'compte_inscription_reussie'
   | 'compte_inscription_confirmation_requise' | 'compte_connexion_reussie' | 'compte_echec'
 
-export function track(event: EventName, properties?: { mode?: 'signup' | 'login'; origine?: 'courrier' | 'direct' }) {
+export function track(event: EventName, properties?: { mode?: 'signup' | 'login'; origine?: 'courrier' | 'direct' | 'google_ads' }) {
   if (!canMeasure(location.pathname)) return
-  vercelTrack(event, properties)
+  const mode = properties?.mode
+  const origine = properties?.origine
+  const safe = {
+    ...(mode === 'signup' || mode === 'login' ? { mode } : {}),
+    ...(origine === 'courrier' || origine === 'direct' || (origine === 'google_ads' && event === 'compte_inscription_reussie') ? { origine } : {}),
+  }
+  vercelTrack(event, safe)
 }

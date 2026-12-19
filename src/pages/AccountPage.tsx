@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Bell, LogOut, UserRound } from 'lucide-react'
 import { track } from '../lib/consentedAnalytics'
+import { consumePaidSignup, clearPaidArrival, consumePaidArrivalForConfirmation } from '../lib/paidSignupAnalytics'
+import { clearPendingPaidSignup, consumeConfirmedPaidSignup, rememberPendingPaidSignup } from '../lib/pendingPaidSignup'
 import { letterIdFromHash, letterHomePath, rememberLetterReturn, pendingLetterReturn, clearLetterReturn } from '../lib/letterReturn'
 import { clearUserSession, getFreshUserSession, getUserSession, saveUserSession } from '../lib/userAuth'
 import { CafeSettings } from '../components/CafeSettings'
@@ -78,6 +80,8 @@ export function AccountPage() {
 
     try {
       if (mode === 'signup') {
+        clearPendingPaidSignup()
+        const startedAt = Date.now()
         const response = await fetch(`${supabaseUrl}/auth/v1/signup`, {
           method: 'POST',
           headers: { apikey: supabaseKey, 'Content-Type': 'application/json' },
@@ -100,13 +104,19 @@ export function AccountPage() {
             createdAt: data.user.created_at,
           })
           setSession(getUserSession())
-          track('compte_inscription_reussie', { origine: returnToWrite || returnLetterId ? 'courrier' : 'direct' })
+          const paidArrival = consumePaidSignup(!returnPath)
+          const createdAt = Date.parse(data.user.created_at || '')
+          const claimedNewUser = Number.isFinite(createdAt) && createdAt >= startedAt - 1000 && createdAt <= Date.now() 
+          track('compte_inscription_reussie', { origine: paidArrival && claimedNewUser ? 'google_ads' : returnToWrite || returnLetterId ? 'courrier' : 'direct' })
           if (returnPath) { clearLetterReturn(); window.location.assign(returnPath); return }
           setStatus('Votre compte est créé et vous êtes connecté·e.')
         } else {
+          if (consumePaidArrivalForConfirmation(!returnPath)) {
+            await rememberPendingPaidSignup(data.user ?? data, startedAt)
+          }
           track('compte_inscription_confirmation_requise')
           if (returnLetterId) rememberLetterReturn(returnLetterId)
-          setStatus(returnLetterId ? 'Inscription enregistrée. Si un e-mail de confirmation vous est envoyé, confirmez votre compte puis connectez-vous ici pour retrouver le courrier.' : 'Inscription enregistrée. Essayez de vous connecter avec votre adresse e-mail et votre mot de passe.')
+          setStatus(returnLetterId ? 'Inscription enregistrée. Si un e-mail de confirmation vous est envoyé, confirmez votre compte puis connectez-vous ici pour retrouver le courrier.' : 'Inscription enregistrée. Si vous recevez un e-mail de confirmation, confirmez votre adresse puis reconnectez-vous ici.')
           setMode('login')
         }
       } else {
@@ -130,6 +140,11 @@ export function AccountPage() {
           createdAt: data.user?.created_at,
         })
         setSession(getUserSession())
+        clearPaidArrival()
+        if (returnPath) clearPendingPaidSignup()
+        else if (await consumeConfirmedPaidSignup(data.user)) {
+          track('compte_inscription_reussie', { origine: 'google_ads' })
+        }
         track('compte_connexion_reussie', { origine: returnToWrite || returnLetterId ? 'courrier' : 'direct' })
         if (returnPath) { clearLetterReturn(); window.location.assign(returnPath); return }
         setStatus('Connexion réussie.')
