@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { stripeMembershipEvidence, subscriptionIdForEvent } from '../src/lib/stripeMembershipEvidence'
-import { isLegacyAccount } from '../src/lib/membershipPolicy'
+import type { SubscriptionEvidence } from '../src/lib/stripeMembershipEvidence'
 
 export const config = { api: { bodyParser: false } }
 
@@ -31,28 +31,26 @@ async function stripeGetSubscription(id: string, key: string) {
   return response.json()
 }
 
-async function updateUserSubscription(userId: string, fields: Record<string, unknown>) {
+async function syncMembership(userId: string, customerId: string, subscriptionId: string, evidence: SubscriptionEvidence, observedAt: string) {
   const url = process.env.VITE_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key) throw new Error('SUPABASE_SERVICE_ROLE_KEY missing')
-  const endpoint = url + '/auth/v1/admin/users/' + encodeURIComponent(userId)
-  const headers = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }
-
-  const readResponse = await fetch(endpoint, { headers })
-  if (!readResponse.ok) throw new Error('Supabase user lookup failed: ' + readResponse.status)
-  const existing = await readResponse.json()
-  // Only test-created accounts; never alter pre-cutover users or switch subscription identity.
-  if (existing.id !== userId || !Number.isFinite(Date.parse(existing.created_at || '')) || isLegacyAccount(existing.created_at, process.env.TEST_MEMBERSHIP_CUTOVER_AT)) return
-  const prior = existing.app_metadata || {}
-  if (prior.stripe_subscription_id && prior.stripe_subscription_id !== fields.stripe_subscription_id) throw new Error('Subscription identity conflict')
-  const appMetadata = { ...prior, ...fields }
-
-  const response = await fetch(endpoint, {
-    method: 'PUT',
-    headers,
-    body: JSON.stringify({ app_metadata: appMetadata }),
+  if (url !== 'https://tdobpcfmgcfrjvenjrbp.supabase.co' || !key) throw new Error('Isolated membership database required')
+  const response = await fetch(url + '/rest/v1/rpc/membership_sync_test', {
+    method: 'POST',
+    headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      p_user: userId, p_customer: customerId, p_subscription: subscriptionId,
+      p_plan: evidence.plan, p_status: evidence.status,
+      p_trial_confirmed: evidence.trialPaymentMethodConfirmed, p_trial_ends: evidence.trialEndsAt,
+      p_paid_confirmed: evidence.paidInvoiceConfirmed, p_paid_until: evidence.paidUntil,
+      p_observed_at: observedAt,
+    }),
   })
-  if (!response.ok) throw new Error('Supabase subscription update failed: ' + response.status)
+  if (!response.ok) throw new Error('Private membership synchronization failed: ' + response.status)
+  const applied = await response.json()
+  if (typeof applied !== 'boolean') throw new Error('Invalid membership synchronization response')
+  // False means ignored (stale snapshot, legacy account or conflicting ownership).
+  // Never grant access based on a client-editable profile or a delayed JWT.
 }
 
 export default async function handler(req: any, res: any) {
@@ -76,6 +74,7 @@ export default async function handler(req: any, res: any) {
     const subscriptionId = subscriptionIdForEvent(event)
     if (subscriptionId && /^sub_[a-zA-Z0-9]+$/.test(subscriptionId)) {
       // Re-read the current Stripe state, never grant access from a potentially delayed event payload.
+      const observedAt = new Date().toISOString()
       const subscription = await stripeGetSubscription(subscriptionId, stripeKey)
       const userId = subscription.metadata?.supabase_user_id
       if (subscription.livemode !== false || subscription.id !== subscriptionId) throw new Error('Invalid sandbox subscription')
@@ -85,15 +84,9 @@ export default async function handler(req: any, res: any) {
           monthly: process.env.STRIPE_PRICE_MONTHLY,
           yearly: process.env.STRIPE_PRICE_YEARLY,
         })
-        await updateUserSubscription(userId, {
-          subscription_status: evidence.status,
-          subscription_plan: evidence.plan,
-          subscription_trial_payment_method_confirmed: evidence.trialPaymentMethodConfirmed,
-          subscription_trial_ends_at: evidence.trialEndsAt,
-          subscription_paid_invoice_confirmed: evidence.paidInvoiceConfirmed,
-          subscription_expires_at: evidence.paidUntil,
-          stripe_subscription_id: subscription.id,
-        })
+        const customerId = typeof subscription.customer === 'string' ? subscription.customer : subscription.customer?.id
+        if (typeof customerId !== 'string' || !/^cus_[a-zA-Z0-9]+$/.test(customerId)) throw new Error('Invalid Stripe customer')
+        await syncMembership(userId, customerId, subscription.id, evidence, observedAt)
       }
     }
 
