@@ -1,6 +1,6 @@
 /** A single local-only speech player shared by every reading button. */
 type Phase = 'idle' | 'starting' | 'playing' | 'paused' | 'error'
-type Snapshot = { owner: string | null; phase: Phase; message?: string }
+type Snapshot = { owner: string | null; phase: Phase; message?: string; localAudio?: boolean; naturalAudio?: boolean }
 const idle: Snapshot = { owner: null, phase: 'idle' }
 let snapshot = idle
 const listeners = new Set<() => void>()
@@ -10,6 +10,12 @@ let voice: SpeechSynthesisVoice | undefined
 let generation = 0
 let utterance: SpeechSynthesisUtterance | null = null
 let startTimer: ReturnType<typeof setTimeout> | undefined
+let localAudio = false
+let naturalAudio = false
+let audioContext: AudioContext | undefined
+let audioSource: AudioBufferSourceNode | undefined
+let audioWorker: Worker | undefined
+let audioReady: Promise<void> | undefined
 let outputSession: { session: { type: string }; previous: string } | undefined
 
 function clearStartTimer() {
@@ -67,10 +73,39 @@ function supportsSpeech() {
     typeof window.SpeechSynthesisUtterance === 'function'
 }
 
+function supportsLocalAudio() {
+  return typeof window !== 'undefined' && typeof window.AudioContext === 'function' && typeof window.Worker === 'function'
+}
+
+function openLocalOutput() {
+  prepareAudioOutput()
+  // Called directly from the click handler, before any worker/network await.
+  const context = new window.AudioContext()
+  audioContext = context
+  audioReady = context.resume()
+  void audioReady.catch(() => {})
+  audioWorker = new window.Worker('/lecture-audio/worker.mjs', { type: 'module' })
+}
+function closeLocalOutput() {
+  const source = audioSource
+  audioSource = undefined
+  if (source) {
+    source.onended = null
+    try { source.stop(); source.disconnect() } catch { /* Already ended. */ }
+  }
+  audioWorker?.terminate()
+  audioWorker = undefined
+  const context = audioContext
+  audioContext = undefined
+  audioReady = undefined
+  if (context) void context.close().catch(() => {})
+}
+
 function cancelCurrent() {
   generation += 1
   clearStartTimer()
   utterance = null
+  closeLocalOutput()
   try { if (supportsSpeech()) window.speechSynthesis.cancel() } catch { /* Browser may be unloading. */ }
   restoreAudioOutput()
 }
@@ -81,6 +116,8 @@ export function stopReadAloud(owner?: string) {
   parts = []
   index = 0
   voice = undefined
+  localAudio = false
+  naturalAudio = false
   publish(idle)
 }
 function fail(owner: string, message: string) {
@@ -88,7 +125,85 @@ function fail(owner: string, message: string) {
   parts = []
   index = 0
   voice = undefined
-  publish({ owner, phase: 'error', message })
+  publish({ owner, phase: 'error', message, localAudio, naturalAudio })
+}
+
+function readAudioPart(owner: string) {
+  if (index >= parts.length) { stopReadAloud(owner); return }
+  const token = ++generation
+  const worker = audioWorker
+  const context = audioContext
+  const ready = audioReady
+  type AudioChunk = { samples: Float32Array<ArrayBuffer>; sampleRate: number; chunk: number }
+  let buffered: AudioChunk | undefined
+  let nextFailed = false
+  let requested = index - 1
+  const error = () => {
+    if (token === generation) fail(owner, 'Impossible de démarrer la lecture. Vérifiez votre connexion et réessayez.')
+  }
+  if (!worker || !context || !ready) { error(); return }
+  const waitForAudio = () => {
+    clearStartTimer()
+    publish({ owner, phase: 'starting', localAudio: true, naturalAudio })
+    startTimer = setTimeout(error, naturalAudio ? 120000 : 20000)
+  }
+  function request(chunk: number) {
+    if (chunk >= parts.length || chunk <= requested || token !== generation) return
+    requested = chunk
+    try { worker!.postMessage({ text: parts[chunk], chunk, natural: naturalAudio }) } catch { error() }
+  }
+  async function play(data: AudioChunk) {
+    if (token !== generation) return
+    try {
+      await ready
+      if (token !== generation) return
+      if (context!.state !== 'running') { error(); return }
+      const buffer = context!.createBuffer(1, data.samples.length, data.sampleRate)
+      buffer.copyToChannel(data.samples, 0)
+      const source = context!.createBufferSource()
+      audioSource = source
+      source.buffer = buffer
+      source.connect(context!.destination)
+      source.onended = () => {
+        if (token !== generation) return
+        audioSource = undefined
+        source.disconnect()
+        index += 1
+        if (index >= parts.length) { stopReadAloud(owner); return }
+        if (nextFailed) { error(); return }
+        const next = buffered
+        buffered = undefined
+        if (next?.chunk === index) void play(next)
+        else waitForAudio()
+      }
+      source.start()
+      clearStartTimer()
+      publish({ owner, phase: 'playing', localAudio: true, naturalAudio })
+      // Generate only one chunk ahead: bounded memory and time.
+      request(index + 1)
+    } catch { error() }
+  }
+  worker.onerror = error
+  worker.onmessageerror = error
+  worker.onmessage = async ({ data }) => {
+    if (token !== generation) return
+    if (data.error || !(data.samples instanceof Float32Array) || !data.samples.length ||
+        data.sampleRate < 8000 || data.sampleRate > 48000) {
+      if (audioSource && data.chunk === index + 1) nextFailed = true
+      else error()
+      return
+    }
+    if (data.chunk === index && !audioSource) await play(data)
+    else if (data.chunk === index + 1 && audioSource) buffered = data
+  }
+  void ready.catch(error)
+  waitForAudio()
+  request(index)
+}
+function beginLocalAudio(owner: string) {
+  publish({ owner, phase: 'starting', localAudio: true, naturalAudio })
+  try { openLocalOutput(); readAudioPart(owner) }
+  catch { fail(owner, 'La voix audio locale est indisponible sur cet appareil.') }
 }
 
 function speakPart(owner: string) {
@@ -129,6 +244,14 @@ function speakPart(owner: string) {
 
 export function startReadAloud(owner: string, text: string) {
   stopReadAloud()
+  localAudio = supportsLocalAudio()
+  naturalAudio = localAudio
+  if (localAudio) {
+    parts = splitForSpeech(text)
+    index = 0
+    if (parts.length) beginLocalAudio(owner)
+    return
+  }
   if (!supportsSpeech()) {
     fail(owner, 'La lecture vocale n’est pas disponible dans ce navigateur.')
     return
@@ -155,10 +278,10 @@ export function toggleReadAloud(owner: string, text: string) {
   if (snapshot.phase === 'playing' || snapshot.phase === 'starting') {
     // Cancel, then resume at the start of the current sentence/chunk: reliable on mobile.
     cancelCurrent()
-    publish({ owner, phase: 'paused' })
+    publish({ owner, phase: 'paused', localAudio, naturalAudio })
   } else if (snapshot.phase === 'paused') {
-    publish({ owner, phase: 'starting' })
-    speakPart(owner)
+    if (localAudio) beginLocalAudio(owner)
+    else { publish({ owner, phase: 'starting' }); speakPart(owner) }
   } else startReadAloud(owner, text)
 }
 
