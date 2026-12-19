@@ -17,6 +17,7 @@ import cafePage from './data/cafePage.json'
 import { clearUserSession, getFreshUserSession, getUserSession } from './lib/userAuth'
 import { Cafe } from './components/Cafe'
 import { HeartChat, heartChatEnabled, heartChatPreview } from './components/HeartChat'
+import { PwaFrame } from './components/Pwa'
 import { DailyPlume } from './components/DailyPlume'
 
 export default function App() {
@@ -24,16 +25,16 @@ export default function App() {
   const [audienceSettings, setAudienceSettings] = useState(false)
   const openAudienceSettings = () => setAudienceSettings(true)
   if (heartChatEnabled && path === '/compte' && new URLSearchParams(window.location.search).get('chat') === 'coeur') {
-    return <><Header /><HeartChatPage /></>
+    return <PwaFrame path={path} chatEnabled={heartChatEnabled}><Header /><HeartChatPage /></PwaFrame>
   }
-  return <>
+  return <PwaFrame path={path} chatEnabled={heartChatEnabled}>
     <Page path={path} onAudienceSettings={openAudienceSettings} />
     {path !== '/moderation' && <>
       <Cafe />
       <ConsentedAnalytics path={path} />
       <AudienceMeasurement path={path} settingsOpen={audienceSettings} onClose={() => setAudienceSettings(false)} />
     </>}
-  </>
+  </PwaFrame>
 }
 
 function HeartChatPage() {
@@ -88,6 +89,7 @@ function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: 
     }}>{cafePage.cta}</a>
   </main>{footer}</>
   if (path === '/eclairages' || path.startsWith('/eclairages/')) return <><Header /><main style={{padding:'40px 24px',textAlign:'center'}}><h1>Cette page n’est plus disponible.</h1><a href="/">Retour à l’accueil</a></main>{footer}</>
+  if (path === '/application') return <Header />
   if (path === '/aide') return <><Header /><HelpPage />{footer}</>
   if (path === '/ressources') return <><Header /><ResourcesPage />{footer}</>
   if (path === '/plumes') return <><Header /><main style={{padding:'36px 16px 80px',minHeight:'65vh'}}><DailyPlume /></main>{footer}</>

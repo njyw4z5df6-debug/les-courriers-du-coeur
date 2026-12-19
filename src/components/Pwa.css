@@ -1,0 +1,18 @@
+.lcdc-install-page{max-width:560px;margin:32px auto;padding:24px;min-height:60vh;text-align:center;color:#514033}
+.lcdc-install-page img{border-radius:20px;box-shadow:0 6px 22px #79563d25}
+.lcdc-install-page h1{font-size:clamp(1.7rem,6vw,2.4rem);margin:18px 0}
+.lcdc-install-page p{line-height:1.65}
+.lcdc-install-page section{text-align:left;background:#fffaf2;border:1px solid #e8dac7;border-radius:16px;padding:20px;margin:22px 0}
+.lcdc-install-page h2{display:flex;align-items:center;gap:8px;font-size:1.15rem;margin:0 0 12px}
+.lcdc-install-page ol{padding-left:22px;line-height:1.6}.lcdc-install-page li{margin:8px 0}
+.lcdc-install-page .button{margin:10px auto}
+#root:has(.lcdc-installed){padding-bottom:0}
+.lcdc-installed{--app-bottom:calc(65px + env(safe-area-inset-bottom,0px));padding-bottom:var(--app-bottom);min-height:100dvh}
+.lcdc-app-nav{position:fixed;z-index:96;bottom:0;left:0;right:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:#fffaf3;border-top:1px solid #e5d6c3;box-shadow:0 -4px 20px #5a392010;padding:6px env(safe-area-inset-right,0px) calc(6px + env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px);min-height:65px}
+.lcdc-app-nav a{min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:#715b4b;font:600 clamp(10px,2.8vw,12px)/1.2 system-ui,sans-serif}
+.lcdc-app-nav a[aria-current=page]{color:#8e4a32;background:#f1e2d4;border-radius:12px}
+.lcdc-app-nav a:focus-visible{outline:2px solid #8e4a32;outline-offset:-3px}
+.lcdc-installed .cafe{bottom:calc(var(--app-bottom) + 10px)}
+.lcdc-installed .cafe-toggle{display:none}
+.lcdc-installed .cafe-panel{max-height:min(575px,calc(100dvh - var(--app-bottom) - 24px))}
+.lcdc-installed:has(textarea:focus,input:not([type=checkbox]):not([type=radio]):focus) .lcdc-app-nav{visibility:hidden}
