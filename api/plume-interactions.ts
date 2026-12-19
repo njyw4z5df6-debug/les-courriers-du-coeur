@@ -1,4 +1,3 @@
-import { membershipAccess } from '../src/lib/membershipPolicy'
 type Req = { method?: string; headers: Record<string, string | undefined>; body?: { slot?: number } }
 type Res = { setHeader: (name:string, value:string)=>void; status: (code:number)=>{json:(body:unknown)=>void} }
 async function christmasCard(req:Req,res:Res) {
@@ -47,15 +46,16 @@ export default async function handler(req: any, res: any) {
       const auth = await fetch(url + '/auth/v1/user', { headers: { apikey: anon, Authorization: authHeader } })
       if (auth.ok) user = await auth.json()
     }
-    const meta = user?.app_metadata || {}
-    const canExchange = !membershipTest || (!!user?.id && membershipAccess({
-      createdAt: user.created_at, cutoverAt: process.env.TEST_MEMBERSHIP_CUTOVER_AT,
-      stripeState: meta.subscription_status,
-      trialEndsAt: meta.subscription_trial_ends_at,
-      trialPaymentMethodConfirmed: meta.subscription_trial_payment_method_confirmed,
-      paidUntil: meta.subscription_expires_at,
-      paidInvoiceConfirmed: meta.subscription_paid_invoice_confirmed,
-    }) !== 'excerpt')
+    let canExchange = !membershipTest
+    if (membershipTest && user?.id) {
+      const accessResponse = await fetch(url + '/rest/v1/rpc/membership_access', {
+        method: 'POST', headers: { apikey: anon, Authorization: authHeader, 'Content-Type': 'application/json' },
+        body: '{}',
+      })
+      if (!accessResponse.ok) return res.status(503).json({error: 'Vérification des droits momentanément indisponible.'})
+      const access = await accessResponse.json()
+      canExchange = ['legacy', 'trial', 'paid', 'admin'].includes(access)
+    }
     if (req.method === 'POST') {
       if (!user?.id) return res.status(401).json({ error: 'Connectez-vous pour réagir.' })
       if (!canExchange) return res.status(403).json({ error: 'Un abonnement ou un essai actif est nécessaire pour participer.' })
