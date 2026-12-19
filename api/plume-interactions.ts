@@ -1,3 +1,4 @@
+import { adsSignupReceipt } from './_ads-signup-receipt'
 type Req = { method?: string; headers: Record<string, string | undefined>; body?: { slot?: number } }
 type Res = { setHeader: (name:string, value:string)=>void; status: (code:number)=>{json:(body:unknown)=>void} }
 async function christmasCard(req:Req,res:Res) {
@@ -26,6 +27,7 @@ const config = () => ({
 })
 const todayParis = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 export default async function handler(req: any, res: any) {
+  if (req.query?.feature === 'ads-signup-receipt') return adsSignupReceipt(req, res)
   if (req.query?.feature === 'christmas-card') return christmasCard(req, res)
   if (!['GET', 'POST'].includes(req.method)) return res.status(405).json({ error: 'Méthode non autorisée.' })
   const { url, key, anon } = config()

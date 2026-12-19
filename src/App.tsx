@@ -20,12 +20,14 @@ import { HeartChat, heartChatEnabled, heartChatPreview } from './components/Hear
 import { PwaFrame } from './components/Pwa'
 import { DailyPlume } from './components/DailyPlume'
 import { clearPaidArrival } from './lib/paidSignupAnalytics'
+import { syncAdsArrival } from './lib/googleAdsRelay'
 import { clearPendingPaidSignup } from './lib/pendingPaidSignup'
 
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
   const [audienceSettings, setAudienceSettings] = useState(false)
   useEffect(() => {
+    syncAdsArrival()
     if (path === '/moderation') { clearPaidArrival(); clearPendingPaidSignup() }
   }, [path])
   const openAudienceSettings = () => setAudienceSettings(true)

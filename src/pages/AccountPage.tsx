@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Bell, LogOut, UserRound } from 'lucide-react'
+import { relayConfirmedSignup, rememberAdsSignup, consumeAdsSignup, clearAdsArrival } from '../lib/googleAdsRelay'
 import { track } from '../lib/consentedAnalytics'
 import { consumePaidSignup, clearPaidArrival, consumePaidArrivalForConfirmation } from '../lib/paidSignupAnalytics'
 import { clearPendingPaidSignup, consumeConfirmedPaidSignup, rememberPendingPaidSignup } from '../lib/pendingPaidSignup'
@@ -108,12 +109,14 @@ export function AccountPage() {
           const createdAt = Date.parse(data.user.created_at || '')
           const claimedNewUser = Number.isFinite(createdAt) && createdAt >= startedAt - 1000 && createdAt <= Date.now() 
           track('compte_inscription_reussie', { origine: paidArrival && claimedNewUser ? 'google_ads' : returnToWrite || returnLetterId ? 'courrier' : 'direct' })
-          if (returnPath) { clearLetterReturn(); window.location.assign(returnPath); return }
+          if (!returnPath && claimedNewUser && await relayConfirmedSignup(data.access_token, startedAt)) return
+          if (returnPath) { clearAdsArrival(); clearLetterReturn(); window.location.assign(returnPath); return }
           setStatus('Votre compte est créé et vous êtes connecté·e.')
         } else {
           if (consumePaidArrivalForConfirmation(!returnPath)) {
             await rememberPendingPaidSignup(data.user ?? data, startedAt)
           }
+          if (!returnPath) await rememberAdsSignup(data.user ?? data, startedAt)
           track('compte_inscription_confirmation_requise')
           if (returnLetterId) rememberLetterReturn(returnLetterId)
           setStatus(returnLetterId ? 'Inscription enregistrée. Si un e-mail de confirmation vous est envoyé, confirmez votre compte puis connectez-vous ici pour retrouver le courrier.' : 'Inscription enregistrée. Si vous recevez un e-mail de confirmation, confirmez votre adresse puis reconnectez-vous ici.')
@@ -145,6 +148,10 @@ export function AccountPage() {
         else if (await consumeConfirmedPaidSignup(data.user)) {
           track('compte_inscription_reussie', { origine: 'google_ads' })
         }
+        if (!returnPath) {
+          const adsStarted = await consumeAdsSignup(data.user)
+          if (adsStarted && await relayConfirmedSignup(data.access_token, adsStarted)) return
+        } else clearAdsArrival()
         track('compte_connexion_reussie', { origine: returnToWrite || returnLetterId ? 'courrier' : 'direct' })
         if (returnPath) { clearLetterReturn(); window.location.assign(returnPath); return }
         setStatus('Connexion réussie.')
