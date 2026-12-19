@@ -15,3 +15,17 @@ Le module filtre un signal de confirmation avant émission. Il est désactivé p
 - Aucun changement des campagnes ou du budget dans ce prototype. En cas d'incompatibilité, conserver la mesure interne de la PR #65.
 
 Le succès du dispatcher indique uniquement que le transport injecté a accepté l'appel ; ce n'est pas un accusé de réception de Google Ads. Les échecs après consommation ne sont pas automatiquement rejoués, afin d'éviter les doublons ; une stratégie de reprise côté serveur devra être étudiée.
+
+## Adaptateur de balise standard
+`google-tag.mjs` ajoute le transport à la balise standard, exclusivement sur une
+origine distincte, sans autre balise, avec consentement publicitaire explicite,
+URL neutre, paramètre de clic autorisé et événement minimal. Il est désactivé
+par défaut. Ses tests simulent la file d'attente Google et sa réponse, sans
+requête vers Google. Le code de destination sera injecté par configuration
+hors dépôt. Le callback de la balise ne prouve ni réception ni attribution.
+
+Il reste à relier le stockage durable, la preuve de consentement et de clic,
+le parcours de confirmation, et le déploiement isolé ; aucune balise réelle
+n'est encore installée. Les valeurs automatiques émises par le script tiers
+doivent être vérifiées sur l'origine de test avant activation. Ne jamais
+déployer la balise dans la page compte ou dans les espaces membres.
