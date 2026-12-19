@@ -389,6 +389,10 @@
   ],
   "rewrites": [
     {
+      "source": "/application",
+      "destination": "/index.html"
+    },
+    {
       "source": "/aide",
       "destination": "/aide/index.html"
     },

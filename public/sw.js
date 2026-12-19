@@ -3,7 +3,7 @@ self.addEventListener('push', event => {
   try { payload = event.data ? event.data.json() : {}; } catch { /* no private data */ }
   event.waitUntil(self.registration.showNotification(payload.tag === 'cafe-du-coeur' ? '☕ Le Café du Cœur' : '💌 Les Courriers du Cœur', {
     body: typeof payload.body === 'string' ? payload.body : 'Vous avez une nouvelle notification.',
-    icon: '/favicon.ico',
+    icon: '/app-icons/icon-192.png',
     tag: typeof payload.tag === 'string' ? payload.tag : 'courriers-du-coeur',
     data: { url: typeof payload.url === 'string' && /^\/(?!\/)/.test(payload.url) ? payload.url : '/' }
   }));
@@ -21,4 +21,14 @@ self.addEventListener('notificationclick', event => {
     }
     return clients.openWindow(target.href);
   })());
+});
+// Never store requests, API responses, accounts or messages in Cache Storage.
+// For a failed page navigation, return only this generic connection screen.
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || request.mode !== 'navigate' || new URL(request.url).origin !== self.location.origin || new URL(request.url).pathname.startsWith('/api/')) return;
+  event.respondWith(fetch(request).catch(() => new Response(
+    '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connexion nécessaire</title><body style="font:18px system-ui;background:#fbf7f1;color:#514033;padding:32px"><h1>Connexion nécessaire</h1><p>Les Courriers du Cœur a besoin d’Internet. Réessayez lorsque votre connexion est rétablie.</p><p><a href="/">Réessayer</a></p></body></html>',
+    {status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}}
+  )));
 });

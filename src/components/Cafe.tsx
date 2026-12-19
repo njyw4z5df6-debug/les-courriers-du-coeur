@@ -38,7 +38,10 @@ export function Cafe() {
       history.replaceState(history.state, '', url)
     }
     setOpened(false)
-    requestAnimationFrame(() => trigger.current?.focus())
+    requestAnimationFrame(() => {
+      if (trigger.current?.getClientRects().length) trigger.current.focus()
+      else document.querySelector<HTMLElement>('.lcdc-app-nav a[href^="/cafe-du-coeur"]')?.focus()
+    })
   }
 
   return <CafeSession key={identity} signedIn={Boolean(identity)} opened={opened} close={close}
