@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { adsSignupReceipt } from '../api/_ads-signup-receipt.ts'
+import { adsSignupReceipt } from '../api/plume-interactions.ts'
 const MAIN='https://www.lescourriersducoeur.fr', RELAY='https://lcdc-mesure-inscriptions.vercel.app'
 const now=Date.now(), createdAt=new Date(now-3000).toISOString()
 const user={id:'11111111-2222-4333-8444-555555555555',created_at:createdAt,email_confirmed_at:createdAt,email:'fake@example.invalid',user_metadata:{pseudo:'fake'}}
