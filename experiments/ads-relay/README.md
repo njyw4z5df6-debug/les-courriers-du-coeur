@@ -1,0 +1,4 @@
+# Inscription Google Ads
+Production only, independent opt-in, neutral homepage with Google click identifier, then neutral account signup within 30 minutes. Confirmed new account, one-time server receipt, dedicated origin. No enhanced conversions, no audience personalization, no private page tag. No raw click identifier in the database; no member identity or content on the relay.
+Apply the matching Supabase migration, configure ADS_RECEIPT_SECRET on server only (64 hex chars), ADS_RELAY_ENABLED=true and VITE_ADS_RELAY_ENABLED=true production only. Rollback: switch both flags off and redeploy. Keep the receipt table for deduplication while rolling back; no content/account changes.
+Google Ads status must be independently verified; network or tag callback is not an attributed conversion. Never manufacture ad clicks or conversion counts.

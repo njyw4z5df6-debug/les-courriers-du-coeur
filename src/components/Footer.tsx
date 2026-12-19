@@ -30,7 +30,7 @@ export function Footer({ onAudienceSettings }: { onAudienceSettings: () => void 
         <div className="footer-info">
           <strong>♡ Votre histoire vous appartient.</strong>
           <p>Votre adresse e-mail n’est pas affichée publiquement : seul votre pseudonyme apparaît sur le site. Évitez de partager dans vos courriers des informations permettant de vous identifier ou d’identifier une autre personne. Les contenus publiés restent accessibles aux membres selon les conditions d’accès du site.</p>
-          <p>Si vous l’acceptez, Google Analytics et Vercel Analytics mesurent la provenance des visites, les rubriques publiques consultées et des statistiques d’inscription. Aucun texte de courrier, réponse, pseudonyme ou adresse e-mail n’est envoyé à ces outils par le site. Retrouvez votre choix dans « Préférences de mesure ».</p>
+          <p>Si vous l’acceptez, Google Analytics et Vercel Analytics mesurent la provenance des visites, les rubriques publiques consultées et des statistiques d’inscription. Aucun texte de courrier, réponse, pseudonyme ou adresse e-mail n’est envoyé à ces outils par le site. Retrouvez votre choix dans « Préférences de mesure ». La mesure Google Ads est indépendante et facultative : après votre accord, elle transmet un signal d’inscription confirmée et l’identifiant du clic publicitaire, sans vos écrits, votre pseudonyme ni votre adresse e-mail. Aucune personnalisation des annonces n’est activée par ce dispositif.</p>
         </div>
       )}
 

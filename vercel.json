@@ -389,6 +389,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/ads-signup-receipt",
+      "destination": "/api/plume-interactions?feature=ads-signup-receipt"
+    },
+    {
       "source": "/application",
       "destination": "/index.html"
     },

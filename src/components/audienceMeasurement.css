@@ -47,3 +47,4 @@
     bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
 }
+.audience-preferences { max-height: min(70vh, 34rem); overflow-y: auto; }
