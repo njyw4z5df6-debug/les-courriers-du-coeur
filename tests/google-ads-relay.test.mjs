@@ -55,3 +55,25 @@ test('the client allows the server three sequential three-second calls without p
     assert.ok(duration>=9500)
   } finally { AbortSignal.timeout=original;globalThis.fetch=oldFetch }
 })
+
+
+test('direct neutral signup link retains consented arrival without allowing sensitive return destinations',async()=> {
+  const {mod,navigate,map}=await setup()
+  mod.saveAdsPreference('accepted')
+  navigate('/compte?mode=inscription')
+  assert.equal(map.has('cdc_ads_click_v1'),true)
+  const startedAt=Date.now()
+  const user={id:'11111111-2222-4333-8444-555555555555',created_at:new Date(startedAt).toISOString(),identities:[{provider:'email'}]}
+  await mod.rememberAdsSignup(user,startedAt)
+  navigate('/#type=signup')
+  navigate('/compte')
+  assert.equal(await mod.consumeAdsSignup({...user,email_confirmed_at:new Date().toISOString()}),startedAt)
+  navigate('/compte?mode=inscription&retour=courrier')
+  assert.equal(map.has('cdc_ads_click_v1'),false)
+})
+test('direct signup link still refuses attribution without opt-in',async()=> {
+  const {mod,navigate,map}=await setup()
+  mod.saveAdsPreference('refused')
+  navigate('/compte?mode=inscription')
+  assert.equal(map.has('cdc_ads_click_v1'),false)
+})

@@ -16,7 +16,7 @@ export function isNeutralAdLanding(url: URL): boolean {
 }
 
 export function isNeutralSignupUrl(url: URL): boolean {
-  return url.pathname === '/compte' && !url.search && !url.hash
+  return url.pathname === '/compte' && !url.hash && (!url.search || url.search === '?mode=inscription')
 }
 
 export function isFreshTimestamp(raw: string | null, maxAge: number, now = Date.now()): boolean {

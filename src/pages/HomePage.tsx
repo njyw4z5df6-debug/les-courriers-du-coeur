@@ -2,6 +2,7 @@ import { christmasCardsPath, isChristmasCardsSeason } from '../lib/christmasCard
 import { ArrowRight, MessageCircle, PenLine, UsersRound } from 'lucide-react'
 import { useEffect } from 'react'
 import { track } from '../lib/consentedAnalytics'
+import { getUserSession } from '../lib/userAuth'
 import { categories } from '../data/categories'
 import { PublicLetters } from '../components/PublicLetters'
 import { heartChatEnabled } from '../components/HeartChat'
@@ -41,6 +42,7 @@ export function HomePage() {
               <ArrowRight size={19} aria-hidden="true" style={{color:'#f4d28b',flexShrink:0}} />
             </a>}
           </div>
+          {!getUserSession() && <a href="/compte?mode=inscription" style={{display:'inline-block',marginTop:12,color:'#654b3d',textDecoration:'underline',textUnderlineOffset:3}}>Créer mon compte</a>}
           {isChristmasCardsSeason() && <a href={christmasCardsPath} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,maxWidth:420,width:'100%',boxSizing:'border-box',margin:'16px auto 0',padding:'12px 16px',border:'1px solid #d6bd89',borderRadius:14,background:'#f8edda',color:'#34594a',textDecoration:'none',textAlign:'left'}}>
             <span aria-hidden="true" style={{fontSize:27,flexShrink:0}}>🎄</span>
             <span style={{flex:1,minWidth:0}}><span style={{display:'block',fontSize:11,fontWeight:700,letterSpacing:'.06em',color:'#8a4c37'}}>SPÉCIAL DÉCEMBRE · GRATUIT</span><strong style={{display:'block',fontSize:17,lineHeight:1.3,margin:'3px 0'}}>La Petite Douceur de Noël</strong><span style={{display:'block',fontSize:13,lineHeight:1.4}}>Choisissez votre carte du jour.</span></span>

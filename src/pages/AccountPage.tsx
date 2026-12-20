@@ -20,7 +20,7 @@ export function AccountPage() {
   const returnToCafe = destination === 'cafe'
   const returnToCards = destination === 'cartes'
   const returnPath = returnLetterId ? letterHomePath(returnLetterId) : returnToCards ? '/cartes-de-l-avenir' : returnToCafe ? '/cafe-du-coeur?cafe=ouvrir' : returnToWrite ? '/ecrire' : null
-  const [mode, setMode] = useState<Mode>(() => (returnToWrite || returnLetterId) && params.get('mode') === 'inscription' ? 'signup' : 'login')
+  const [mode, setMode] = useState<Mode>(() => params.get('mode') === 'inscription' && (!destination || returnToWrite || returnLetterId) ? 'signup' : 'login')
   const [email, setEmail] = useState('')
   const [pseudo, setPseudo] = useState('')
   const [password, setPassword] = useState('')
