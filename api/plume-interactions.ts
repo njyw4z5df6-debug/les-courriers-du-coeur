@@ -19,11 +19,16 @@ export async function adsSignupReceipt(req:AdsReq,res:AdsRes) {
   }
   if (req.method === 'OPTIONS' && origin === RELAY) return res.status(200).json({})
   if (req.method !== 'POST' || !origin || ![MAIN,RELAY].includes(origin)) return res.status(403).json({})
+  const report = (stage:string, code:number) => {
+    // Fixed operational codes only; never log request or user information.
+    console.info('[ads-signup-receipt] '+stage)
+    return res.status(code).json({})
+  }
   const url = process.env.VITE_SUPABASE_URL?.replace(/\/$/,'')
   const service = process.env.SUPABASE_SERVICE_ROLE_KEY
   const anon = process.env.VITE_SUPABASE_ANON_KEY
   const secret = process.env.ADS_RECEIPT_SECRET
-  if (process.env.ADS_RELAY_ENABLED !== 'true' || !url || !service || !anon || !secret || secret.length < 64) return res.status(503).json({})
+  if (process.env.ADS_RELAY_ENABLED !== 'true' || !url || !service || !anon || !secret || secret.length < 64) return report('unavailable',503)
   const headers = {apikey:service, Authorization:'Bearer '+service,'Content-Type':'application/json'}
   const table = url+'/rest/v1/ads_signup_receipts'
   try {
@@ -35,19 +40,20 @@ export async function adsSignupReceipt(req:AdsReq,res:AdsRes) {
       const start = req.body.startedAt
       if (start>now || now-start>MAX_AGE) return res.status(400).json({})
       const u = await fetch(url+'/auth/v1/user',{headers:{apikey:anon,Authorization:auth},signal:AbortSignal.timeout(3000)})
-      if (!u.ok) return res.status(403).json({})
+      if (!u.ok) return report('issue:auth',u.status===401||u.status===403?403:503)
       const user = await u.json()
       const created = Date.parse(user.created_at || '')
       const confirmed = Date.parse(user.email_confirmed_at || '')
       if (!uuid.test(user.id || '') || user.is_anonymous || !Number.isFinite(created) || !Number.isFinite(confirmed) ||
-          created < start-1000 || created>confirmed || confirmed>now || now-created>MAX_AGE) return res.status(403).json({})
+          created < start-1000 || created>confirmed || confirmed>now || now-created>MAX_AGE) return report('issue:ineligible',403)
       const fingerprint = createHmac('sha256',secret).update('ads-signup-dedup/v1:'+user.id).digest('hex')
       const receipt = randomBytes(32).toString('hex')
       // Remove only receipts old enough that their accounts cannot be eligible anymore.
       await fetch(table+'?created_at=lt.'+encodeURIComponent(new Date(now-86400000).toISOString()),{method:'DELETE',headers,signal:AbortSignal.timeout(3000)}).catch(()=>null)
       const row = await fetch(table,{method:'POST',headers:{...headers,Prefer:'return=minimal'},
         body:JSON.stringify({member_fingerprint:fingerprint,receipt_hash:hash(receipt)}),signal:AbortSignal.timeout(3000)})
-      if (!row.ok) return res.status(409).json({})
+      if (!row.ok) return report(row.status===409?'issue:conflict':'issue:storage-error',row.status===409?409:503)
+      console.info('[ads-signup-receipt] issue:issued')
       return res.status(200).json({receipt})
     }
     if (origin === RELAY && req.body?.action === 'claim') {
@@ -56,13 +62,14 @@ export async function adsSignupReceipt(req:AdsReq,res:AdsRes) {
       const now = new Date().toISOString()
       const filter = '?receipt_hash=eq.'+hash(receipt)+'&claimed_at=is.null&expires_at=gt.'+encodeURIComponent(now)+'&select=event_id'
       const row = await fetch(table+filter,{method:'PATCH',headers:{...headers,Prefer:'return=representation'},body:JSON.stringify({claimed_at:now}),signal:AbortSignal.timeout(3000)})
-      if (!row.ok) return res.status(403).json({})
+      if (!row.ok) return report('claim:storage-error',503)
       const records = await row.json()
-      if (records.length !== 1 || !uuid.test(records[0].event_id || '')) return res.status(403).json({})
+      if (!Array.isArray(records)||records.length !== 1 || !uuid.test(records[0].event_id || '')) return report('claim:not-eligible',403)
+      console.info('[ads-signup-receipt] claim:consumed')
       return res.status(200).json({eventId:records[0].event_id})
     }
     return res.status(403).json({})
-  } catch { return res.status(503).json({}) }
+  } catch { return report('request:failed',503) }
 }
 
 type Req = { method?: string; headers: Record<string, string | undefined>; body?: { slot?: number } }
@@ -145,3 +152,4 @@ export default async function handler(req: any, res: any) {
     return res.status(503).json({ error: error instanceof Error ? error.message : 'Réactions indisponibles pour le moment.' })
   }
 }
+
