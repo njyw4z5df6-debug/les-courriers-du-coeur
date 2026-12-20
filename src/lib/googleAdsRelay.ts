@@ -46,9 +46,9 @@ export async function relayConfirmedSignup(accessToken:string,startedAt:number) 
   if(!a||startedAt<a.timestamp-1000)return false
   try{
     const r=await fetch('/api/ads-signup-receipt',{method:'POST',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},
-      body:JSON.stringify({action:'issue',consent:true,startedAt}),signal:AbortSignal.timeout(4000)})
+      body:JSON.stringify({action:'issue',consent:true,startedAt}),signal:AbortSignal.timeout(10500)})
     const body=await r.json()
-    if(!r.ok||!(/^[a-f0-9]{64}$/.test(body.receipt||''))||adsPreference()!=='accepted'||arrival()?.click!==a.click)return false
+    if(!r.ok||!(/^[a-f0-9]{64}$/.test(body.receipt||''))||!eligibleArrival(a))return false
     clearAdsArrival()
     const anchor=document.createElement('a')
     anchor.href=RELAY+'#'+new URLSearchParams({receipt:body.receipt,[a.key]:a.click})
@@ -62,26 +62,38 @@ export async function relayConfirmedSignup(accessToken:string,startedAt:number) 
 }
 const PENDING = 'cdc_ads_pending_v1'
 type User = {id?:string;created_at?:string;email_confirmed_at?:string;identities?:{provider?:string}[]}
-async function proof(salt:string,user:User) {
-  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+user.id+':'+user.created_at))
+function sameArrival(a:Arrival) {
+  const current=arrival()
+  return current?.key===a.key&&current.click===a.click&&current.timestamp===a.timestamp
+}
+function eligibleArrival(a:Arrival) {
+  return location.hostname===SITE_HOST&&adsPreference()==='accepted'&&sameArrival(a)&&isNeutralSignupUrl(new URL(location.href))
+}
+async function proof(salt:string,user:User,legacy=false) {
+  const created=Date.parse(user.created_at||'')
+  if(!user.id||!Number.isFinite(created))throw Error('Invalid signup proof')
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+user.id+':'+(legacy?user.created_at:created)))
   return Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('')
 }
 export async function rememberAdsSignup(user:User,startedAt:number) {
-  if(!adsRelayEnabled||!arrival()||adsPreference()!=='accepted'||!isNeutralSignupUrl(new URL(location.href)))return
+  const a=arrival()
+  if(!adsRelayEnabled||!a||!eligibleArrival(a))return
   try {
     if(!user?.id||!user.created_at||!Number.isFinite(Date.parse(user.created_at))||user.email_confirmed_at||!user.identities?.some(x=>x.provider==='email')||Date.parse(user.created_at)<startedAt-1000)return
     const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
     const digest=await proof(salt,user)
-    if(adsPreference()==='accepted'&&arrival())localStorage.setItem(PENDING,JSON.stringify({salt,digest,startedAt}))
+    if(eligibleArrival(a))localStorage.setItem(PENDING,JSON.stringify({version:2,salt,digest,startedAt}))
   }catch{/* tracking must not block signup */}
 }
 export async function consumeAdsSignup(user:User):Promise<number|null> {
   try {
     const raw=localStorage.getItem(PENDING)
     localStorage.removeItem(PENDING)
-    if(!adsRelayEnabled||!arrival()||adsPreference()!=='accepted'||!isNeutralSignupUrl(new URL(location.href))||!user?.email_confirmed_at)return null
+    const a=arrival()
+    if(!adsRelayEnabled||!a||!eligibleArrival(a)||!user?.email_confirmed_at)return null
     const p=JSON.parse(raw||'null')
-    if(!p||!isFreshTimestamp(String(p.startedAt),ADS_CLICK_MAX_AGE)||await proof(p.salt,user)!==p.digest)return null
+    if(!p||!([undefined,2].includes(p.version))||!(/^[a-f0-9]{32}$/.test(p.salt))||!(/^[a-f0-9]{64}$/.test(p.digest))||!isFreshTimestamp(String(p.startedAt),ADS_CLICK_MAX_AGE)||await proof(p.salt,user,p.version===undefined)!==p.digest||!eligibleArrival(a))return null
     return p.startedAt
   }catch{return null}
 }
+

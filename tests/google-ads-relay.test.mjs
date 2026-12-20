@@ -1,0 +1,57 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
+
+const origin='https://www.lescourriersducoeur.fr'
+let serial=0
+async function setup() {
+  const source=readFileSync(new URL('../src/lib/googleAdsRelay.ts',import.meta.url),'utf8')
+    .replace("import { getUserSession } from './userAuth'",'const getUserSession=()=>null')
+    .replace("import { SITE_HOST } from '../config/site'","const SITE_HOST='www.lescourriersducoeur.fr'")
+    .replace("from './googleAdsPolicy'","from '"+new URL('../src/lib/googleAdsPolicy.ts',import.meta.url).href+"'")
+    .replace("import.meta.env.VITE_ADS_RELAY_ENABLED === 'true'",'true')
+  const map=new Map()
+  globalThis.localStorage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k)}
+  globalThis.location=new URL(origin+'/?gclid=fictional-click-123')
+  const mod=await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)+'\n// '+serial++).toString('base64'))
+  const navigate=path=>{globalThis.location=new URL(origin+path);mod.syncAdsArrival()}
+  return {mod,navigate,map}
+}
+test('same confirmed account is recognized when the date serialization changes',async()=>{
+  const {mod,navigate}=await setup()
+  mod.saveAdsPreference('accepted')
+  navigate('/compte')
+  const startedAt=Date.now()
+  const date=new Date(startedAt).toISOString()
+  const user={id:'11111111-2222-4333-8444-555555555555',created_at:date,identities:[{provider:'email'}]}
+  await mod.rememberAdsSignup(user,startedAt)
+  navigate('/#type=signup')
+  navigate('/compte')
+  const confirmed={...user,created_at:date.replace('Z','+00:00'),email_confirmed_at:new Date().toISOString()}
+  assert.equal(await mod.consumeAdsSignup(confirmed),startedAt)
+  assert.equal(await mod.consumeAdsSignup(confirmed),null)
+})
+test('refusal and navigation to a private route erase pending measurement',async()=>{
+  const {mod,navigate,map}=await setup()
+  mod.saveAdsPreference('refused')
+  assert.equal(map.has('cdc_ads_click_v1'),false)
+  mod.saveAdsPreference('accepted')
+  assert.equal(map.has('cdc_ads_click_v1'),true)
+  navigate('/compte?retour=courrier#courrier-42')
+  assert.equal(map.has('cdc_ads_click_v1'),false)
+})
+test('the client allows the server three sequential three-second calls without premature timeout',async()=>{
+  const {mod,navigate}=await setup()
+  mod.saveAdsPreference('accepted')
+  navigate('/compte')
+  const original=AbortSignal.timeout
+  const oldFetch=globalThis.fetch
+  let duration
+  try {
+    AbortSignal.timeout=ms=>{duration=ms;return new AbortController().signal}
+    globalThis.fetch=async()=>Response.json({}, {status:503})
+    assert.equal(await mod.relayConfirmedSignup('test-token',Date.now()),false)
+    assert.ok(duration>=9500)
+  } finally { AbortSignal.timeout=original;globalThis.fetch=oldFetch }
+})
