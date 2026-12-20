@@ -49,3 +49,17 @@ test('confirmed new signup yields random receipt, only once, claim returns only 
     assert.equal((await call(RELAY,{},'', 'OPTIONS')).code,200)
   }finally{globalThis.fetch=original}
 })
+
+test('storage outage is not misclassified as a duplicate',async()=>{
+  Object.assign(process.env,env)
+  const original=globalThis.fetch
+  globalThis.fetch=async (url,opts)=>{
+    if(url.endsWith('/auth/v1/user'))return Response.json(user)
+    if(opts.method==='DELETE')return new Response(null,{status:204})
+    return new Response(null,{status:500})
+  }
+  try{
+    assert.equal((await call(MAIN,{action:'issue',consent:true,startedAt:now-4000})).code,503)
+    assert.equal((await call(RELAY,{action:'claim',receipt:'a'.repeat(64)})).code,503)
+  }finally{globalThis.fetch=original}
+})
