@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from '../config/site'
 import { courrierPhotosEnabled } from '../lib/courrierPhotos'
 import { CourrierPhoto } from './CourrierPhoto'
 import { DictationField } from './DictationField'
@@ -282,6 +283,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
 
                   <div className="public-letter-separator" />
                   {session ? <ExpandableText className="public-letter-message" text={letter.message} audioSubject="ce courrier" initialExpanded={targetId === letter.id} /> : <><ReadAloud text={letter.message.slice(0, 260)} label="Écouter l’extrait" subject="ce courrier" /><p className="public-letter-message" style={{whiteSpace:'pre-line'}}>{letter.message}{letter.message.length >= 260 ? '…' : ''}</p><div style={{marginTop:12,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}><a className="button button-secondary" href={letterAccountPath(letter.id, true)}>Créer mon compte pour lire la suite</a><a href={letterAccountPath(letter.id)}>Déjà inscrit ? Me connecter</a></div></>}
+                  <p style={{fontSize:12,margin:'10px 0 0'}}><a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Signalement du courrier #' + letter.id)}&body=${encodeURIComponent('Référence : courrier #' + letter.id + '\\nMotif du signalement (sans recopier de données sensibles) : ')}`}>Signaler ce courrier</a></p>
                   {session && courrierPhotosEnabled && <CourrierPhoto key={session.accessToken} id={letter.id} token={session.accessToken} />}
                   {session && <div className="public-letter-footer">
                     <span><MessageCircle size={15} /> {letterReplies.length} réponse{letterReplies.length > 1 ? 's' : ''}</span>
@@ -300,6 +302,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
                             <time>{new Date(reply.created_at).toLocaleDateString('fr-FR')}</time>
                           </div>
                           <ExpandableText text={reply.message} audioSubject="cette réponse" />
+                          <a style={{fontSize:12}} href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Signalement de la réponse #' + reply.id)}&body=${encodeURIComponent('Référence : réponse #' + reply.id + ', courrier #' + letter.id + '\nMotif (sans recopier de données sensibles) : ')}`}>Signaler cette réponse</a>
                           <button type="button" className="public-reply-button" onClick={() => openReply(letter.id, reply.id)}>↳ Répondre à ce commentaire</button>
                         </div>
                       ))}
@@ -318,6 +321,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
                             <span>Votre pseudo</span>
                             <input value={replyPseudo} readOnly maxLength={40} required />
                           </label>
+                          <p style={{fontSize:13}}>Votre réponse pourra être lue par les membres après modération. Évitez les détails identifiants. <a href="/regles-utilisation" target="_blank" rel="noopener noreferrer">Règles d’utilisation</a>.</p>
                           <label htmlFor="courrier-reponse"><span>Votre message</span></label>
                           <DictationField id="courrier-reponse" value={replyMessage} onValueChange={setReplyMessage} rows={4} maxLength={20000} required />
                           <button className="button button-primary public-reply-submit" type="submit" disabled={replyStatus === 'sending'}>
