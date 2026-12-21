@@ -1,3 +1,5 @@
+import { ContentConsent } from './ContentConsent'
+import { recordContentConsent } from '../lib/contentConsent'
 import { DictationField } from './DictationField'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -11,6 +13,7 @@ export function PlumeInteractions({ plumeId }: { plumeId: number }) {
   const [liked, setLiked] = useState(false)
   const [comments, setComments] = useState<Comment[]>([])
   const [message, setMessage] = useState('')
+  const [consent, setConsent] = useState(false)
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const [ready, setReady] = useState(false)
@@ -30,11 +33,12 @@ export function PlumeInteractions({ plumeId }: { plumeId: number }) {
   }, [plumeId, session?.accessToken])
   async function send(action: 'heart' | 'comment', text?: string) {
     if (!session) { window.location.assign('/compte'); return }
-    if (busy) return
+    if (busy || (action === 'comment' && !consent)) return
     setBusy(true); setStatus('')
     const previousLiked = liked
     if (action === 'heart') { setLiked(!liked); setHearts(n => Math.max(0, n + (liked ? -1 : 1))) }
     try {
+      if (action === 'comment') await recordContentConsent('plume', session.accessToken)
       const r = await fetch('/api/plume-interactions', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.accessToken },
         body: JSON.stringify({ plume_id: plumeId, action, ...(text ? { message: text } : {}) }),
@@ -45,7 +49,7 @@ export function PlumeInteractions({ plumeId }: { plumeId: number }) {
         throw new Error(data.error || 'Impossible d’enregistrer la réaction.')
       }
       if (action === 'heart') { /* Mise à jour immédiate déjà effectuée. */ }
-      else { setMessage(''); setStatus('Merci pour vos mots 💗 Votre commentaire sera visible après validation.') }
+      else { setMessage(''); setConsent(false); setStatus('Merci pour vos mots 💗 Votre commentaire sera visible après validation.') }
     } catch (error) {
       if (action === 'heart') { setLiked(previousLiked); setHearts(n => Math.max(0, n + (previousLiked ? 1 : -1))) }
       setStatus(error instanceof Error ? error.message : 'Impossible d’enregistrer votre réaction pour le moment.')
@@ -69,8 +73,9 @@ export function PlumeInteractions({ plumeId }: { plumeId: number }) {
     <form onSubmit={submit} style={{marginTop: 17, display: 'grid', gap: 9}}>
       <label htmlFor={'plume-comment-' + plumeId} style={{fontSize: 14, fontWeight: 600, color: '#6f5148'}}>Un mot en retour ?</label>
       {session ? <>
-        <DictationField id={'plume-comment-' + plumeId} value={message} onValueChange={setMessage} maxLength={2000} rows={3} placeholder="Partagez ce que cette plume vous inspire…" required style={{width: '100%', padding: 12, border: '1px solid #e6d8cc', borderRadius: 10, background: '#fff'}}/>
-        <button type="submit" disabled={busy || !message.trim()} className="button button-secondary" style={{justifySelf: 'start'}}><Send size={15}/> Envoyer mon commentaire</button>
+        <DictationField id={'plume-comment-' + plumeId} value={message} onValueChange={value=>{setMessage(value);setConsent(false)}} maxLength={2000} rows={3} placeholder="Partagez ce que cette plume vous inspire…" required style={{width: '100%', padding: 12, border: '1px solid #e6d8cc', borderRadius: 10, background: '#fff'}}/>
+        <ContentConsent scope="plume" checked={consent} onChange={setConsent} disabled={busy}/>
+        <button type="submit" disabled={busy || !message.trim() || !consent} className="button button-secondary" style={{justifySelf: 'start'}}><Send size={15}/> Envoyer mon commentaire</button>
         <small style={{color: '#8b746a'}}>Les commentaires sont publiés après modération.</small>
       </> : <a href="/compte" style={{fontSize: 13, color: '#87594e'}}>Connectez-vous pour laisser un cœur ou un commentaire.</a>}
       {status && <p role="status" style={{fontSize: 13, color: '#87594e'}}>{status}</p>}
