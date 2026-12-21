@@ -75,6 +75,15 @@ export function HomePage() {
 
       <PublicLetters />
 
+      <section aria-labelledby="guides-accueil-title" style={{maxWidth:900,margin:'28px auto 24px',padding:'0 16px',textAlign:'center'}}>
+        <h2 id="guides-accueil-title" style={{fontFamily:'Georgia, serif',fontWeight:400,color:'#654b3d',fontSize:'clamp(23px,4vw,30px)',margin:'8px auto 12px'}}>Des questions qui nous touchent</h2>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,240px),1fr))',gap:10}}>
+          <a href="/guides/solitude-affective-pourquoi-je-me-sens-seul" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'12px 14px',background:'#fffaf6',border:'1px solid #e9d8c2',borderRadius:10,color:'#654b3d',textAlign:'left'}}>Se sentir seul, même entouré <ArrowRight size={17} aria-hidden="true" style={{flexShrink:0}} /></a>
+          <a href="/guides/perdre-un-parent-a-l-age-adulte" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'12px 14px',background:'#fffaf6',border:'1px solid #e9d8c2',borderRadius:10,color:'#654b3d',textAlign:'left'}}>Perdre un parent à l’âge adulte <ArrowRight size={17} aria-hidden="true" style={{flexShrink:0}} /></a>
+          <a href="/guides/epuisement-emotionnel-comment-le-reconnaitre" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'12px 14px',background:'#fffaf6',border:'1px solid #e9d8c2',borderRadius:10,color:'#654b3d',textAlign:'left'}}>Reconnaître l’épuisement émotionnel <ArrowRight size={17} aria-hidden="true" style={{flexShrink:0}} /></a>
+        </div>
+      </section>
+
       <section aria-label="Les rendez-vous du Cœur" style={{maxWidth:900,margin:'28px auto 40px',padding:'0 12px',display:'grid',gap:16}}>
         <article style={{padding:'24px 20px',background:'#fffaf6',border:'1px solid #e9d8c2',borderRadius:18,textAlign:'center'}}>
           <p className="cdc-eyebrow">UN RENDEZ-VOUS CHAQUE JOUR</p>
