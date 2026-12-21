@@ -32,6 +32,12 @@ function seoPages() {
       const helpLinks = '<p><a href="/aide">Besoin d’aide ? Numéros utiles</a></p>'
       const helpDirectory = '<div>' + help.services.map(service => '<section><h2>' + escapeHtml(service.label) + '</h2><p><a href="tel:' + escapeHtml(service.number) + '">' + escapeHtml(service.number) + '</a> · ' + escapeHtml(service.detail) + '</p>' + (service.website ? '<p><a href="' + escapeHtml(service.website) + '">Site officiel</a></p>' : '') + '</section>').join('') + '</div>'
       const entries: Entry[] = [{
+        path: '/regles-utilisation',
+        title: 'Règles d’utilisation | Les Courriers du Cœur',
+        description: 'Accès gratuit, publication, respect de la vie privée et signalement.',
+        heading: 'Règles d’utilisation',
+        body: 'LCDC est actuellement accessible gratuitement. Respectez les autres membres, évitez les informations identifiantes et signalez un contenu préoccupant à contact@lescourriersducoeur.fr. Les courriers et réponses sont relus avant publication.',
+      }, {
         path: '/confidentialite',
         title: 'Confidentialité et données personnelles | Les Courriers du Cœur',
         description: 'Comprendre les données utilisées, les choix de mesure et vos droits.',
@@ -160,7 +166,7 @@ function seoPages() {
       const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + [...sitemapEntries.values()].map(entry => '  <url><loc>' + escapeXml(base + entry.path) + '</loc>' + (entry.date && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? '<lastmod>' + entry.date + '</lastmod>' : '') + '</url>').join('\n')
         + '\n</urlset>\n'
-      const expectedPaths = ['/', '/confidentialite', '/a-propos', '/aide', '/ecrire', '/ressources', ...themeEntries.map(e => e.path), ...focusedEntries.map(e=>e.path)]
+      const expectedPaths = ['/', '/regles-utilisation', '/confidentialite', '/a-propos', '/aide', '/ecrire', '/ressources', ...themeEntries.map(e => e.path), ...focusedEntries.map(e=>e.path)]
       for (const path of expectedPaths) {
         if (!sitemapEntries.has(path)) throw new Error('[SEO] URL manquante du sitemap : ' + path)
       }

@@ -98,7 +98,7 @@ function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: 
   </main>{footer}</>
   if (path === '/eclairages' || path.startsWith('/eclairages/')) return <><Header /><main style={{padding:'40px 24px',textAlign:'center'}}><h1>Cette page n’est plus disponible.</h1><a href="/">Retour à l’accueil</a></main>{footer}</>
   if (path === '/application') return <Header />
-  if (path === '/confidentialite' || path === '/a-propos') return <><Header /><TrustPage kind={path === '/confidentialite' ? 'privacy' : 'about'} onAudienceSettings={onAudienceSettings} />{footer}</>
+  if (path === '/confidentialite' || path === '/a-propos' || path === '/regles-utilisation') return <><Header /><TrustPage kind={path === '/confidentialite' ? 'privacy' : path === '/regles-utilisation' ? 'rules' : 'about'} onAudienceSettings={onAudienceSettings} />{footer}</>
   if (path === '/aide') return <><Header /><HelpPage />{footer}</>
   if (path === '/ressources') return <><Header /><ResourcesPage />{footer}</>
   if (path === '/plumes') return <><Header /><main style={{padding:'36px 16px 80px',minHeight:'65vh'}}><DailyPlume /></main>{footer}</>
