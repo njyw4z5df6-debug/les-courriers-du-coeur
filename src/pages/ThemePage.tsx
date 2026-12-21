@@ -1,3 +1,4 @@
+import helpResources from '../data/helpResources.json'
 import { ReadAloud } from '../components/ReadAloud'
 import { useEffect } from 'react'
 import { categories, categoryLabel } from '../data/categories'
@@ -91,7 +92,14 @@ export function ThemePage({ slug }: { slug: string }) {
       <h1 id="theme-title" style={{fontFamily: 'Georgia, serif', fontWeight: 400, fontSize: 'clamp(28px, 4vw, 42px)', color: '#654b3d'}}>{theme.name}</h1>
       <p style={{fontSize: 16, lineHeight: 1.8, maxWidth: 690, margin: '16px auto', color: '#654b3d'}}>{theme.intro}</p>
       {relatedSearchTopics[theme.slug] && <p style={{fontSize: 15, lineHeight: 1.8, maxWidth: 690, margin: '12px auto', color: '#654b3d'}}>{relatedSearchTopics[theme.slug]}</p>}
-      {theme.slug === 'detresse-psychologique' && <p style={{lineHeight: 1.7}}>En cas de détresse ou de pensées suicidaires, appelez le <a href="tel:3114">3114</a> (gratuit, 24 h/24). En cas de danger immédiat, le <a href="tel:112">112</a>.</p>}
+      {['detresse-psychologique', 'violences', 'enfance-blessures-passe', 'anxiete-depression', 'deuil', 'addictions', 'travail-burn-out', 'conflits-familiaux-separation', 'parentalite-a-distance'].includes(theme.slug) && <aside aria-label="Besoin d’aide" style={{textAlign:'left',maxWidth:690,margin:'18px auto',padding:'16px 18px',border:'1px solid #d5bba0',borderRadius:12,background:'#fffaf4',lineHeight:1.65}}>
+        <strong>Besoin d’aide sans attendre ?</strong>
+        <p>Ce site ne remplace pas l’aide professionnelle ni les secours. En France :</p>
+        <ul style={{paddingLeft:20}}>
+          {helpResources.services.filter(service => service.number === '112' || (service.number === '3919' && ['violences','conflits-familiaux-separation'].includes(theme.slug)) || (service.number === '119' && ['violences','enfance-blessures-passe','parentalite-a-distance','conflits-familiaux-separation'].includes(theme.slug)) || (service.number === '3114' && ['detresse-psychologique','anxiete-depression','deuil','addictions','travail-burn-out'].includes(theme.slug))).map(service => <li key={service.number}><a href={'tel:' + service.number}>{service.number}</a> — {service.label}. {service.detail}</li>)}
+        </ul>
+        <a href="/aide">Tous les numéros utiles</a>
+      </aside>}
       <a className="cdc-button cdc-button-primary" href="/ecrire" style={{display: 'inline-flex', marginTop: 14}}>Écrire mon courrier</a>
     </section>
     {guide && <section aria-labelledby="guide-title" style={{maxWidth:900,margin:'0 auto 32px',padding:'12px 24px 26px',color:'#654b3d',lineHeight:1.85}}><h2 id="guide-title" style={{fontFamily:'Georgia,serif',fontSize:25,fontWeight:400,marginBottom:14}}>{guide.title}</h2><ReadAloud text={[guide.title, ...guide.paragraphs].join("\n\n")} subject="ce guide" />{guide.paragraphs.map((paragraph,i)=><p key={i} style={{margin:'12px 0'}}>{paragraph}</p>)}</section>}
