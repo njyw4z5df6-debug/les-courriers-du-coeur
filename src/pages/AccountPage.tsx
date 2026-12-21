@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Bell, LogOut, UserRound } from 'lucide-react'
+import { saveAudiencePreference } from '../lib/audienceMeasurement'
+import { saveAdsPreference } from '../lib/googleAdsRelay'
 import { CONTACT_EMAIL } from '../config/site'
 import { relayConfirmedSignup, rememberAdsSignup, consumeAdsSignup, clearAdsArrival } from '../lib/googleAdsRelay'
 import { track } from '../lib/consentedAnalytics'
@@ -24,6 +26,7 @@ export function AccountPage() {
   const [mode, setMode] = useState<Mode>(() => params.get('mode') === 'inscription' && (!destination || returnToWrite || returnLetterId) ? 'signup' : 'login')
   const [email, setEmail] = useState('')
   const [pseudo, setPseudo] = useState('')
+  const [signupAge, setSignupAge] = useState('')
   const [password, setPassword] = useState('')
   const [status, setStatus] = useState('')
   const [loading, setLoading] = useState(false)
@@ -77,8 +80,10 @@ export function AccountPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setStatus('')
+    if (mode === 'signup' && !['15_17','18_plus'].includes(signupAge)) { setStatus('Vous devez avoir au moins 15 ans pour créer un compte.'); return }
+    if (mode === 'signup' && signupAge !== '18_plus') { saveAudiencePreference('refused'); saveAdsPreference('refused'); window.dispatchEvent(new Event('cdc-audience-changed')); clearPaidArrival(); clearAdsArrival() }
     setLoading(true)
-    track('compte_tentative', { mode, origine: returnToWrite || returnLetterId ? 'courrier' : 'direct' })
+    if (mode === 'signup' && signupAge === '18_plus') track('compte_tentative', { mode, origine: returnToWrite || returnLetterId ? 'courrier' : 'direct' })
 
     try {
       if (mode === 'signup') {
@@ -90,7 +95,7 @@ export function AccountPage() {
           body: JSON.stringify({
             email: email.trim(),
             password,
-            data: { pseudo: pseudo.trim() },
+            data: { pseudo: pseudo.trim(), age_band: signupAge },
           }),
         })
         const data = await response.json()
@@ -145,22 +150,24 @@ export function AccountPage() {
         })
         setSession(getUserSession())
         clearPaidArrival()
-        if (returnPath) clearPendingPaidSignup()
+        const adult = await getDeclaredAge(data.access_token) === '18_plus'
+        if (!adult) { saveAudiencePreference('refused'); saveAdsPreference('refused'); window.dispatchEvent(new Event('cdc-audience-changed')); clearPendingPaidSignup(); clearAdsArrival() }
+        if (returnPath || !adult) clearPendingPaidSignup()
         else if (await consumeConfirmedPaidSignup(data.user)) {
           track('compte_inscription_reussie', { origine: 'google_ads' })
         }
-        if (!returnPath) {
+        if (!returnPath && adult) {
           const adsStarted = await consumeAdsSignup(data.user)
           if (adsStarted && await relayConfirmedSignup(data.access_token, adsStarted)) return
         } else clearAdsArrival()
-        track('compte_connexion_reussie', { origine: returnToWrite || returnLetterId ? 'courrier' : 'direct' })
+        if (adult) track('compte_connexion_reussie', { origine: returnToWrite || returnLetterId ? 'courrier' : 'direct' })
         if (returnPath) { clearLetterReturn(); window.location.assign(returnPath); return }
         setStatus('Connexion réussie.')
       }
 
       setPassword('')
     } catch (error) {
-      track('compte_echec', { mode })
+      if (mode === 'signup' && signupAge === '18_plus') track('compte_echec', { mode })
       setStatus(error instanceof Error ? error.message : 'Une erreur est survenue.')
     } finally {
       setLoading(false)
@@ -281,6 +288,7 @@ export function AccountPage() {
           </div>
           <section aria-labelledby="account-privacy-title" style={{maxWidth:620,width:'100%',margin:'22px auto',padding:'18px',borderRadius:16,background:'#fffaf4',border:'1px solid #e9d8c2',textAlign:'left'}}>
             <h2 id="account-privacy-title" style={{fontSize:21,margin:'0 0 8px'}}>Mes données et ma confidentialité</h2>
+            <MemberAgeDeclaration key={session.email} />
             <p style={{fontSize:14,lineHeight:1.6}}>Vous pouvez demander une copie de vos données, leur rectification, le retrait d’un contenu ou la suppression de votre compte. Une demande ouvre votre messagerie et ne supprime rien automatiquement. Ne joignez ni mot de passe ni récit intime.</p>
             <div style={{display:'flex',flexWrap:'wrap',gap:10}}>
               <a className="button button-secondary" href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Exercice de mes droits – LCDC')}`}>Exercer mes droits</a>
@@ -315,6 +323,7 @@ export function AccountPage() {
         </div>
 
         <form className="account-form" onSubmit={submit}>
+          {mode === 'signup' && <label><span>Votre tranche d’âge</span><select value={signupAge} onChange={event => setSignupAge(event.target.value)} required><option value="">Sélectionnez votre tranche d’âge</option><option value="under_15">Moins de 15 ans</option><option value="15_17">15 à 17 ans</option><option value="18_plus">18 ans ou plus</option></select><small>Les comptes sont réservés aux 15 ans et plus. Le Café et le Chat du Cœur sont réservés aux majeurs. Votre tranche d’âge n’est pas publique.</small>{signupAge === 'under_15' && <p role="alert">Vous pouvez lire les pages publiques, mais ne pouvez pas créer de compte pour le moment.</p>}</label>}
           {mode === 'signup' && (
             <label>
               <span>Votre pseudonyme</span>
@@ -332,7 +341,7 @@ export function AccountPage() {
           </label>
 
           {mode === 'signup' && <small>Choisissez au moins 12 caractères, idéalement une phrase de passe unique. Évitez les mots de passe déjà utilisés ailleurs.</small>}
-          <button className="button button-primary account-submit" type="submit" disabled={loading}>
+          <button className="button button-primary account-submit" type="submit" disabled={loading || (mode === 'signup' && !['15_17','18_plus'].includes(signupAge))}>
             {loading ? 'Un instant…' : mode === 'signup' ? 'Créer mon compte' : 'Se connecter'}
           </button>
         </form>
@@ -341,4 +350,53 @@ export function AccountPage() {
       </section>
     </main>
   )
+}
+
+async function getDeclaredAge(token: string): Promise<string | null> {
+  try {
+    const response = await fetch(import.meta.env.VITE_SUPABASE_URL + '/rest/v1/member_age_declarations?select=age_band&limit=1', {
+      headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token }, cache: 'no-store'
+    })
+    if (!response.ok) return null
+    const rows = await response.json()
+    return rows?.[0]?.age_band ?? null
+  } catch { return null }
+}
+function MemberAgeDeclaration() {
+  const [current, setCurrent] = useState<string | null | undefined>(undefined)
+  const [choice, setChoice] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  useEffect(() => {
+    let alive = true
+    void getFreshUserSession().then(async session => { const age = session ? await getDeclaredAge(session.accessToken) : null; if(alive)setCurrent(age) })
+    return () => { alive=false }
+  }, [])
+  async function save() {
+    if (busy || !['15_17','18_plus'].includes(choice)) return
+    setBusy(true);setMessage('')
+    try {
+      const session=await getFreshUserSession()
+      if(!session)throw new Error()
+      const response=await fetch(import.meta.env.VITE_SUPABASE_URL + '/rest/v1/member_age_declarations',{
+        method:'POST',headers:{apikey:import.meta.env.VITE_SUPABASE_ANON_KEY,Authorization:'Bearer '+session.accessToken,'Content-Type':'application/json',Prefer:'return=minimal'}, body:JSON.stringify({age_band:choice})
+      })
+      const age=await getDeclaredAge(session.accessToken)
+      if(!age || (!response.ok && response.status!==409))throw new Error()
+      setCurrent(age)
+      if(age!=='18_plus'){saveAudiencePreference('refused');saveAdsPreference('refused');window.dispatchEvent(new Event('cdc-audience-changed'))}
+      setMessage('Tranche d’âge enregistrée. Si vous êtes majeur, rechargez la page pour accéder au Café ou au Chat.')
+    }catch{setMessage('Enregistrement impossible pour le moment. Réessayez ou contactez-nous.')}
+    finally{setBusy(false)}
+  }
+  return <section style={{margin:'12px 0',padding:12,border:'1px solid #e9d8c2',borderRadius:10}}>
+    <h3 style={{fontSize:16}}>Protection des jeunes membres</h3>
+    {current === undefined ? <p>Vérification de votre déclaration…</p> : current ? <p>Tranche d’âge enregistrée : {current === '18_plus' ? '18 ans ou plus' : '15 à 17 ans'}. Pour rectifier votre déclaration ou signaler votre passage à la majorité, <a href={'mailto:'+CONTACT_EMAIL}>contactez-nous</a>.</p> : <>
+      <p>Renseignez votre tranche d’âge. Le Café et le Chat sont réservés aux majeurs. Nous ne demandons pas votre date de naissance exacte.</p>
+      <label>Votre tranche d’âge <select value={choice} onChange={event=>setChoice(event.target.value)}><option value="">Choisir</option><option value="15_17">15 à 17 ans</option><option value="18_plus">18 ans ou plus</option></select></label>
+      <button className="button button-secondary" type="button" disabled={busy || !choice} onClick={()=>void save()}>Enregistrer ma déclaration</button>
+      <p>Moins de 15 ans ? Ne faites pas de fausse déclaration. <a href={'mailto:'+CONTACT_EMAIL}>Contactez-nous</a> pour vos droits et la gestion du compte existant.</p>
+    </>}
+    {message && <p role="status">{message}</p>}
+  </section>
 }
