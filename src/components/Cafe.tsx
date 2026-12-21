@@ -308,7 +308,7 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
         </div>
         {Boolean(status?.pending) && <p className="cafe-feedback">Messages en attente de validation · {status?.pending}</p>}
         {feedback && <p className="cafe-feedback" role="status">{feedback}</p>}
-        {problem && <p className="cafe-feedback" role="alert">{problem} <button type="button" onClick={() => void refresh()}>Réessayer</button></p>}
+        {problem && <p className="cafe-feedback" role="alert">{problem} <a href="/compte">Mon compte / tranche d’âge</a> <button type="button" onClick={() => void refresh()}>Réessayer</button></p>}
         {status?.suspended ? <p className="cafe-feedback">Les publications sont suspendues pour votre compte.</p> : <form className="cafe-compose" onSubmit={send}>
           {reply && <div className="cafe-reply">En réponse à {reply.pseudo} <button type="button" onClick={() => { request.current = ''; setReply(undefined) }}>Annuler</button></div>}
           <DictationField aria-label="Votre message" placeholder="Votre message…" value={draft} maxLength={1500} rows={2} disabled={sending}
