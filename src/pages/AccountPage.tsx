@@ -294,7 +294,7 @@ export function AccountPage() {
         <p className="script-label">{mode === 'signup' ? 'Créer votre espace' : 'Retrouver votre espace'}</p>
         <h1>{mode === 'signup' ? 'Créer mon compte' : 'Se connecter'}</h1>
         <p className="account-copy">
-          Votre e-mail reste privé. Sur le site, les autres personnes ne voient que votre pseudonyme. Les courriers sont publiés après modération.
+          Votre e-mail reste privé. Les autres membres voient votre pseudonyme, mais vos écrits peuvent contenir des éléments identifiants. Les courriers sont publiés après modération. Consultez la <a href="/confidentialite" target="_blank" rel="noopener noreferrer">confidentialité et vos droits</a> (nouvel onglet).
         </p>
 
         {returnLetterId && <p role="note" className="account-copy">Après connexion ou inscription, vous retrouverez directement le courrier que vous étiez en train de lire. <button type="button" className="button button-secondary" onClick={() => { clearLetterReturn(); setReturnLetterId(null); window.history.replaceState(null, "", "/compte") }}>Annuler la reprise de lecture</button></p>}
