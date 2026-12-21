@@ -33,17 +33,19 @@ export function readAudiencePreference(): AudiencePreference | null {
     if (typeof saved?.expiresAt !== 'number' || saved.expiresAt <= Date.now()) return null
     if (saved.choice === 'refused') return 'refused'
     // Previously the notice only mentioned Google Analytics. Renew acceptance for the expanded notice.
-    return saved.choice === 'accepted' && saved.version === 2 ? 'accepted' : null
+    return saved.choice === 'accepted' && saved.version === 3 && saved.adult === true ? 'accepted' : null
   } catch {
     return null
   }
 }
 
-export function saveAudiencePreference(choice: AudiencePreference) {
+export function saveAudiencePreference(choice: AudiencePreference, adult = false) {
+  if (choice === 'accepted' && !adult) choice = 'refused'
   try {
     localStorage.setItem(PREFERENCE_KEY, JSON.stringify({
       choice,
-      version: 2,
+      version: 3,
+      adult: choice === 'accepted' && adult,
       expiresAt: Date.now() + PREFERENCE_DURATION * 1000,
     }))
   } catch {
