@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { ConsentedAnalytics } from './components/ConsentedAnalytics'
 import { TrustPage } from './pages/TrustPage'
 import { HelpPage } from './pages/HelpPage'
 import { AudienceMeasurement } from './components/AudienceMeasurement'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
-import { ResourcesPage } from './pages/ResourcesPage'
 import { HomePage } from './pages/HomePage'
-import { ModerationPage } from './pages/ModerationPage'
 import { AccountPage } from './pages/AccountPage'
 import { WritePage } from './pages/WritePage'
 import { ThemePage, themePages } from './pages/ThemePage'
@@ -23,6 +21,10 @@ import { DailyPlume } from './components/DailyPlume'
 import { clearPaidArrival } from './lib/paidSignupAnalytics'
 import { syncAdsArrival } from './lib/googleAdsRelay'
 import { clearPendingPaidSignup } from './lib/pendingPaidSignup'
+
+const ModerationPage = lazy(() => import('./pages/ModerationPage').then(module => ({ default: module.ModerationPage })))
+const ResourcesPage = lazy(() => import('./pages/ResourcesPage').then(module => ({ default: module.ResourcesPage })))
+const routeLoading = <main role="status" style={{padding:'36px 16px',textAlign:'center'}}>Chargement…</main>
 
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
@@ -100,13 +102,13 @@ function Page({ path, onAudienceSettings }: { path: string; onAudienceSettings: 
   if (path === '/application') return <Header />
   if (path === '/confidentialite' || path === '/a-propos' || path === '/regles-utilisation') return <><Header /><TrustPage kind={path === '/confidentialite' ? 'privacy' : path === '/regles-utilisation' ? 'rules' : 'about'} onAudienceSettings={onAudienceSettings} />{footer}</>
   if (path === '/aide') return <><Header /><HelpPage />{footer}</>
-  if (path === '/ressources') return <><Header /><ResourcesPage />{footer}</>
+  if (path === '/ressources') return <><Header /><Suspense fallback={routeLoading}><ResourcesPage /></Suspense>{footer}</>
   if (path === '/plumes') return <><Header /><main style={{padding:'36px 16px 80px',minHeight:'65vh'}}><DailyPlume /></main>{footer}</>
 
   if (path === '/moderation') {
     return (
       <>
-        <ModerationPage />
+        <Suspense fallback={routeLoading}><ModerationPage /></Suspense>
       </>
     )
   }
