@@ -209,7 +209,7 @@ export function ModerationPage() {
     try {
       const response = await moderationFetch(token,'letter_decision',{id,action})
       if (!response.ok) {
-        const detail = await response.json().catch(() => null) as { error?: string } | null
+        const detail = await response.json().catch(() => null) as { error?: string; message?: string } | null
         throw new Error(detail?.message || detail?.error || 'La modification a été refusée. Réessaie après actualisation.')
       }
       setCourriers((items) => items.filter((item) => item.id !== id))
