@@ -388,6 +388,8 @@
     }
   ],
   "rewrites": [
+    {"source": "/confidentialite", "destination": "/confidentialite/index.html"},
+    {"source": "/a-propos", "destination": "/a-propos/index.html"},
     {
       "source": "/api/ads-signup-receipt",
       "destination": "/api/plume-interactions?feature=ads-signup-receipt"
