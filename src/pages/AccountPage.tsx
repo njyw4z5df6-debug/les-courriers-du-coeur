@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Bell, LogOut, UserRound } from 'lucide-react'
+import { CONTACT_EMAIL } from '../config/site'
 import { relayConfirmedSignup, rememberAdsSignup, consumeAdsSignup, clearAdsArrival } from '../lib/googleAdsRelay'
 import { track } from '../lib/consentedAnalytics'
 import { consumePaidSignup, clearPaidArrival, consumePaidArrivalForConfirmation } from '../lib/paidSignupAnalytics'
@@ -278,6 +279,15 @@ export function AccountPage() {
             <p style={{fontSize: 12, lineHeight: 1.6, margin: '12px 0 0'}}>Vous pouvez choisir les deux modes. Sur iPhone, les notifications push nécessitent l’ajout du site à l’écran d’accueil et votre autorisation. Les e-mails de réponse sont facultatifs et ne contiennent pas votre témoignage.</p>
             <CafeSettings key={session.email} />
           </div>
+          <section aria-labelledby="account-privacy-title" style={{maxWidth:620,width:'100%',margin:'22px auto',padding:'18px',borderRadius:16,background:'#fffaf4',border:'1px solid #e9d8c2',textAlign:'left'}}>
+            <h2 id="account-privacy-title" style={{fontSize:21,margin:'0 0 8px'}}>Mes données et ma confidentialité</h2>
+            <p style={{fontSize:14,lineHeight:1.6}}>Vous pouvez demander une copie de vos données, leur rectification, le retrait d’un contenu ou la suppression de votre compte. Une demande ouvre votre messagerie et ne supprime rien automatiquement. Ne joignez ni mot de passe ni récit intime.</p>
+            <div style={{display:'flex',flexWrap:'wrap',gap:10}}>
+              <a className="button button-secondary" href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Exercice de mes droits – LCDC')}`}>Exercer mes droits</a>
+              <a className="button button-secondary" href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Demande de suppression de compte – LCDC')}`}>Demander la suppression de mon compte</a>
+              <a href="/confidentialite">Politique de confidentialité et préférences de mesure</a>
+            </div>
+          </section>
           <div className="account-actions">
             <a className="button button-primary" href={returnPath || "/"} onClick={clearLetterReturn}>{returnLetterId ? "Revenir au courrier" : "Accéder au site"}</a>
             <button className="button button-secondary" type="button" onClick={logout}><LogOut size={16} /> Se déconnecter</button>
