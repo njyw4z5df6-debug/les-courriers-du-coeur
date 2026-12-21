@@ -46,3 +46,6 @@ export async function prepareCourrierPhoto(file: File): Promise<File> {
     throw new Error('Cette photo n’a pas pu être préparée. Essayez une version JPG, ou envoyez votre texte sans photo.')
   } finally { URL.revokeObjectURL(url) }
 }
+
+// Suspension temporaire des nouveaux envois, sans retrait des photos existantes.
+export const courrierPhotoUploadsEnabled = false

@@ -1,3 +1,4 @@
+import { moderationFetch } from '../lib/moderationFetch'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Feather, CalendarDays, ChevronDown, ChevronUp, Pencil, Trash2 } from 'lucide-react'
@@ -34,18 +35,14 @@ export function AdminPlumes({ token }: { token: string }) {
 
   async function loadComments() {
     try {
-      const response = await fetch('/api/admin-plume-comments', { headers: { Authorization: 'Bearer ' + token } })
+      const response = await moderationFetch(token,'plume_comments')
       if (response.ok) setComments((await response.json()).comments || [])
     } catch { /* La modération des plumes peut ne pas être encore configurée. */ }
   }
   async function moderateComment(id: number, statut: 'valide' | 'refuse') {
     setLoading(true)
     try {
-      const response = await fetch('/api/admin-plume-comments', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, statut }),
-      })
+      const response = await moderationFetch(token,'plume_decision',{id,statut})
       if (!response.ok) throw new Error()
       setComments(items => items.filter(item => item.id !== id))
       setMessage(statut === 'valide' ? 'Commentaire publié.' : 'Commentaire refusé.')
