@@ -62,11 +62,14 @@ declare member uuid; content_scope text;
 begin
  case tg_table_schema||'.'||tg_table_name
  when 'public.reponses' then
-   if new.est_admin and auth.uid() is null then return new; end if;
+   -- Only the existing administrative RLS policy may insert official replies.
+   if new.est_admin then return new; end if;
    member:=new.auteur_id;content_scope:='reply';
  when 'public.plume_commentaires' then
    member:=new.user_id;content_scope:='plume';
  when 'cafe_private.messages' then
+   -- Official announcements are emitted by the existing privileged admin RPC.
+   if new.author_id is null then return new; end if;
    select user_id into member from cafe_private.members where public_id=new.author_id;
    content_scope:='cafe';
  when 'heart_chat_private.messages' then
