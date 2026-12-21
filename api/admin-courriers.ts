@@ -39,23 +39,7 @@ export default async function handler(req: Req, res: Res) {
   if (req.method === 'POST' && req.headers['x-cafe-moderation'] !== '1') {
     return res.status(405).json({ error: 'Méthode non autorisée.' })
   }
-  if (req.method === 'GET' && req.headers['x-public-previews'] === '1') {
-    try {
-      const response = await fetch(url + '/rest/v1/courriers?select=id,created_at,pseudo,categorie,message,avatar&valide=eq.true&statut=eq.valide&order=created_at.desc&limit=100', {
-        headers: { apikey: key, Authorization: 'Bearer ' + key },
-      })
-      if (!response.ok) throw new Error('Public previews query failed: ' + response.status)
-      const rows = await response.json() as Array<{ id: number; created_at: string; pseudo: string; categorie: string; message: string; avatar?: string }>
-      const courriers = rows.map(({ id, created_at, pseudo, categorie, message, avatar }) => ({
-        id, created_at, pseudo, categorie, avatar,
-        message: String(message || '').slice(0, 260),
-      }))
-      return res.status(200).json({ courriers })
-    } catch (error) {
-      console.error('Public letter previews failed', error)
-      return res.status(502).json({ error: 'Aperçus momentanément indisponibles.' })
-    }
-  }
+  if (req.headers['x-public-previews'] === '1') return res.status(410).json({ error:'Actualisez cette page.' })
   const authorization = req.headers.authorization || ''
   if (!authorization.startsWith('Bearer ')) return res.status(401).json({ error: 'Connexion administrateur requise.' })
   try {

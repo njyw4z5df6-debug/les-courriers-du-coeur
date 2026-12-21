@@ -4,7 +4,10 @@ import { DictationField } from './DictationField'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Heart, MessageCircle, Send } from 'lucide-react'
-import { getUserSession } from '../lib/userAuth'
+import { getFreshUserSession, getUserSession } from '../lib/userAuth'
+
+const url = import.meta.env.VITE_SUPABASE_URL
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 type Comment = { id: number; pseudo: string; message: string; created_at: string }
 export function PlumeInteractions({ plumeId }: { plumeId: number }) {
@@ -25,7 +28,7 @@ export function PlumeInteractions({ plumeId }: { plumeId: number }) {
   useEffect(() => {
     let active = true
     const token = getUserSession()?.accessToken
-    fetch('/api/plume-interactions?plume_id=' + plumeId, { headers: token ? { Authorization: 'Bearer ' + token } : {} })
+    fetch(url + '/rest/v1/rpc/cdc_plume_read', { method:'POST', cache:'no-store', headers:{apikey:key,Authorization:'Bearer '+(token || key),'Content-Type':'application/json'},body:JSON.stringify({p_plume_id:plumeId}) })
       .then(async r => { if (!r.ok) throw new Error(); return r.json() })
       .then(data => { if (!active) return; setHearts(data.hearts); setLiked(data.liked); setComments(data.comments); setReady(true) })
       .catch(() => { if (active) setReady(false) })
@@ -38,15 +41,17 @@ export function PlumeInteractions({ plumeId }: { plumeId: number }) {
     const previousLiked = liked
     if (action === 'heart') { setLiked(!liked); setHearts(n => Math.max(0, n + (liked ? -1 : 1))) }
     try {
-      if (action === 'comment') await recordContentConsent('plume', session.accessToken)
-      const r = await fetch('/api/plume-interactions', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.accessToken },
-        body: JSON.stringify({ plume_id: plumeId, action, ...(text ? { message: text } : {}) }),
+      const fresh = await getFreshUserSession()
+      if (!fresh) throw new Error('Reconnectez-vous avant d’envoyer votre message.')
+      if (action === 'comment') await recordContentConsent('plume', fresh.accessToken)
+      const r = await fetch(url + '/rest/v1/rpc/cdc_plume_write', {
+        method: 'POST', headers: { apikey:key, 'Content-Type': 'application/json', Authorization: 'Bearer ' + fresh.accessToken },
+        body: JSON.stringify({ p_plume_id:plumeId, p_action:action, p_message:text ?? null }),
       })
       if (!r.ok) {
         if (r.status === 401) throw new Error('Votre connexion a expiré. Déconnectez-vous puis reconnectez-vous depuis « Mon compte ».')
         const data = await r.json().catch(() => ({}))
-        throw new Error(data.error || 'Impossible d’enregistrer la réaction.')
+        throw new Error(data.message || 'Impossible d’enregistrer la réaction.')
       }
       if (action === 'heart') { /* Mise à jour immédiate déjà effectuée. */ }
       else { setMessage(''); setConsent(false); setStatus('Merci pour vos mots 💗 Votre commentaire sera visible après validation.') }

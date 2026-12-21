@@ -86,13 +86,13 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
     let cancelled = false
     setLoading(true)
     setLoadError(false)
-    fetch('/api/admin-courriers', { headers: { 'x-public-previews': '1' } })
+    fetch(url + '/rest/v1/rpc/cdc_public_previews', { method:'POST', headers:{ apikey:key, Authorization:'Bearer '+key, 'Content-Type':'application/json' }, body:'{}', cache:'no-store' })
       .then(async response => { if (!response.ok) throw new Error('previews-failed'); return response.json() })
-      .then(data => { if (!cancelled) setPreviews(data.courriers || []) })
+      .then(data => { if (!cancelled) setPreviews(Array.isArray(data) ? data : []) })
       .catch(() => { if (!cancelled) setLoadError(true) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [session])
+  }, [session,url,key])
 
   useEffect(() => {
     if (!session || !url || !key) {
