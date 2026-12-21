@@ -1,3 +1,4 @@
+import { moderationFetch } from './moderationFetch'
 import { getFreshUserSession } from './userAuth'
 
 export type CafeStatus = { unread: number; last_read: number; suspended: boolean; internal: boolean; push: boolean; pending?: number }
@@ -37,13 +38,9 @@ export async function cafeMember<T>(action: string, data: Record<string, unknown
 }
 
 export async function cafeAdmin<T>(token: string, action: string, data: Record<string, unknown> = {}): Promise<T> {
-  const response = await fetch('/api/admin-courriers', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'x-cafe-moderation': '1' },
-    body: JSON.stringify({ action, ...data }),
-  })
+  const response = await moderationFetch(token,'cafe',{action,data})
   const result = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(result?.error || 'La gestion du Café est indisponible.')
+  if (!response.ok) throw new Error(result?.message || result?.error || 'La gestion du Café est indisponible.')
   return result as T
 }
 
