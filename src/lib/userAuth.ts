@@ -46,18 +46,21 @@ export function clearUserSession() {
   window.dispatchEvent(new Event('cdc-auth-changed'))
 }
 
+// Policy for future subscription integration; this is not a billing entitlement.
+// The payment provider must independently enforce the agreed trial.
+export const TRIAL_DURATION_DAYS = 7
+const TRIAL_DURATION_MS = TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000
+
 export function isTrialActive(session: UserSession | null) {
-  if (!session?.createdAt) return false
-  const created = new Date(session.createdAt).getTime()
-  if (!Number.isFinite(created)) return false
-  return Date.now() < created + 30 * 24 * 60 * 60 * 1000
+  const end = getTrialEndDate(session)
+  return end !== null && Date.now() < end.getTime()
 }
 
 export function getTrialEndDate(session: UserSession | null) {
   if (!session?.createdAt) return null
   const created = new Date(session.createdAt).getTime()
   if (!Number.isFinite(created)) return null
-  return new Date(created + 30 * 24 * 60 * 60 * 1000)
+  return new Date(created + TRIAL_DURATION_MS)
 }
 
 export function getCurrentPseudo() {
