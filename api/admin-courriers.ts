@@ -47,11 +47,7 @@ const maxOutput = 350 * 1024
 const supportedFormats = new Set(['jpeg', 'png', 'webp'])
 // Existing storage labels from src/data/categories.ts. Keep this handler
 // self-contained for Vercel's Node runtime loader.
-const storageCategories = new Set([
-  'Addictions', 'Famille', 'Idées noires & détresse psychologique', 'Parentalité à distance', 'Deuil', 'Violences',
-  'Anxiété / Dépression', 'Travail / Burn-out', 'Projets de vie (expatriation)', 'Conflits familiaux / Séparation conjugale',
-  'Solitude & Isolement', 'Amour & Relations de couple', 'Enfance & Blessures du passé', 'Confiance & Estime de soi', 'Reconstruction & Résilience',
-])
+
 
 export async function sanitizeCourrierPhoto(photo: unknown): Promise<Buffer | null> {
   if (typeof photo !== 'string' || !photo || photo.length > 4 * Math.ceil(maxInput / 3) || !/^[A-Za-z0-9+/]+={0,2}$/.test(photo)) return null
@@ -83,6 +79,7 @@ export async function handleCourrierPhoto(req: PhotoRequest, res: PhotoResponse)
   res.setHeader('X-Robots-Tag', 'noindex, nofollow')
   const respond = (status: number, error: string) => res.status(status).json({ error })
   const notFound = () => respond(404, 'Photo indisponible.')
+  if (req.method === 'POST') return respond(503, 'L’ajout de nouvelles photos est temporairement suspendu.')
   if (!courrierPhotosEnabledForServer()) return notFound()
   const url = process.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
   const publicKey = process.env.VITE_SUPABASE_ANON_KEY
@@ -101,29 +98,6 @@ export async function handleCourrierPhoto(req: PhotoRequest, res: PhotoResponse)
     const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase()
     const admin = user.app_metadata?.role === 'admin' || user.app_metadata?.is_admin === true ||
       (!!adminEmail && String(user.email || '').trim().toLowerCase() === adminEmail)
-    if (req.method === 'POST') {
-      const body = req.body || {}
-      const message = typeof body.message === 'string' ? body.message.trim() : ''
-      const categorie = typeof body.categorie === 'string' ? body.categorie : ''
-      const pseudo = typeof user.user_metadata?.pseudo === 'string' ? user.user_metadata.pseudo.trim() : ''
-      const avatar = typeof user.user_metadata?.avatar === 'string' ? user.user_metadata.avatar : 'fleur'
-      if (!message || message.length > 5000 || !storageCategories.has(categorie) || !pseudo || pseudo.length > 80) {
-        return respond(400, 'Vérifiez votre pseudonyme, la catégorie et le texte du courrier.')
-      }
-      const photo = await sanitizeCourrierPhoto(body.photo)
-      if (!photo) return respond(400, 'Photo non prise en charge : utilisez une image JPG, PNG ou WebP de 2 Mo maximum.')
-      const result = await fetch(url + '/rest/v1/rpc/cdc_create_courrier_photo', {
-        method: 'POST', headers: json,
-        body: JSON.stringify({ p_user: user.id, p_pseudo: pseudo, p_categorie: categorie, p_message: message,
-          p_avatar: /^[a-z0-9-]{1,30}$/i.test(avatar) ? avatar : 'fleur', p_image: photo.toString('base64') }),
-      })
-      if (!result.ok) {
-        const err = await result.json().catch(() => null)
-        if (err?.code === 'P0001') return respond(429, 'Vous avez déjà trois photos en attente de validation. Vous pouvez envoyer ce courrier sans photo.')
-        return respond(502, 'Le courrier avec photo n’a pas pu être envoyé.')
-      }
-      return res.status(201).json({ ok: true })
-    }
     const raw = req.query?.id
     const id = typeof raw === 'string' && /^[1-9][0-9]{0,15}$/.test(raw) ? Number(raw) : 0
     if (!id || !Number.isSafeInteger(id)) return notFound()
