@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BarChart3, Users, Eye, Mail, MessageCircle, CreditCard, RefreshCw } from 'lucide-react'
 
+type Retention = { checked_at:string;inactive_accounts:number;unpublished_letters:number;cafe_messages:number;chat_messages:number }
 type Member = { id: string; pseudo: string; email: string; created_at: string; confirmed: boolean; subscription_status: string }
 type Stats = {
   updatedAt: string
@@ -24,6 +25,12 @@ export function AdminStats({ token }: { token: string }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [expanded, setExpanded] = useState(false)
+  const [retention,setRetention] = useState<Retention|null>(null)
+  const [retentionError,setRetentionError] = useState(false)
+  async function review(accessToken:string,signal?:AbortSignal){
+    setRetentionError(false)
+    try {const response=await fetch(import.meta.env.VITE_SUPABASE_URL+'/rest/v1/rpc/cdc_retention_review',{method:'POST',cache:'no-store',signal,headers:{apikey:import.meta.env.VITE_SUPABASE_ANON_KEY,Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},body:'{}'});if(!response.ok)throw new Error();setRetention(await response.json())}catch{if(!signal?.aborted)setRetentionError(true)}
+  }
 
   async function load(accessToken: string, signal?: AbortSignal) {
     setLoading(true)
@@ -47,6 +54,7 @@ export function AdminStats({ token }: { token: string }) {
   useEffect(() => {
     const controller = new AbortController()
     void load(token, controller.signal)
+    void review(token,controller.signal)
     return () => controller.abort()
   }, [token])
 
@@ -56,10 +64,11 @@ export function AdminStats({ token }: { token: string }) {
         <p className="script-label" style={{ marginBottom: 3 }}>Votre communauté en un coup d'œil</p>
         <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 9 }}><BarChart3 size={23} /> Statistiques</h2>
       </div>
-      <button className="button button-secondary" type="button" onClick={() => void load(token)} disabled={loading}>
+      <button className="button button-secondary" type="button" onClick={() => {void load(token);void review(token)}} disabled={loading}>
         <RefreshCw size={15} /> {loading ? 'Chargement…' : 'Actualiser'}
       </button>
     </div>
+    <div style={{marginBottom:16,padding:16,border:'1px solid #e8dcd2',borderRadius:14,background:'#fffaf5'}}><h3 style={{margin:'0 0 8px'}}>Revue de conservation RGPD</h3><p style={{fontSize:13}}>Éléments à examiner manuellement, sans suppression automatique.</p>{retention && <ul style={{fontSize:14}}><li>Comptes inactifs depuis 24 mois : {retention.inactive_accounts}</li><li>Courriers non publiés depuis 6 mois : {retention.unpublished_letters}</li><li>Messages Café de plus de 90 jours : {retention.cafe_messages}</li><li>Messages Chat de plus de 12 mois : {retention.chat_messages}</li></ul>}{retention && <p style={{fontSize:12}}>Contrôle du {new Date(retention.checked_at).toLocaleString('fr-FR')}</p>}{retentionError && <p role="status">Revue indisponible. Actualisez pour réessayer.</p>}</div>
     {error && <p role="alert" style={{ color: '#9b322e', fontSize: 14, padding: 14, background: '#fff3ef', borderRadius: 10 }}>{error}</p>}
     {stats && <>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 12 }}>
