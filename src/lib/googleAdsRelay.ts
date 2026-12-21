@@ -10,7 +10,7 @@ type Arrival = { key:string; click:string; timestamp:number }
 export function adsPreference(): 'accepted'|'refused'|null {
   try {
     const p = JSON.parse(localStorage.getItem(PREF)||'null')
-    return p && p.expires>Date.now() && ['accepted','refused'].includes(p.choice) ? p.choice : null
+    return p && p.expires>Date.now() && (p.choice==='refused'||(p.choice==='accepted'&&p.version===2&&p.adult===true)) ? p.choice : null
   } catch{return null}
 }
 export function clearAdsArrival() { try{localStorage.removeItem(KEY);localStorage.removeItem('cdc_ads_pending_v1')}catch{/* fail closed */} }
@@ -22,8 +22,9 @@ function capture() {
   if (!key) return
   try{const old=arrival();if(old?.key===key&&old.click===u.searchParams.get(key))return;localStorage.removeItem('cdc_ads_pending_v1');localStorage.setItem(KEY,JSON.stringify({key,click:u.searchParams.get(key),timestamp:Date.now()}))}catch{/* fail closed */}
 }
-export function saveAdsPreference(choice:'accepted'|'refused') {
-  try{localStorage.setItem(PREF,JSON.stringify({choice,expires:Date.now()+180*86400000}))}catch{/* fail closed */}
+export function saveAdsPreference(choice:'accepted'|'refused', adult = false) {
+  if(choice==='accepted'&&!adult)choice='refused'
+  try{localStorage.setItem(PREF,JSON.stringify({choice,version:2,adult:choice==='accepted'&&adult,expires:Date.now()+180*86400000}))}catch{/* fail closed */}
   if(choice==='accepted')capture();else clearAdsArrival()
 }
 function arrival():Arrival|null {
