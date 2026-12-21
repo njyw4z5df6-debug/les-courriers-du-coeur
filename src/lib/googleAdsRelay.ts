@@ -96,9 +96,16 @@ export async function consumeAdsSignup(user:User):Promise<number|null> {
     const raw=localStorage.getItem(PENDING)
     localStorage.removeItem(PENDING)
     const a=arrival()
-    if(!adsRelayEnabled||!a||!eligibleArrival(a)||!user?.email_confirmed_at)return null
+    if(!adsRelayEnabled||!a||location.hostname!==SITE_HOST||adsPreference()!=='accepted'||!user?.email_confirmed_at)return null
+    const callback=()=>{const u=new URL(location.href);return u.pathname==='/compte'&&!u.search&&new URLSearchParams(u.hash.slice(1)).get('type')==='signup'}
+    if(!eligibleArrival(a)&&!callback())return null
     const p=JSON.parse(raw||'null')
-    if(!p||!([undefined,2].includes(p.version))||!(/^[a-f0-9]{32}$/.test(p.salt))||!(/^[a-f0-9]{64}$/.test(p.digest))||!isFreshTimestamp(String(p.startedAt),ADS_CLICK_MAX_AGE)||await proof(p.salt,user,p.version===undefined)!==p.digest||!eligibleArrival(a))return null
+    if(!p||!([undefined,2].includes(p.version))||!(/^[a-f0-9]{32}$/.test(p.salt))||!(/^[a-f0-9]{64}$/.test(p.digest))||!isFreshTimestamp(String(p.startedAt),ADS_CLICK_MAX_AGE)||await proof(p.salt,user,p.version===undefined)!==p.digest)return null
+    if(!sameArrival(a)||adsPreference()!=='accepted'||location.hostname!==SITE_HOST)return null
+    // Only after authentication and matching the pending signup, remove the callback fragment locally.
+    // Never pass tokens or callback parameters to the measurement host.
+    if(callback())history.replaceState(history.state,'','/compte')
+    if(!eligibleArrival(a))return null
     return p.startedAt
   }catch{return null}
 }
