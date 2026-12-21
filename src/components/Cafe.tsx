@@ -1,3 +1,5 @@
+import { ContentConsent } from './ContentConsent'
+import { recordContentConsent } from '../lib/contentConsent'
 import { DictationField } from './DictationField'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -58,6 +60,7 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
   const [history, setHistory] = useState<CafeHistory>()
   const [marker, setMarker] = useState<number | null>(null)
   const [draft, setDraft] = useState('')
+  const [consent, setConsent] = useState(false)
   const [reply, setReply] = useState<CafeMessage>()
   const [report, setReport] = useState<number>()
   const [feedback, setFeedback] = useState('')
@@ -230,15 +233,16 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!draft.trim() || sending) return
+    if (!draft.trim() || sending || !consent) return
     setSending(true)
     request.current ||= crypto.randomUUID()
     try {
+      await recordContentConsent('cafe')
       const result = await cafeMember<{ status?: 'pending' | 'published' | 'rejected' }>(
         'send', { body: draft, reply_to: reply?.id, request_id: request.current },
       )
       request.current = ''
-      setDraft('')
+      setDraft(''); setConsent(false)
       setReply(undefined)
       setFeedback(result.status === 'pending' ? 'Message transmis à la modération.'
         : result.status === 'rejected' ? 'Ce message a été refusé par la modération.' : 'Message publié.')
@@ -312,8 +316,9 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
         {status?.suspended ? <p className="cafe-feedback">Les publications sont suspendues pour votre compte.</p> : <form className="cafe-compose" onSubmit={send}>
           {reply && <div className="cafe-reply">En réponse à {reply.pseudo} <button type="button" onClick={() => { request.current = ''; setReply(undefined) }}>Annuler</button></div>}
           <DictationField aria-label="Votre message" placeholder="Votre message…" value={draft} maxLength={1500} rows={2} disabled={sending}
-            onValueChange={value => { request.current = ''; setDraft(value) }} />
-          <button type="submit" disabled={!status || sending || !draft.trim()}>{sending ? 'Envoi…' : 'Envoyer'}</button>
+            onValueChange={value => { request.current = ''; setDraft(value); setConsent(false) }} />
+          <ContentConsent scope="cafe" checked={consent} onChange={setConsent} disabled={sending}/>
+          <button type="submit" disabled={!status || sending || !draft.trim() || !consent}>{sending ? 'Envoi…' : 'Envoyer'}</button>
         </form>}
       </>}
     </section>}

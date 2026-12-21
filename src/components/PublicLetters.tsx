@@ -1,3 +1,5 @@
+import { ContentConsent } from './ContentConsent'
+import { recordContentConsent } from '../lib/contentConsent'
 import { CONTACT_EMAIL } from '../config/site'
 import { courrierPhotosEnabled } from '../lib/courrierPhotos'
 import { CourrierPhoto } from './CourrierPhoto'
@@ -48,6 +50,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
   const [replyingToComment, setReplyingToComment] = useState<number | null>(null)
   const [replyPseudo, setReplyPseudo] = useState(getUserSession()?.pseudo || '')
   const [replyMessage, setReplyMessage] = useState('')
+  const [replyConsent, setReplyConsent] = useState(false)
   const [replyStatus, setReplyStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
   const url = import.meta.env.VITE_SUPABASE_URL
   const key = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -169,20 +172,23 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
     setReplyingToComment(commentId)
     setReplyStatus('idle')
     setReplyPseudo(session.pseudo)
-    setReplyMessage('')
+    setReplyMessage(''); setReplyConsent(false)
   }
 
   async function submitReply(event: FormEvent<HTMLFormElement>, courrierId: number) {
     event.preventDefault()
-    if (!url || !key || !session) return
+    if (!url || !key || !session || !replyConsent || !replyMessage.trim() || replyStatus === 'sending') return
     setReplyStatus('sending')
 
     try {
+      const fresh = await getFreshUserSession()
+      if (!fresh) throw new Error('Session expirée')
+      await recordContentConsent('reply', fresh.accessToken)
       const response = await fetch(url + '/rest/v1/reponses', {
         method: 'POST',
         headers: {
           apikey: key,
-          Authorization: 'Bearer ' + session.accessToken,
+          Authorization: 'Bearer ' + fresh.accessToken,
           'Content-Type': 'application/json',
           Prefer: 'return=minimal',
         },
@@ -198,7 +204,7 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
       })
       if (!response.ok) throw new Error()
       setReplyPseudo(session.pseudo)
-      setReplyMessage('')
+      setReplyMessage(''); setReplyConsent(false)
       setReplyStatus('success')
     } catch {
       setReplyStatus('error')
@@ -323,8 +329,9 @@ export function PublicLetters({ initialCategory }: { initialCategory?: string } 
                           </label>
                           <p style={{fontSize:13}}>Votre réponse pourra être lue par les membres après modération. Évitez les détails identifiants. <a href="/regles-utilisation" target="_blank" rel="noopener noreferrer">Règles d’utilisation</a>.</p>
                           <label htmlFor="courrier-reponse"><span>Votre message</span></label>
-                          <DictationField id="courrier-reponse" value={replyMessage} onValueChange={setReplyMessage} rows={4} maxLength={20000} required />
-                          <button className="button button-primary public-reply-submit" type="submit" disabled={replyStatus === 'sending'}>
+                          <DictationField id="courrier-reponse" value={replyMessage} onValueChange={value => { setReplyMessage(value); setReplyConsent(false) }} rows={4} maxLength={20000} required />
+                          <ContentConsent scope="reply" checked={replyConsent} onChange={setReplyConsent} disabled={replyStatus === 'sending'} />
+                          <button className="button button-primary public-reply-submit" type="submit" disabled={replyStatus === 'sending' || !replyConsent}>
                             <Send size={15} /> {replyStatus === 'sending' ? 'Envoi…' : 'Envoyer ma réponse'}
                           </button>
                           {replyStatus === 'error' && <p className="public-reply-error">La réponse n’a pas pu être envoyée pour le moment.</p>}

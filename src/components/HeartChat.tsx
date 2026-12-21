@@ -1,3 +1,5 @@
+import { ContentConsent } from './ContentConsent'
+import { recordContentConsent } from '../lib/contentConsent'
 import { useEffect, useRef, useState } from 'react'
 import { getFreshUserSession } from '../lib/userAuth'
 import './HeartChat.css'
@@ -33,6 +35,8 @@ export function HeartChat({ adminToken, autoRole = false }: { adminToken?: strin
   const [selected, setSelected] = useState<string | null>(null)
   const [history, setHistory] = useState<History | null>(null)
   const [draft, setDraft] = useState('')
+  const [consent, setConsent] = useState(false)
+  const [voiceConsent, setVoiceConsent] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [pushActive, setPushActive] = useState(false)
@@ -80,11 +84,12 @@ export function HeartChat({ adminToken, autoRole = false }: { adminToken?: strin
   }, [ready, adminToken, refresh])
   const newest = history?.messages.at(-1)?.id
   async function act(action: string, data: Record<string, unknown> = {}) {
-    if (pending.current) return false
+    if (pending.current || (!admin && ((action === 'send' && !consent) || (action === 'send_voice' && !voiceConsent)))) return false
     pending.current = true
     setBusy(true); setError('')
     const generation = scope.current
     try {
+      if (!admin && (action === 'send' || action === 'send_voice')) await recordContentConsent(action === 'send_voice' ? 'voice' : 'chat')
       await call(action, { ...data, thread: target }, adminToken)
       if (scope.current !== generation) return false
       setRefresh(n => n+1)
@@ -98,7 +103,7 @@ export function HeartChat({ adminToken, autoRole = false }: { adminToken?: strin
     if (!body || pending.current || !ready || history?.closed) return
     const r = request.current?.body === body ? request.current : { body, id: crypto.randomUUID() }
     request.current = r
-    if (await act('send', { body, request_id: r.id })) { setDraft(''); request.current = null }
+    if (await act('send', { body, request_id: r.id })) { setDraft(''); setConsent(false); request.current = null }
   }
 
   async function togglePush() {
@@ -163,10 +168,11 @@ export function HeartChat({ adminToken, autoRole = false }: { adminToken?: strin
       {newest && ((!admin && (status?.unread ?? 0) > 0) || (admin && threads.some(t => t.id === selected && t.unread > 0))) && <button type="button" disabled={busy} onClick={() => void act('read', { seen: newest })}>Marquer comme lu</button>}
       {history.closed ? <button disabled={busy} onClick={() => void act('reopen')}>Rouvrir la conversation</button> : <form onSubmit={e => { e.preventDefault(); void send() }}>
         <label htmlFor="heart-chat-compose">Votre message</label>
-        <textarea id="heart-chat-compose" rows={3} maxLength={2000} value={draft} disabled={busy} onChange={e => setDraft(e.target.value)} />
-        <div className="heart-chat-actions"><button type="submit" disabled={busy || !draft.trim()}>Envoyer</button>{history.thread && <button disabled={busy} type="button" onClick={() => void act('close')}>Clôturer</button>}</div>
+        <textarea id="heart-chat-compose" rows={3} maxLength={2000} value={draft} disabled={busy} onChange={e => {setDraft(e.target.value); setConsent(false)}} />
+        {!admin && <ContentConsent scope="chat" checked={consent} onChange={setConsent} disabled={busy}/>}
+        <div className="heart-chat-actions"><button type="submit" disabled={busy || !draft.trim() || (!admin && !consent)}>Envoyer</button>{history.thread && <button disabled={busy} type="button" onClick={() => void act('close')}>Clôturer</button>}</div>
       </form>}
-      {!history.closed && <HeartVoiceRecorder disabled={busy} onSend={voice=>act('send_voice',voice)}/>}
+      {!history.closed && <>{!admin && <ContentConsent scope="voice" checked={voiceConsent} onChange={setVoiceConsent} disabled={busy}/>}{(admin || voiceConsent) && <HeartVoiceRecorder disabled={busy} onSend={async voice=>{const ok=await act('send_voice',voice); if(ok)setVoiceConsent(false); return ok}}/>}</>}
     </>}
   </section>
 }
