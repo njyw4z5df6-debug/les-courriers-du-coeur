@@ -31,7 +31,19 @@ function seoPages() {
       }
       const helpLinks = '<p><a href="/aide">Besoin d’aide ? Numéros utiles</a></p>'
       const helpDirectory = '<div>' + help.services.map(service => '<section><h2>' + escapeHtml(service.label) + '</h2><p><a href="tel:' + escapeHtml(service.number) + '">' + escapeHtml(service.number) + '</a> · ' + escapeHtml(service.detail) + '</p>' + (service.website ? '<p><a href="' + escapeHtml(service.website) + '">Site officiel</a></p>' : '') + '</section>').join('') + '</div>'
-      const entries: Entry[] = [cafePage, {...help, body: help.intro + ' Ces numéros concernent la France.'}, {
+      const entries: Entry[] = [{
+        path: '/confidentialite',
+        title: 'Confidentialité et données personnelles | Les Courriers du Cœur',
+        description: 'Comprendre les données utilisées, les choix de mesure et vos droits.',
+        heading: 'Confidentialité et données personnelles',
+        body: 'Les Courriers du Cœur permet de partager sous pseudonyme. Évitez les détails identifiants. Vous pouvez exercer vos droits ou demander la suppression de votre compte en contactant contact@lescourriersducoeur.fr. Les préférences de mesure sont facultatives.',
+      }, {
+        path: '/a-propos',
+        title: 'À propos | Les Courriers du Cœur',
+        description: 'Un espace indépendant d’écriture et d’entraide sous pseudonyme.',
+        heading: 'À propos',
+        body: 'Un projet indépendant d’écriture et d’entraide porté par Anne-Laure. Les échanges ne remplacent ni les soins ni les services d’urgence.',
+      }, cafePage, {...help, body: help.intro + ' Ces numéros concernent la France.'}, {
         path: '/plumes',
         title: 'La Plume du Jour | Les Courriers du Cœur',
         description: 'Chaque jour, quelques mots pour réfléchir, ressentir et partager. Retrouvez les Plumes du Jour des Courriers du Cœur.',
@@ -148,7 +160,7 @@ function seoPages() {
       const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + [...sitemapEntries.values()].map(entry => '  <url><loc>' + escapeXml(base + entry.path) + '</loc>' + (entry.date && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? '<lastmod>' + entry.date + '</lastmod>' : '') + '</url>').join('\n')
         + '\n</urlset>\n'
-      const expectedPaths = ['/', '/aide', '/ecrire', '/ressources', ...themeEntries.map(e => e.path), ...focusedEntries.map(e=>e.path)]
+      const expectedPaths = ['/', '/confidentialite', '/a-propos', '/aide', '/ecrire', '/ressources', ...themeEntries.map(e => e.path), ...focusedEntries.map(e=>e.path)]
       for (const path of expectedPaths) {
         if (!sitemapEntries.has(path)) throw new Error('[SEO] URL manquante du sitemap : ' + path)
       }
@@ -161,7 +173,7 @@ function seoPages() {
       const homeStart = '<p>Un espace pour écrire, lire, comprendre et échanger. Sous pseudonyme, à votre rythme, sans jugement.</p><ul><li><a href="/#tous-les-courriers">Les Courriers du Cœur</a> · témoigner</li><li><a href="/plumes">La Plume du Jour</a> · s’inspirer</li><li><a href="/cafe-du-coeur">Le Café du Cœur</a> · échanger</li><li><a href="/ressources">Les Ressources du Cœur</a> · avancer</li></ul><p><a href="/ecrire">Écrire sous un pseudonyme</a></p>'
       const homeGuides = '<h2>Des questions qui nous touchent</h2><ul><li><a href="/guides/solitude-affective-pourquoi-je-me-sens-seul">Se sentir seul, même entouré</a></li><li><a href="/guides/perdre-un-parent-a-l-age-adulte">Perdre un parent à l’âge adulte</a></li><li><a href="/guides/epuisement-emotionnel-comment-le-reconnaitre">Reconnaître l’épuisement émotionnel</a></li></ul>'
       const homeThemeLinks = '<ul>' + themeEntries.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul>'
-      const homeIntro = '<main style="max-width:920px;margin:40px auto;padding:24px;font-family:Georgia,serif;color:#654b3d;line-height:1.8"><h1>Les Courriers du Cœur</h1><p>S’exprimer. Comprendre. Avancer.</p>' + helpLinks + homeStart + '<p>Les témoignages et réponses sont publiés sous pseudonyme après modération. Les extraits sont publics, les courriers complets accessibles aux membres inscrits.</p><section id="tous-les-courriers"><h2>Lire les extraits et explorer les témoignages par thème</h2><p>Consultez nos rubriques et guides publics ; les extraits de courriers sont chargés en direct pour respecter leur statut de publication.</p>' + homeThemeLinks + '<p><a href="/compte">Se connecter ou créer un compte</a></p></section>' + homeGuides + '<h2>Nos engagements</h2><p>Un espace d’entraide créé par Anne-Laure, professionnelle des ressources humaines. Les courriers et réponses sont modérés. Ce site ne remplace pas des soins ni les secours.</p></main>'
+      const homeIntro = '<main style="max-width:920px;margin:40px auto;padding:24px;font-family:Georgia,serif;color:#654b3d;line-height:1.8"><h1>Les Courriers du Cœur</h1><p>S’exprimer. Comprendre. Avancer.</p>' + helpLinks + homeStart + '<p>Les témoignages et réponses sont publiés sous pseudonyme après modération. Les extraits sont publics, les courriers complets accessibles aux membres inscrits.</p><section id="tous-les-courriers"><h2>Lire les extraits et explorer les témoignages par thème</h2><p>Consultez nos rubriques et guides publics ; les extraits de courriers sont chargés en direct pour respecter leur statut de publication.</p>' + homeThemeLinks + '<p><a href="/compte">Se connecter ou créer un compte</a></p></section>' + homeGuides + '<p><a href="/confidentialite">Confidentialité</a> · <a href="/a-propos">À propos</a></p><h2>Nos engagements</h2><p>Un espace d’entraide créé par Anne-Laure, professionnelle des ressources humaines. Les courriers et réponses sont modérés. Ce site ne remplace pas des soins ni les secours.</p></main>'
       const homeSchema = {
         '@context': 'https://schema.org',
         '@graph': [
