@@ -13,16 +13,15 @@ create table if not exists cdc_consent_internal.courrier_receipts (
 );
 alter table cdc_consent_internal.courrier_receipts enable row level security;
 revoke all on cdc_consent_internal.courrier_receipts from public, anon, authenticated;
-create index if not exists courrier_consent_pending on cdc_consent_internal.courrier_receipts(user_id, accepted_at desc) where courrier_id is null;
+create unique index if not exists courrier_consent_pending on cdc_consent_internal.courrier_receipts(user_id) where courrier_id is null;
 create or replace function cdc_consent_internal.record_courrier_consent(p_version text)
 returns void language plpgsql security definer set search_path = pg_catalog as $$
 begin
   if auth.uid() is null or coalesce(auth.jwt()->>'is_anonymous','false') = 'true' or p_version is distinct from '2026-12-21-v1' then
     raise exception 'Consentement non valide' using errcode = '42501';
   end if;
-  -- Discard only unused short-lived technical receipts, not member contents.
-  delete from cdc_consent_internal.courrier_receipts where user_id=auth.uid() and courrier_id is null;
-  insert into cdc_consent_internal.courrier_receipts(user_id,version) values(auth.uid(),p_version);
+  insert into cdc_consent_internal.courrier_receipts(user_id,version) values(auth.uid(),p_version)
+  on conflict(user_id) where courrier_id is null do update set accepted_at=clock_timestamp(),version=excluded.version;
 end;
 $$;
 revoke all on function cdc_consent_internal.record_courrier_consent(text) from public, anon, authenticated;
