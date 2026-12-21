@@ -3,7 +3,7 @@ import { isChristmasCardsSeason } from '../lib/christmasCards'
 import { CONTACT_EMAIL, SITE_HOST, SITE_URL } from '../config/site'
 
 export function Footer({ onAudienceSettings }: { onAudienceSettings: () => void }) {
-  const [info, setInfo] = useState<'bienveillance' | 'confidentialite' | null>(null)
+  const [info, setInfo] = useState<'bienveillance' | null>(null)
 
   return (
     <footer className={isChristmasCardsSeason() ? "site-footer christmas-footer" : "site-footer"} id="confidentialite">
@@ -11,7 +11,8 @@ export function Footer({ onAudienceSettings }: { onAudienceSettings: () => void 
       <p>Un espace pour déposer ses mots, à son rythme et sans jugement.</p>
       <div className="footer-links">
         <button type="button" onClick={() => setInfo(info === 'bienveillance' ? null : 'bienveillance')}>Règles de bienveillance</button>
-        <button type="button" onClick={() => setInfo(info === 'confidentialite' ? null : 'confidentialite')}>Confidentialité</button>
+        <a href="/confidentialite">Confidentialité</a>
+        <a href="/a-propos">À propos</a>
         <button type="button" onClick={onAudienceSettings}>Préférences de mesure</button>
         <a href="/aide">Aide et numéros utiles</a>
         <a href={`mailto:${CONTACT_EMAIL}`}>Nous écrire</a>
@@ -26,13 +27,6 @@ export function Footer({ onAudienceSettings }: { onAudienceSettings: () => void 
         </div>
       )}
 
-      {info === 'confidentialite' && (
-        <div className="footer-info">
-          <strong>♡ Votre histoire vous appartient.</strong>
-          <p>Votre adresse e-mail n’est pas affichée publiquement : seul votre pseudonyme apparaît sur le site. Évitez de partager dans vos courriers des informations permettant de vous identifier ou d’identifier une autre personne. Les contenus publiés restent accessibles aux membres selon les conditions d’accès du site.</p>
-          <p>Si vous l’acceptez, Google Analytics et Vercel Analytics mesurent la provenance des visites, les rubriques publiques consultées et des statistiques d’inscription. Aucun texte de courrier, réponse, pseudonyme ou adresse e-mail n’est envoyé à ces outils par le site. Retrouvez votre choix dans « Préférences de mesure ». La mesure Google Ads est indépendante et facultative : après votre accord, elle transmet un signal d’inscription confirmée et l’identifiant du clic publicitaire, sans vos écrits, votre pseudonyme ni votre adresse e-mail. Aucune personnalisation des annonces n’est activée par ce dispositif.</p>
-        </div>
-      )}
 
       <p className="copyright">© {new Date().getFullYear()} Les Courriers du Cœur · Fait avec douceur</p>
     </footer>
