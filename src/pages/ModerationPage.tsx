@@ -1,3 +1,4 @@
+import { moderationFetch } from '../lib/moderationFetch'
 import { HeartChat, heartChatEnabled } from '../components/HeartChat'
 import { courrierPhotosEnabled } from '../lib/courrierPhotos'
 import { CourrierPhoto } from '../components/CourrierPhoto'
@@ -16,6 +17,7 @@ type Courrier = {
   message: string
   valide: boolean
   photo_jointe?: boolean
+  consent_review?: boolean
   statut: 'en_attente' | 'valide' | 'refuse'
 }
 
@@ -99,7 +101,7 @@ export function ModerationPage() {
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify(subscription.toJSON()),
       })
-      if (!save.ok) { const detail = await save.json().catch(() => null) as { error?: string } | null; throw new Error('Enregistrement iPhone : erreur HTTP ' + save.status + (detail?.error ? ' — ' + detail.error : '') + '.') }
+      if (!save.ok) { const detail = await save.json().catch(() => null) as { error?: string; message?: string } | null; throw new Error('Enregistrement iPhone : erreur HTTP ' + save.status + (detail?.error ? ' — ' + detail.error : '') + '.') }
       setPushEnabled(true)
       setPushStatus('Notifications activées sur cet iPhone 💌')
 
@@ -154,9 +156,7 @@ export function ModerationPage() {
     try {
       const headers = { apikey: supabaseKey, Authorization: `Bearer ${accessToken}` }
 
-      const courriersResponse = await fetch('/api/admin-courriers', {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      })
+      const courriersResponse = await moderationFetch(accessToken,'letters')
       if (!courriersResponse.ok) {
         const detail = await courriersResponse.text()
         throw new Error(`Courriers : ${courriersResponse.status} ${detail}`)
@@ -207,14 +207,10 @@ export function ModerationPage() {
     setLoading(true)
     setStatus('')
     try {
-      const response = await fetch('/api/admin-courriers', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ id, action }),
-      })
+      const response = await moderationFetch(token,'letter_decision',{id,action})
       if (!response.ok) {
         const detail = await response.json().catch(() => null) as { error?: string } | null
-        throw new Error(detail?.error || 'La modification a été refusée. Réessaie après actualisation.')
+        throw new Error(detail?.message || detail?.error || 'La modification a été refusée. Réessaie après actualisation.')
       }
       setCourriers((items) => items.filter((item) => item.id !== id))
       if (action === 'valide') {
@@ -415,8 +411,9 @@ export function ModerationPage() {
                 <p className="moderation-message">{courrier.message}</p>
                 {courrierPhotosEnabled && courrier.photo_jointe && <CourrierPhoto key={token} id={courrier.id} token={token} admin />}
                 <div className="moderation-actions">
-                  <button className="button moderation-approve" type="button" onClick={() => moderateCourrier(courrier.id, 'valide')} disabled={loading}><Check size={17} /> Valider</button>
-                  <button className="button moderation-reject" type="button" onClick={() => moderateCourrier(courrier.id, 'refuse')} disabled={loading}><X size={17} /> Refuser</button>
+                  {courrier.consent_review && <p role="note">Consentement à vérifier — courrier conservé hors publication.</p>}
+                  <button className="button moderation-approve" type="button" onClick={() => moderateCourrier(courrier.id, 'valide')} disabled={loading || courrier.consent_review}><Check size={17} /> Valider</button>
+                  <button className="button moderation-reject" type="button" onClick={() => moderateCourrier(courrier.id, 'refuse')} disabled={loading || courrier.consent_review}><X size={17} /> Refuser</button>
                 </div>
               </article>
             ))}
