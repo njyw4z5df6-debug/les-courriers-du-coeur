@@ -46,6 +46,11 @@ export async function adsSignupReceipt(req:AdsReq,res:AdsRes) {
       const confirmed = Date.parse(user.email_confirmed_at || '')
       if (!uuid.test(user.id || '') || user.is_anonymous || !Number.isFinite(created) || !Number.isFinite(confirmed) ||
           created < start-1000 || created>confirmed || confirmed>now || now-created>MAX_AGE) return report('issue:ineligible',403)
+      // The server-side age declaration must agree with the adult measurement choice; unknown age is ineligible.
+      const age = await fetch(url+'/rest/v1/member_age_declarations?select=age_band&limit=1',{headers:{apikey:anon,Authorization:auth},signal:AbortSignal.timeout(3000)})
+      if(!age.ok) return report('issue:age-unavailable',503)
+      const declaration=await age.json()
+      if(!Array.isArray(declaration)||declaration.length!==1||declaration[0].age_band!=='18_plus') return report('issue:age-ineligible',403)
       const fingerprint = createHmac('sha256',secret).update('ads-signup-dedup/v1:'+user.id).digest('hex')
       const receipt = randomBytes(32).toString('hex')
       // Remove only receipts old enough that their accounts cannot be eligible anymore.
