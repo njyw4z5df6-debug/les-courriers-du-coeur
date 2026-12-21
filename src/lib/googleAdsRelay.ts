@@ -45,8 +45,14 @@ export async function relayConfirmedSignup(accessToken:string,startedAt:number) 
   const a=arrival()
   if(!a||startedAt<a.timestamp-1000)return false
   try{
-    const r=await fetch('/api/ads-signup-receipt',{method:'POST',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},
-      body:JSON.stringify({action:'issue',consent:true,startedAt}),signal:AbortSignal.timeout(10500)})
+    // A transient server outage must not silently discard the one eligible signup.
+    // Retry an explicit 503 once, within a single timeout, after rechecking consent and context.
+    // Never retry conflicts or a completed claim; the server enforces one receipt per account.
+    const signal=AbortSignal.timeout(12000)
+    const issue=()=>fetch('/api/ads-signup-receipt',{method:'POST',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},
+      body:JSON.stringify({action:'issue',consent:true,startedAt}),signal})
+    let r=await issue()
+    if(r.status===503&&!signal.aborted&&eligibleArrival(a))r=await issue()
     const body=await r.json()
     if(!r.ok||!(/^[a-f0-9]{64}$/.test(body.receipt||''))||!eligibleArrival(a))return false
     clearAdsArrival()

@@ -77,3 +77,48 @@ test('direct signup link still refuses attribution without opt-in',async()=> {
   navigate('/compte?mode=inscription')
   assert.equal(map.has('cdc_ads_click_v1'),false)
 })
+
+test('temporary 503 is retried once and a valid receipt navigates exactly once without member data', async()=>{
+  const {mod,navigate,map}=await setup()
+  mod.saveAdsPreference('accepted')
+  navigate('/compte?mode=inscription')
+  const originalFetch=globalThis.fetch, originalDocument=globalThis.document
+  let calls=0, navigations=[]
+  globalThis.fetch=async (url,options)=>{
+    assert.equal(url,'/api/ads-signup-receipt')
+    assert.equal(JSON.parse(options.body).consent,true)
+    return ++calls===1?Response.json({}, {status:503}):Response.json({receipt:'a'.repeat(64)})
+  }
+  globalThis.document={
+    createElement:()=>({click(){navigations.push(this.href)},remove(){}}),
+    body:{append(){}}
+  }
+  try{
+    assert.equal(await mod.relayConfirmedSignup('test-token',Date.now()),true)
+    assert.equal(calls,2)
+    assert.equal(navigations.length,1)
+    const url=new URL(navigations[0])
+    assert.equal(url.origin,'https://lcdc-mesure-inscriptions.vercel.app')
+    assert.equal(url.pathname,'/confirmation')
+    assert.deepEqual([...new URLSearchParams(url.hash.slice(1)).keys()],['receipt','gclid'])
+    assert.equal(map.has('cdc_ads_click_v1'),false)
+  }finally{globalThis.fetch=originalFetch;globalThis.document=originalDocument}
+})
+test('conflict or revoked consent prevents any retry',async()=>{
+  for(const revoke of [false,true]){
+    const {mod,navigate}=await setup()
+    mod.saveAdsPreference('accepted')
+    navigate('/compte')
+    const originalFetch=globalThis.fetch
+    let calls=0
+    globalThis.fetch=async()=>{
+      calls++
+      if(revoke)mod.saveAdsPreference('refused')
+      return Response.json({}, {status:revoke?503:409})
+    }
+    try{
+      assert.equal(await mod.relayConfirmedSignup('test-token',Date.now()),false)
+      assert.equal(calls,1)
+    }finally{globalThis.fetch=originalFetch}
+  }
+})
