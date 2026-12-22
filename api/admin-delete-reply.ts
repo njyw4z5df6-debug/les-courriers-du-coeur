@@ -16,7 +16,7 @@ export default async function handler(req:Req,res:Res){
   const user=await auth.json()
   const allowed=String(process.env.ADMIN_EMAIL||'').trim().toLowerCase()
   if(!(user.app_metadata?.role==='admin'||user.app_metadata?.is_admin===true||(allowed&&String(user.email||'').trim().toLowerCase()===allowed)))return res.status(403).json({error:'Accès interdit'})
-  const result=await fetch(base+'/rest/v1/reponses?id=eq.'+id+'&est_admin=eq.true&statut=eq.valide',{method:'DELETE',headers:{apikey:service,Authorization:'Bearer '+service,Prefer:'return=representation'}})
+  const result=await fetch(base+'/rest/v1/reponses?id=eq.'+id+'&est_admin=eq.true&statut=eq.valide&select=id',{method:'DELETE',headers:{apikey:service,Authorization:'Bearer '+service,Prefer:'return=representation'}})
   if(!result.ok)throw new Error('Suppression refusée')
   const removed=await result.json()
   if(!Array.isArray(removed)||removed.length!==1)return res.status(404).json({error:'Réponse introuvable'})
