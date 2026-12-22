@@ -36,9 +36,10 @@ export function AdminStats({ token }: { token: string }) {
     setLoading(true)
     setError('')
     try {
-      const response = await fetch('/api/admin-stats', {
-        headers: { Authorization: 'Bearer ' + accessToken },
-        signal,
+      const response = await fetch(import.meta.env.VITE_SUPABASE_URL+'/rest/v1/rpc/cdc_admin_stats_summary', {
+        method:'POST', cache:'no-store',
+        headers: { apikey:import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: 'Bearer ' + accessToken, 'Content-Type':'application/json' },
+        body:'{}', signal,
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || 'Erreur serveur (HTTP ' + response.status + ').')
