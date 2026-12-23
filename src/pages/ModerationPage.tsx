@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Check, LogOut, MessageCircle, Send, ShieldCheck, X } from 'lucide-react'
 import { AdminStats } from '../components/AdminStats'
-import { AdminMfa, verifiedAdminFactors } from '../components/AdminMfa'
+import { AdminMfa } from '../components/AdminMfa'
 import { AdminPlumes } from '../components/AdminPlumes'
 
 type Courrier = {
@@ -32,14 +32,28 @@ type Reponse = {
   statut: 'en_attente' | 'valide' | 'refuse'
 }
 
+// UI routing only: the API and database still validate the signed JWT and admin role.
+function adminTokenStage(token: string): 'login' | 'challenge' | 'verified' {
+  try {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const claims = JSON.parse(atob(part))
+    if (typeof claims.exp !== 'number' || claims.exp * 1000 <= Date.now()) return 'login'
+    if (claims.role !== 'authenticated' || claims.is_anonymous === true) return 'login'
+    if (claims.aal === 'aal2') return 'verified'
+    if (claims.aal === 'aal1') return 'challenge'
+  } catch { /* Malformed or expired caches are not sessions. */ }
+  return 'login'
+}
+
 export function ModerationPage() {
   const chatMode = heartChatEnabled && new URLSearchParams(window.location.search).get('section') === 'chat'
   const [pushStatus, setPushStatus] = useState('')
   const [pushEnabled, setPushEnabled] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [token, setToken] = useState(() => localStorage.getItem('cdc_admin_token') || '')
-  const [mfaPendingToken, setMfaPendingToken] = useState('')
+  const [storedToken] = useState(() => localStorage.getItem('cdc_admin_token') || '')
+  const [token, setToken] = useState(() => adminTokenStage(storedToken) === 'verified' ? storedToken : '')
+  const [mfaPendingToken, setMfaPendingToken] = useState(() => adminTokenStage(storedToken) === 'challenge' ? storedToken : '')
   const [courriers, setCourriers] = useState<Courrier[]>([])
   const [publishedCourriers, setPublishedCourriers] = useState<Courrier[]>([])
   const [reponses, setReponses] = useState<Reponse[]>([])
@@ -139,11 +153,12 @@ export function ModerationPage() {
       })
       const data = await response.json()
       if (!response.ok || !data.access_token) throw new Error('Identifiants incorrects ou compte non autorisé.')
-      const factors = await verifiedAdminFactors(data.access_token)
       setPassword('')
-      if (factors.length) { setMfaPendingToken(data.access_token); return }
-      localStorage.setItem('cdc_admin_token', data.access_token)
-      setToken(data.access_token)
+      const stage = adminTokenStage(data.access_token)
+      if (stage === 'login') throw new Error('Session non valide. Reconnecte-toi.')
+      if (stage === 'verified') { acceptMfa(data.access_token); return }
+      localStorage.removeItem('cdc_admin_token')
+      setMfaPendingToken(data.access_token)
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Connexion impossible.')
     } finally {
@@ -318,11 +333,12 @@ export function ModerationPage() {
   }
 
   function acceptMfa(next: string) {
+    if (adminTokenStage(next) !== 'verified') return
     localStorage.setItem('cdc_admin_token', next)
     setMfaPendingToken('')
     setToken(next)
   }
-  if (mfaPendingToken && !token) return <main className="moderation-shell"><section className="moderation-login"><AdminMfa token={mfaPendingToken} onVerified={acceptMfa} challengeOnly /><button className="button button-secondary" onClick={() => setMfaPendingToken('')}>Retour à la connexion</button></section></main>
+  if (mfaPendingToken && !token) return <main className="moderation-shell"><section className="moderation-login"><AdminMfa token={mfaPendingToken} onVerified={acceptMfa} challengeOnly /><button className="button button-secondary" onClick={() => { localStorage.removeItem('cdc_admin_token'); setMfaPendingToken(''); setStatus('') }}>Retour à la connexion</button></section></main>
 
   if (!token) {
     return (
