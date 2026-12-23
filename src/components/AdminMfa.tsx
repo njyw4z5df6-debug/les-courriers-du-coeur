@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import qrcode from './qrcodeGenerator'
 
 type Factor = { id: string; factor_type: string; status: string }
-type Enrollment = { id: string; totp: { secret: string; qr_code: string } }
+type Enrollment = { id: string; totp: { secret: string; qr_code?: string } }
 const base = import.meta.env.VITE_SUPABASE_URL + '/auth/v1'
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY
 
@@ -19,16 +20,17 @@ async function allFactors(token: string): Promise<Factor[]> {
 export async function verifiedAdminFactors(token: string): Promise<Factor[]> {
   return (await allFactors(token)).filter(f => f.status === 'verified')
 }
-function qrImage(qr: string | undefined): string {
-  if (!qr) return ''
-  let svg = qr.trim()
-  if (/^data:image\/svg\+xml[^,]*,/i.test(svg)) {
-    const comma = svg.indexOf(',')
-    const header = svg.slice(0, comma)
-    const payload = svg.slice(comma + 1)
-    try { svg = /;base64/i.test(header) ? atob(payload) : payload.trim().startsWith('<') ? payload : decodeURIComponent(payload) } catch { return '' }
-  }
-  return /^(?:<\?xml[^>]*\?>\s*)?<svg[\s>]/i.test(svg) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) : ''
+function localQr(secret: string | undefined) {
+  if (!secret || !/^[A-Z2-7]+=*$/i.test(secret)) return null
+  const uri = 'otpauth://totp/LCDC:Administration?secret=' + encodeURIComponent(secret.toUpperCase()) + '&issuer=LCDC&algorithm=SHA1&digits=6&period=30'
+  const makeQr = qrcode as unknown as (type: number, ecc: string) => { addData: (data: string, mode: string) => void; make: () => void; getModuleCount: () => number; isDark: (row: number, col: number) => boolean; createDataURL: (cell: number, margin: number) => string }
+  const qr = makeQr(0, 'M')
+  qr.addData(uri, 'Byte')
+  qr.make()
+  const n = qr.getModuleCount()
+  let path = ''
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) path += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z'
+  return { uri, image: qr.createDataURL(6, 24), path, n: n + 8 }
 }
 function assurance(token: string): string {
   try { const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(atob(payload)).aal || '' }
@@ -83,7 +85,7 @@ export function AdminMfa({ token, onVerified, challengeOnly = false }: { token: 
     catch { setError('Le code n’a pas été accepté. Vérifiez l’heure de votre appareil et réessayez.') }
     finally { setBusy(false) }
   }
-  const image = qrImage(enrollment?.totp.qr_code)
+  const qr = useMemo(() => localQr(enrollment?.totp.secret), [enrollment?.totp.secret])
   async function copyKey() {
     if (!enrollment) return
     try { await navigator.clipboard.writeText(enrollment.totp.secret); setCopied(true) }
@@ -97,7 +99,7 @@ export function AdminMfa({ token, onVerified, challengeOnly = false }: { token: 
     {!challengeOnly && factors && !verified && !enrollment && <button className="button button-secondary" type="button" disabled={busy} onClick={enroll}>{pending ? 'Recommencer avec une nouvelle clé' : 'Configurer la double authentification'}</button>}
     {enrollment && <div style={{display:'grid',gap:12}}>
       <p>Sur iPhone : utilisez une application de codes de vérification, par exemple Mots de passe ou Google Authenticator.</p>
-      {image && !qrFailed && <img src={image} alt="QR code privé d’activation" width={200} height={200} onError={() => setQrFailed(true)} referrerPolicy="no-referrer" style={{maxWidth:'100%',height:'auto',background:'white'}} />}
+      {qr && <><p>Maintenez le doigt sur le QR code pour l’ajouter dans Mots de passe, ou scannez-le depuis un autre appareil.</p>{!qrFailed ? <img src={qr.image} alt="QR code privé d’activation" width={294} height={294} onError={() => setQrFailed(true)} referrerPolicy="no-referrer" style={{display:'block',width:'100%',maxWidth:294,height:'auto',margin:'0 auto',background:'white',imageRendering:'pixelated'}} /> : <svg role="img" aria-label="QR code privé d’activation" viewBox={'0 0 '+qr.n+' '+qr.n} style={{width:'100%',maxWidth:294,margin:'0 auto',background:'white'}} shapeRendering="crispEdges"><rect width={qr.n} height={qr.n} fill="#fff"/><path fill="#000" d={qr.path}/></svg>}<a className="button button-secondary" href={qr.uri} rel="noreferrer">Ouvrir mon application d’authentification</a></>}
       <p>Sur le même téléphone, copiez la clé ci-dessous, ouvrez votre application et ajoutez-la comme clé de configuration. Puis revenez ici pour entrer le code à six chiffres.</p>
       <button className="button button-secondary" type="button" onClick={copyKey}>{copied ? 'Clé copiée' : 'Copier la clé privée'}</button>
       <details><summary>Afficher la clé manuelle (gardez-la privée)</summary><code style={{overflowWrap:'anywhere',userSelect:'all'}}>{enrollment.totp.secret}</code></details>
