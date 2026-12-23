@@ -1,3 +1,14 @@
+// Only call after /auth/v1/user has authenticated this exact bearer token.
+// AAL is a signed JWT claim, not editable user metadata.
+function hasVerifiedAal2(bearer: string, user: {id?: string; is_anonymous?: boolean; role?: string}): boolean {
+  if (!user.id || user.is_anonymous === true || !bearer.startsWith('Bearer ')) return false
+  try {
+    const parts = bearer.slice(7).split('.')
+    if (parts.length !== 3) return false
+    const claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'))
+    return claims.sub === user.id && claims.role === 'authenticated' && claims.aal === 'aal2' && claims.is_anonymous !== true
+  } catch { return false }
+}
 type ApiResponse = { status: (code: number) => { json: (body: unknown) => void } }
 type ApiRequest = { method?: string; headers: Record<string, string | undefined> }
 
@@ -29,6 +40,7 @@ async function verifyAdmin(req: ApiRequest, res: ApiResponse): Promise<{ url: st
   }
 
   const user = await response.json()
+  if (!hasVerifiedAal2(auth,user)) { res.status(403).json({error:'Double authentification requise.'}); return null }
   const email = String(user.email || '').trim().toLowerCase()
   const allowedEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase()
   const privileged = user.app_metadata?.role === 'admin' || user.app_metadata?.is_admin === true

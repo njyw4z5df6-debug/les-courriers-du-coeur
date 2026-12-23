@@ -1,3 +1,14 @@
+// Only call after /auth/v1/user has authenticated this exact bearer token.
+// AAL is a signed JWT claim, not editable user metadata.
+function hasVerifiedAal2(bearer: string, user: {id?: string; is_anonymous?: boolean; role?: string}): boolean {
+  if (!user.id || user.is_anonymous === true || !bearer.startsWith('Bearer ')) return false
+  try {
+    const parts = bearer.slice(7).split('.')
+    if (parts.length !== 3) return false
+    const claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'))
+    return claims.sub === user.id && claims.role === 'authenticated' && claims.aal === 'aal2' && claims.is_anonymous !== true
+  } catch { return false }
+}
 type Req={method?:string;headers:Record<string,string|undefined>;query?:{id?:string}}
 type Res={status:(n:number)=>{json:(x:unknown)=>void}}
 export default async function handler(req:Req,res:Res){
@@ -14,6 +25,7 @@ export default async function handler(req:Req,res:Res){
   const auth=await fetch(base+'/auth/v1/user',{headers:{apikey:anon,Authorization:bearer}})
   if(!auth.ok)return res.status(401).json({error:'Session expirée'})
   const user=await auth.json()
+  if(!hasVerifiedAal2(bearer,user))return res.status(403).json({error:'Double authentification requise.'})
   const allowed=String(process.env.ADMIN_EMAIL||'').trim().toLowerCase()
   if(!(user.app_metadata?.role==='admin'||user.app_metadata?.is_admin===true||(allowed&&String(user.email||'').trim().toLowerCase()===allowed)))return res.status(403).json({error:'Accès interdit'})
   const result=await fetch(base+'/rest/v1/reponses?id=eq.'+id+'&est_admin=eq.true&statut=eq.valide&select=id',{method:'DELETE',headers:{apikey:service,Authorization:'Bearer '+service,Prefer:'return=representation'}})

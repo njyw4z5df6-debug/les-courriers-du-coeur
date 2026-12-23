@@ -1,3 +1,14 @@
+// Only call after /auth/v1/user has authenticated this exact bearer token.
+// AAL is a signed JWT claim, not editable user metadata.
+function hasVerifiedAal2(bearer: string, user: {id?: string; is_anonymous?: boolean; role?: string}): boolean {
+  if (!user.id || user.is_anonymous === true || !bearer.startsWith('Bearer ')) return false
+  try {
+    const parts = bearer.slice(7).split('.')
+    if (parts.length !== 3) return false
+    const claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'))
+    return claims.sub === user.id && claims.role === 'authenticated' && claims.aal === 'aal2' && claims.is_anonymous !== true
+  } catch { return false }
+}
 type Req={method?:string;headers:Record<string,string|undefined>;body?:unknown}
 type Res={status:(n:number)=>{json:(v:unknown)=>void}}
 export default async function handler(req:Req,res:Res){
@@ -12,6 +23,7 @@ export default async function handler(req:Req,res:Res){
   const authResponse=await fetch(url+'/auth/v1/user',{headers:{apikey:anon,Authorization:authorization}})
   if(!authResponse.ok)return res.status(401).json({error:'Session expirée'})
   const user=await authResponse.json()
+  if(!hasVerifiedAal2(authorization,user))return res.status(403).json({error:'Double authentification requise.'})
   const email=String(user.email||'').trim().toLowerCase()
   const allowed=String(process.env.ADMIN_EMAIL||'').trim().toLowerCase()
   const privileged=user.app_metadata?.role==='admin'||user.app_metadata?.is_admin===true
@@ -21,7 +33,7 @@ export default async function handler(req:Req,res:Res){
   try { body=typeof req.body==='string'?JSON.parse(req.body):req.body }
   catch { return res.status(400).json({error:'Corps de requête invalide'}) }
   const item=body as {action?:unknown;endpoint?:unknown;keys?:{p256dh?:unknown;auth?:unknown}}|null
-  if(typeof item?.endpoint!=='string'||!item.endpoint.startsWith('https://')||item.endpoint.length>2048||typeof item.keys?.p256dh!=='string'||typeof item.keys?.auth!=='string')return res.status(400).json({error:'Abonnement invalide'})
+  if(typeof item?.endpoint!=='string'||!/^https:\/\/(fcm[.]googleapis[.]com|updates[.]push[.]services[.]mozilla[.]com|web[.]push[.]apple[.]com|[a-z0-9.-]+[.]push[.]apple[.]com|[a-z0-9.-]+[.]notify[.]windows[.]com)\/[^\s#]+$/.test(item.endpoint)||item.endpoint.length>2048||typeof item.keys?.p256dh!=='string'||typeof item.keys?.auth!=='string'||!/^[A-Za-z0-9_-]{80,100}$/.test(item.keys.p256dh)||!/^[A-Za-z0-9_-]{20,30}$/.test(item.keys.auth))return res.status(400).json({error:'Abonnement invalide'})
   if(item.action==='status'){
    const params=new URLSearchParams({select:'p256dh,auth',endpoint:'eq.'+item.endpoint,admin_user_id:'eq.'+admin.userId})
    const check=await fetch(admin.url+'/rest/v1/admin_push_subscriptions?'+params,{headers:{apikey:service,Authorization:'Bearer '+service}})
