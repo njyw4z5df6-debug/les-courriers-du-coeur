@@ -95,7 +95,6 @@ export async function rememberAdsSignup(user:User,startedAt:number) {
 export async function consumeAdsSignup(user:User):Promise<number|null> {
   try {
     const raw=localStorage.getItem(PENDING)
-    localStorage.removeItem(PENDING)
     const a=arrival()
     if(!adsRelayEnabled||!a||location.hostname!==SITE_HOST||adsPreference()!=='accepted'||!user?.email_confirmed_at)return null
     const callback=()=>{const u=new URL(location.href);return u.pathname==='/compte'&&!u.search&&new URLSearchParams(u.hash.slice(1)).get('type')==='signup'}
@@ -107,6 +106,9 @@ export async function consumeAdsSignup(user:User):Promise<number|null> {
     // Never pass tokens or callback parameters to the measurement host.
     if(callback())history.replaceState(history.state,'','/compte')
     if(!eligibleArrival(a))return null
+    // Another tab may have replaced or consumed this pending signup during proof verification.
+    if(localStorage.getItem(PENDING)!==raw)return null
+    localStorage.removeItem(PENDING)
     return p.startedAt
   }catch{return null}
 }
