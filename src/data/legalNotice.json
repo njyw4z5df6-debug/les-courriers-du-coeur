@@ -1,0 +1,24 @@
+{
+  "path": "/mentions-legales",
+  "title": "Mentions légales | Les Courriers du Cœur",
+  "description": "Identité de l’éditrice, hébergeur et informations légales des Courriers du Cœur.",
+  "heading": "Mentions légales",
+  "sections": [
+    {
+      "heading": "Édition et publication",
+      "body": "Les Courriers du Cœur est un projet personnel indépendant, actuellement gratuit et non professionnel, édité par Anne-Laure Michoy, responsable de la publication. Contact : contact@lescourriersducoeur.fr. Conformément à l’article 1-1, II, de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l’économie numérique, les coordonnées personnelles de l’éditrice ne sont pas publiées ; les éléments d’identification requis ont été communiqués à l’hébergeur."
+    },
+    {
+      "heading": "Hébergement du site",
+      "body": "Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis. Site : https://vercel.com. Contact : https://vercel.com/help. Le numéro publié pour le service juridique de l’hébergeur est le +1 559 288 7060 (agent désigné pour les questions de droits d’auteur)."
+    },
+    {
+      "heading": "Stockage et authentification",
+      "body": "Supabase Pte. Ltd., 65 Chulia Street #38-02/03 OCBC Centre, 049513 Singapour ; Supabase Inc., 3500 S. DuPont Highway, Dover, DE 19901, États-Unis (support et opérations). Base principale hébergée en Suède. Contact : https://supabase.com/contact-us."
+    },
+    {
+      "heading": "Règles et données personnelles",
+      "body": "L’inscription ne déclenche aucun abonnement ni prélèvement. Le site constitue un espace d’écriture et d’entraide, et ne remplace ni des soins ni les services d’urgence. Les modalités d’accès, de publication, de signalement et de traitement des données sont détaillées dans les règles d’utilisation et la politique de confidentialité. Pour une question ou une demande de retrait : contact@lescourriersducoeur.fr."
+    }
+  ]
+}

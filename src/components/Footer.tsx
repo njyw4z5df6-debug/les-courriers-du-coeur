@@ -13,6 +13,7 @@ export function Footer({ onAudienceSettings }: { onAudienceSettings: () => void 
         <button type="button" onClick={() => setInfo(info === 'bienveillance' ? null : 'bienveillance')}>Règles de bienveillance</button>
         <a href="/regles-utilisation">Règles d’utilisation</a>
         <a href="/confidentialite">Confidentialité</a>
+        <a href="/mentions-legales">Mentions légales</a>
         <a href="/a-propos">À propos</a>
         <button type="button" onClick={onAudienceSettings}>Préférences de mesure</button>
         <a href="/aide">Aide et numéros utiles</a>

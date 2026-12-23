@@ -388,6 +388,7 @@
     }
   ],
   "rewrites": [
+    {"source": "/mentions-legales", "destination": "/mentions-legales/index.html"},
     {"source": "/regles-utilisation", "destination": "/regles-utilisation/index.html"},
     {"source": "/confidentialite", "destination": "/confidentialite/index.html"},
     {"source": "/a-propos", "destination": "/a-propos/index.html"},

@@ -1,18 +1,22 @@
 import { useEffect } from 'react'
 import { CONTACT_EMAIL, SITE_URL } from '../config/site'
+import legalNotice from '../data/legalNotice.json'
 
-export function TrustPage({ kind, onAudienceSettings }: { kind: 'privacy' | 'about' | 'rules'; onAudienceSettings: () => void }) {
-  const title = kind === 'privacy' ? 'Confidentialité et données personnelles' : kind === 'rules' ? 'Règles d’utilisation' : 'À propos'
-  const path = kind === 'privacy' ? '/confidentialite' : kind === 'rules' ? '/regles-utilisation' : '/a-propos'
+export function TrustPage({ kind, onAudienceSettings }: { kind: 'privacy' | 'about' | 'rules' | 'legal'; onAudienceSettings: () => void }) {
+  const title = kind === 'legal' ? legalNotice.heading : kind === 'privacy' ? 'Confidentialité et données personnelles' : kind === 'rules' ? 'Règles d’utilisation' : 'À propos'
+  const path = kind === 'legal' ? legalNotice.path : kind === 'privacy' ? '/confidentialite' : kind === 'rules' ? '/regles-utilisation' : '/a-propos'
   useEffect(() => {
     document.title = title + ' | Les Courriers du Cœur'
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', SITE_URL + path)
-    document.querySelector('meta[name="description"]')?.setAttribute('content', kind === 'privacy' ? 'Comprendre les données utilisées, les choix de mesure et vos droits.' : kind === 'rules' ? 'Accès gratuit, publication, respect de la vie privée et signalement.' : 'Un espace indépendant d’écriture et d’entraide sous pseudonyme.')
+    document.querySelector('meta[name="description"]')?.setAttribute('content', kind === 'legal' ? legalNotice.description : kind === 'privacy' ? 'Comprendre les données utilisées, les choix de mesure et vos droits.' : kind === 'rules' ? 'Accès gratuit, publication, respect de la vie privée et signalement.' : 'Un espace indépendant d’écriture et d’entraide sous pseudonyme.')
   }, [title, path, kind])
   return <main className="cdc-home" style={{maxWidth:820,margin:'32px auto',padding:'28px 20px 60px',lineHeight:1.75,color:'#654b3d'}}>
     <a href="/">← Retour à l’accueil</a>
     <h1 style={{fontFamily:'Georgia, serif',fontWeight:400,fontSize:'clamp(28px, 4vw, 42px)'}}>{title}</h1>
-    {kind === 'privacy' ? <>
+    {kind === 'legal' ? <>
+      {legalNotice.sections.map(section => <section key={section.heading}><h2>{section.heading}</h2><p>{section.body}</p></section>)}
+      <p><a href="/confidentialite">Politique de confidentialité</a> · <a href="/regles-utilisation">Règles d’utilisation</a> · <a href={`mailto:${CONTACT_EMAIL}`}>Nous contacter</a></p>
+    </> : kind === 'privacy' ? <>
       <p><strong>Responsable du traitement :</strong> Anne-Laure Michoy, éditrice du projet Les Courriers du Cœur. Pour la contacter au sujet de vos données : <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
       <p>Les Courriers du Cœur est un espace indépendant d’écriture et de partage sous pseudonyme. Le pseudonyme n’est pas une garantie d’anonymat : évitez de donner des noms, adresses, coordonnées, lieux précis ou autres détails identifiants, y compris au sujet de tiers.</p>
       <h2 style={{fontSize:'clamp(22px, 3vw, 29px)',lineHeight:1.3,fontWeight:500,margin:'26px 0 10px'}}>Compte et contenus</h2>

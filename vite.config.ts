@@ -31,7 +31,8 @@ function seoPages() {
       }
       const helpLinks = '<p><a href="/aide">Besoin d’aide ? Numéros utiles</a></p>'
       const helpDirectory = '<div>' + help.services.map(service => '<section><h2>' + escapeHtml(service.label) + '</h2><p><a href="tel:' + escapeHtml(service.number) + '">' + escapeHtml(service.number) + '</a> · ' + escapeHtml(service.detail) + '</p>' + (service.website ? '<p><a href="' + escapeHtml(service.website) + '">Site officiel</a></p>' : '') + '</section>').join('') + '</div>'
-      const entries: Entry[] = [{
+      const legal = JSON.parse(await readFile(join(process.cwd(), 'src/data/legalNotice.json'), 'utf8')) as Omit<Entry, 'body'> & {sections: {heading:string;body:string}[]}
+      const entries: Entry[] = [{ ...legal, body: legal.sections.map(section => section.heading + '\n\n' + section.body).join('\n\n') }, {
         path: '/regles-utilisation',
         title: 'Règles d’utilisation | Les Courriers du Cœur',
         description: 'Accès gratuit, publication, respect de la vie privée et signalement.',
@@ -42,7 +43,7 @@ function seoPages() {
         title: 'Confidentialité et données personnelles | Les Courriers du Cœur',
         description: 'Comprendre les données utilisées, les choix de mesure et vos droits.',
         heading: 'Confidentialité et données personnelles',
-        body: 'Les Courriers du Cœur permet de partager sous pseudonyme. Évitez les détails identifiants. Vous pouvez exercer vos droits ou demander la suppression de votre compte en contactant contact@lescourriersducoeur.fr. Les préférences de mesure sont facultatives.',
+        body: 'Responsable du traitement : Anne-Laure Michoy. Contact : contact@lescourriersducoeur.fr. Le site gratuit fonctionne sous pseudonyme ; le pseudonyme ne garantit pas l’anonymat. Les données de compte sont nécessaires au service demandé (article 6(1)(b) RGPD). Le traitement des données sensibles choisies par le membre repose sur un consentement explicite et distinct (articles 6(1)(a) et 9(2)(a)), demandé avant chaque contenu. Les mesures d’audience et publicitaires sont facultatives, indépendantes, réservées aux majeurs et peuvent être refusées. Les destinataires comprennent l’administration habilitée, les lecteurs selon le type de publication et les prestataires Vercel, Supabase et Resend, ainsi que les services de notifications et de mesure suivant les choix. Base principale en Suède ; certains traitements techniques peuvent avoir lieu hors UE.\n\nSeuils de revue manuelle : comptes inactifs 24 mois, courriers non publiés 6 mois, Café 90 jours, Chat 12 mois. Les contenus publiés sont réexaminés selon leur nécessité et les demandes de retrait. Les reçus techniques publicitaires sont nettoyés après 24 heures ; les préférences de mesure sont conservées 180 jours.\n\nDroits : accès, rectification, effacement, limitation, opposition et portabilité selon les conditions applicables, retrait du consentement et réclamation auprès de la CNIL (www.cnil.fr). Demandes à contact@lescourriersducoeur.fr, réponse en principe sous un mois. La politique détaillée et les préférences de mesure sont accessibles dans la version interactive de cette page.',
       }, {
         path: '/a-propos',
         title: 'À propos | Les Courriers du Cœur',
@@ -100,7 +101,7 @@ function seoPages() {
       }
       entries.push({
         path: '/ecrire',
-        title: 'Écrire un témoignage anonyme | Les Courriers du Cœur',
+        title: 'Écrire sous pseudonyme | Les Courriers du Cœur',
         description: 'Déposer votre témoignage sous pseudonyme, raconter votre vécu et échanger avec bienveillance après modération.',
         heading: 'Écrire votre courrier',
         body: 'Vous cherchez un endroit pour vous confier sans afficher votre identité ? Les Courriers du Cœur vous permettent de déposer un récit personnel sous pseudonyme, à votre rythme et sans jugement. Vous pouvez parler de solitude, de deuil, d’anxiété, de burn-out, de séparation, d’addiction ou de relations familiales difficiles. Votre témoignage est soumis à une modération avant sa publication. Il reste possible de lire les rubriques et les guides publics sans écrire de courrier. Les échanges entre membres ne remplacent pas les services médicaux, juridiques ou d’urgence. Vous restez libre de choisir ce que vous racontez et de ne pas partager de détails permettant de reconnaître des tiers. Pour les personnes qui préfèrent lire avant de témoigner, nos pages thématiques présentent les sujets abordés et nos guides publics proposent des repères. Il n’y a aucune obligation d’écrire pour chercher des informations sur un sujet qui vous touche.',
@@ -140,7 +141,8 @@ function seoPages() {
           ? '<p><a href="/compte?retour=ecrire&amp;mode=inscription">Créer mon compte pour écrire</a> · <a href="/compte?retour=ecrire">Me connecter pour écrire</a></p>'
           : ''
         const cafeLink = entry.path === cafePage.path ? '<p><a href="/compte?retour=cafe">' + escapeHtml(cafePage.cta) + '</a></p>' : ''
-        const visible = '<main style="max-width:900px;margin:50px auto;padding:24px;font-family:Georgia,serif;color:#654b3d"><h1>' + escapeHtml(entry.heading) + '</h1><p style="white-space:pre-wrap;line-height:1.8">' + escapeHtml(entry.body) + '</p>' + cafeLink + writeActions + writeLink + guideSection + linkSection + (entry.path === '/aide' ? helpDirectory + '<p><a href="/">Retour à l’accueil</a></p>' : helpLinks) + '</main>'
+        const legalLinks = '<nav aria-label="Informations légales"><p><a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a> · <a href="/regles-utilisation">Règles d’utilisation</a> · <a href="/a-propos">À propos</a></p></nav>'
+        const visible = '<main style="max-width:900px;margin:50px auto;padding:24px;font-family:Georgia,serif;color:#654b3d"><h1>' + escapeHtml(entry.heading) + '</h1><p style="white-space:pre-wrap;line-height:1.8">' + escapeHtml(entry.body) + '</p>' + cafeLink + writeActions + writeLink + guideSection + linkSection + (entry.path === '/aide' ? helpDirectory + '<p><a href="/">Retour à l’accueil</a></p>' : helpLinks) + legalLinks + '</main>'
         const page = html
           .replace(/<title>[^<]*<\/title>/, '<title>' + title + '</title>')
           .replace(/(<meta name="description" content=")[^"]*(")/, '$1' + desc + '$2')
@@ -166,7 +168,7 @@ function seoPages() {
       const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + [...sitemapEntries.values()].map(entry => '  <url><loc>' + escapeXml(base + entry.path) + '</loc>' + (entry.date && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? '<lastmod>' + entry.date + '</lastmod>' : '') + '</url>').join('\n')
         + '\n</urlset>\n'
-      const expectedPaths = ['/', '/regles-utilisation', '/confidentialite', '/a-propos', '/aide', '/ecrire', '/ressources', ...themeEntries.map(e => e.path), ...focusedEntries.map(e=>e.path)]
+      const expectedPaths = ['/', '/mentions-legales', '/regles-utilisation', '/confidentialite', '/a-propos', '/aide', '/ecrire', '/ressources', ...themeEntries.map(e => e.path), ...focusedEntries.map(e=>e.path)]
       for (const path of expectedPaths) {
         if (!sitemapEntries.has(path)) throw new Error('[SEO] URL manquante du sitemap : ' + path)
       }
@@ -179,7 +181,7 @@ function seoPages() {
       const homeStart = '<p>Un espace pour écrire, lire, comprendre et échanger. Sous pseudonyme, à votre rythme, sans jugement.</p><ul><li><a href="/#tous-les-courriers">Les Courriers du Cœur</a> · témoigner</li><li><a href="/plumes">La Plume du Jour</a> · s’inspirer</li><li><a href="/cafe-du-coeur">Le Café du Cœur</a> · échanger</li><li><a href="/ressources">Les Ressources du Cœur</a> · avancer</li></ul><p><a href="/ecrire">Écrire sous un pseudonyme</a></p>'
       const homeGuides = '<h2>Des questions qui nous touchent</h2><ul><li><a href="/guides/solitude-affective-pourquoi-je-me-sens-seul">Se sentir seul, même entouré</a></li><li><a href="/guides/perdre-un-parent-a-l-age-adulte">Perdre un parent à l’âge adulte</a></li><li><a href="/guides/epuisement-emotionnel-comment-le-reconnaitre">Reconnaître l’épuisement émotionnel</a></li></ul>'
       const homeThemeLinks = '<ul>' + themeEntries.map(e => '<li><a href="' + escapeHtml(e.path) + '">' + escapeHtml(e.heading) + '</a></li>').join('') + '</ul>'
-      const homeIntro = '<main style="max-width:920px;margin:40px auto;padding:24px;font-family:Georgia,serif;color:#654b3d;line-height:1.8"><h1>Les Courriers du Cœur</h1><p>S’exprimer. Comprendre. Avancer.</p>' + helpLinks + homeStart + '<p>Les témoignages et réponses sont publiés sous pseudonyme après modération. Les extraits sont publics, les courriers complets accessibles aux membres inscrits.</p><section id="tous-les-courriers"><h2>Lire les extraits et explorer les témoignages par thème</h2><p>Consultez nos rubriques et guides publics ; les extraits de courriers sont chargés en direct pour respecter leur statut de publication.</p>' + homeThemeLinks + '<p><a href="/compte">Se connecter ou créer un compte</a></p></section>' + homeGuides + '<p><a href="/confidentialite">Confidentialité</a> · <a href="/a-propos">À propos</a></p><h2>Nos engagements</h2><p>Un espace d’entraide créé par Anne-Laure, professionnelle des ressources humaines. Les courriers et réponses sont modérés. Ce site ne remplace pas des soins ni les secours.</p></main>'
+      const homeIntro = '<main style="max-width:920px;margin:40px auto;padding:24px;font-family:Georgia,serif;color:#654b3d;line-height:1.8"><h1>Les Courriers du Cœur</h1><p>S’exprimer. Comprendre. Avancer.</p>' + helpLinks + homeStart + '<p>Les témoignages et réponses sont publiés sous pseudonyme après modération. Les extraits sont publics, les courriers complets accessibles aux membres inscrits.</p><section id="tous-les-courriers"><h2>Lire les extraits et explorer les témoignages par thème</h2><p>Consultez nos rubriques et guides publics ; les extraits de courriers sont chargés en direct pour respecter leur statut de publication.</p>' + homeThemeLinks + '<p><a href="/compte">Se connecter ou créer un compte</a></p></section>' + homeGuides + '<p><a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a> · <a href="/regles-utilisation">Règles d’utilisation</a> · <a href="/a-propos">À propos</a></p><h2>Nos engagements</h2><p>Un espace d’entraide créé par Anne-Laure, professionnelle des ressources humaines. Les courriers et réponses sont modérés. Ce site ne remplace pas des soins ni les secours.</p></main>'
       const homeSchema = {
         '@context': 'https://schema.org',
         '@graph': [
