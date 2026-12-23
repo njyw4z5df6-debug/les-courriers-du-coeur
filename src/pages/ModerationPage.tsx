@@ -53,6 +53,7 @@ export function ModerationPage() {
   const [storedToken] = useState(() => localStorage.getItem('cdc_admin_token') || '')
   const [token, setToken] = useState(() => adminTokenStage(storedToken) === 'verified' ? storedToken : '')
   const [courriers, setCourriers] = useState<Courrier[]>([])
+  const [heldCourriers, setHeldCourriers] = useState<Courrier[]>([])
   const [publishedCourriers, setPublishedCourriers] = useState<Courrier[]>([])
   const [reponses, setReponses] = useState<Reponse[]>([])
   const [answeredIds, setAnsweredIds] = useState<number[]>([])
@@ -178,7 +179,9 @@ export function ModerationPage() {
       }
       const { courriers: allCourriers } = await courriersResponse.json()
       if (!Array.isArray(allCourriers)) throw new Error('Liste des courriers indisponible.')
-      setCourriers(allCourriers.filter((item: Courrier) => item.statut === 'en_attente' && item.valide !== true))
+      const waiting = allCourriers.filter((item: Courrier) => item.statut === 'en_attente' && item.valide !== true)
+      setCourriers(waiting.filter((item: Courrier) => !item.consent_review))
+      setHeldCourriers(waiting.filter((item: Courrier) => item.consent_review))
       setPublishedCourriers(allCourriers.filter((item: Courrier) => item.statut === 'valide' || item.valide === true).sort((a: Courrier, b: Courrier) => b.created_at.localeCompare(a.created_at)))
 
       const reponsesResponse = await fetch(
@@ -200,6 +203,7 @@ export function ModerationPage() {
     } catch (error) {
       setLoadError(true)
       setCourriers([])
+      setHeldCourriers([])
       setPublishedCourriers([])
       setAnsweredIds([])
       setOfficialReplies([])
@@ -322,6 +326,7 @@ export function ModerationPage() {
     localStorage.removeItem('cdc_admin_token')
     setToken('')
     setCourriers([])
+    setHeldCourriers([])
     setPublishedCourriers([])
     setAnsweredIds([])
     setReponses([])
@@ -386,6 +391,7 @@ export function ModerationPage() {
           <p className="script-label" style={{marginBottom:8}}>Ton coup d'œil du jour</p>
           <h2 style={{fontSize:'clamp(24px,5vw,34px)',lineHeight:1.2,margin:'0 0 12px',color:'#69483d'}}>{loadError ? 'Chargement impossible' : !lastUpdated ? 'Vérification en cours…' : priorityCount === 0 ? 'Tout est à jour 💗' : priorityCount + ' action' + (priorityCount > 1 ? 's' : '') + ' à faire 💌'}</h2>
           {!loadError && lastUpdated && <p style={{fontSize:14,margin:'0 0 16px',color:'#765e54'}}>{unansweredCount} courrier(s) à répondre · {courriers.length} courrier(s) à valider · {reponses.length} réponse(s) à valider</p>}
+          {!loadError && heldCourriers.length > 0 && <p style={{fontSize:14,margin:'0 0 16px',color:'#765e54'}}>{heldCourriers.length} ancien(s) courrier(s) conservé(s) hors publication, non compté(s) dans les actions à faire.</p>}
           {loadError && <p>Impossible de vérifier les demandes pour le moment. Réessaie avec « Actualiser ».</p>}
           <div style={{display:'flex',gap:9,flexWrap:'wrap'}}>
             {unansweredCount > 0 && <button className="button button-primary" type="button" onClick={() => { setReplyFilter('unanswered'); jumpTo('admin-courriers-a-repondre') }}>💌 Répondre ({unansweredCount})</button>}
@@ -432,13 +438,28 @@ export function ModerationPage() {
                 <p className="moderation-message">{courrier.message}</p>
                 {courrierPhotosEnabled && courrier.photo_jointe && <CourrierPhoto key={token} id={courrier.id} token={token} admin />}
                 <div className="moderation-actions">
-                  {courrier.consent_review && <p role="note">Consentement à vérifier — courrier conservé hors publication.</p>}
                   <button className="button moderation-approve" type="button" onClick={() => moderateCourrier(courrier.id, 'valide')} disabled={loading || courrier.consent_review}><Check size={17} /> Valider</button>
                   <button className="button moderation-reject" type="button" onClick={() => moderateCourrier(courrier.id, 'refuse')} disabled={loading || courrier.consent_review}><X size={17} /> Refuser</button>
                 </div>
               </article>
             ))}
           </div>
+        )}
+
+        {heldCourriers.length > 0 && !loadError && (
+          <details style={{margin:'24px 0',padding:20,border:'1px solid #e8d5c7',borderRadius:18,background:'#fffaf5'}}>
+            <summary style={{cursor:'pointer',fontSize:18,fontWeight:600}}>Anciens courriers conservés hors publication ({heldCourriers.length})</summary>
+            <p className="moderation-copy" style={{marginTop:12}}>Ces courriers ne sont pas de nouvelles demandes. Ils restent conservés, mais ne peuvent pas être publiés tant que le consentement de leur auteur n’a pas été vérifié.</p>
+            <div className="moderation-list">
+              {heldCourriers.map(courrier => (
+                <article className="moderation-card" key={courrier.id}>
+                  <div className="moderation-meta"><span>{courrier.pseudo}</span><span>{courrier.categorie}</span><time>{new Date(courrier.created_at).toLocaleString('fr-FR')}</time></div>
+                  <p className="moderation-message">{courrier.message}</p>
+                  <p role="note">Publication suspendue — consentement à vérifier.</p>
+                </article>
+              ))}
+            </div>
+          </details>
         )}
 
         <div id="admin-reponses-a-valider" className="moderation-section-heading moderation-replies-heading">
