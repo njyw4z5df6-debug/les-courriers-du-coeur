@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Check, LogOut, MessageCircle, Send, ShieldCheck, X } from 'lucide-react'
 import { AdminStats } from '../components/AdminStats'
+import { AdminMfa, verifiedAdminFactors } from '../components/AdminMfa'
 import { AdminPlumes } from '../components/AdminPlumes'
 
 type Courrier = {
@@ -38,6 +39,7 @@ export function ModerationPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [token, setToken] = useState(() => localStorage.getItem('cdc_admin_token') || '')
+  const [mfaPendingToken, setMfaPendingToken] = useState('')
   const [courriers, setCourriers] = useState<Courrier[]>([])
   const [publishedCourriers, setPublishedCourriers] = useState<Courrier[]>([])
   const [reponses, setReponses] = useState<Reponse[]>([])
@@ -137,9 +139,11 @@ export function ModerationPage() {
       })
       const data = await response.json()
       if (!response.ok || !data.access_token) throw new Error('Identifiants incorrects ou compte non autorisé.')
+      const factors = await verifiedAdminFactors(data.access_token)
+      setPassword('')
+      if (factors.length) { setMfaPendingToken(data.access_token); return }
       localStorage.setItem('cdc_admin_token', data.access_token)
       setToken(data.access_token)
-      setPassword('')
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Connexion impossible.')
     } finally {
@@ -313,6 +317,13 @@ export function ModerationPage() {
     setStatus('')
   }
 
+  function acceptMfa(next: string) {
+    localStorage.setItem('cdc_admin_token', next)
+    setMfaPendingToken('')
+    setToken(next)
+  }
+  if (mfaPendingToken && !token) return <main className="moderation-shell"><section className="moderation-login"><AdminMfa token={mfaPendingToken} onVerified={acceptMfa} challengeOnly /><button className="button button-secondary" onClick={() => setMfaPendingToken('')}>Retour à la connexion</button></section></main>
+
   if (!token) {
     return (
       <main className="moderation-shell">
@@ -391,6 +402,7 @@ export function ModerationPage() {
           {pushStatus && <p role="status" style={{marginTop:10}}>{pushStatus}</p>}
         </section>
 
+        <AdminMfa token={token} onVerified={acceptMfa} />
         <AdminStats token={token} />
 
         <AdminPlumes token={token} />
