@@ -159,7 +159,7 @@ function MemberNotificationInvitation() {
   if (!invitation) return null
   return <aside aria-label="Notifications des Courriers du Cœur" style={{ boxSizing: 'border-box', maxWidth: 820, margin: '14px auto', padding: '16px 18px', background: '#fffaf4', border: '1px solid #e9d8c2', borderRadius: 16, color: '#503d39', width: 'calc(100% - 32px)' }}>
     <strong>🔔 Ne manquez plus les nouveautés du Cœur</strong>
-    <p style={{ margin: '8px 0 12px', fontSize: 14, lineHeight: 1.5 }}>Recevez une alerte pour la nouvelle Plume du Jour, les nouveaux courriers publiés{invitation.cafe ? ' et le premier message de la journée au Café du Cœur' : ''}. Vous pourrez modifier vos choix à tout moment dans Mon compte.</p>
+    <p style={{ margin: '8px 0 12px', fontSize: 14, lineHeight: 1.5 }}>Recevez une alerte pour la nouvelle Plume du Jour, les nouveaux courriers publiés{invitation.cafe ? ' et l’ouverture quotidienne du Café du Cœur, puis les échanges que vous choisissez de suivre' : ''}. Vous pourrez modifier vos choix à tout moment dans Mon compte.</p>
     {!invitation.supported && <p style={{ fontSize: 13 }}>Sur iPhone, ajoutez le site à votre écran d’accueil, puis ouvrez-le depuis son icône pour autoriser les notifications. <a href="/application">Comment installer l’application ?</a></p>}
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
       {invitation.supported && <button className="button button-primary" type="button" disabled={busy} onClick={() => void activate()}>{busy ? 'Activation…' : 'Activer ces notifications'}</button>}
