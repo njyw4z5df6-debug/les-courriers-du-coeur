@@ -1,7 +1,7 @@
 import { moderationFetch } from './moderationFetch'
 import { getFreshUserSession } from './userAuth'
 
-export type CafeStatus = { unread: number; last_read: number; suspended: boolean; internal: boolean; push: boolean; pending?: number }
+export type CafeStatus = { unread: number; last_read: number; suspended: boolean; internal: boolean; push: boolean; pending?: number; following?: boolean; opening_unread_id?: number | null }
 export type CafeMessage = {
   id: number
   author: string | null
