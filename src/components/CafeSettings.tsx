@@ -11,13 +11,15 @@ export function CafeSettings() {
 
   useEffect(() => {
     let active = true
-    Promise.all([cafeMember<CafeStatus>('status'), cafeMember<CafeBlocked[]>('blocked')])
+    const refresh = () => { void Promise.all([cafeMember<CafeStatus>('status'), cafeMember<CafeBlocked[]>('blocked')])
       .then(([status, blocked]) => {
         if (!active) return
         setPreferences(status)
         setBlocks(blocked)
-      }).catch(() => { if (active) setFeedback('Préférences du Café indisponibles pour le moment.') })
-    return () => { active = false }
+      }).catch(() => { if (active) setFeedback('Préférences du Café indisponibles pour le moment.') }) }
+    refresh()
+    window.addEventListener('cdc-notification-preferences-changed', refresh)
+    return () => { active = false; window.removeEventListener('cdc-notification-preferences-changed', refresh) }
   }, [])
 
   async function change(key: 'internal' | 'push', enabled: boolean) {
@@ -48,7 +50,7 @@ export function CafeSettings() {
       <label><input type="checkbox" disabled={busy} checked={preferences.internal}
         onChange={event => void change('internal', event.target.checked)} /> Alertes sur le site</label>
       <label><input type="checkbox" disabled={busy} checked={preferences.push}
-        onChange={event => void change('push', event.target.checked)} /> Notifications push du Café</label>
+        onChange={event => void change('push', event.target.checked)} /> Notification push du premier message de la journée</label>
       {preferences.push && <button className="button button-secondary" type="button" disabled={busy}
         onClick={() => void change('push', true)}>Autoriser sur cet appareil</button>}
     </>}
