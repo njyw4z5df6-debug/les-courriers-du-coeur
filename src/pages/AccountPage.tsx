@@ -200,14 +200,18 @@ export function AccountPage() {
 
   useEffect(() => {
     if (!session) return
-    getFreshUserSession().then(fresh => fresh ? fetch(`${supabaseUrl}/auth/v1/user`, {
+    let active = true
+    const refresh = () => { void getFreshUserSession().then(fresh => fresh ? fetch(`${supabaseUrl}/auth/v1/user`, {
       headers: { apikey: supabaseKey, Authorization: 'Bearer ' + fresh.accessToken },
     }) : null).then(r => r?.ok ? r.json() : null).then(user => {
       const saved = user?.user_metadata?.notifications
-      if (saved) setNoticePrefs({
+      if (active && saved) setNoticePrefs({
         plume: saved.plume === true, courriers: saved.courriers === true, email: saved.email === true, push: saved.push === true, repliesEmail: saved.repliesEmail === true,
       })
-    }).catch(() => {})
+    }).catch(() => {}) }
+    refresh()
+    window.addEventListener('cdc-notification-preferences-changed', refresh)
+    return () => { active = false; window.removeEventListener('cdc-notification-preferences-changed', refresh) }
   }, [session?.accessToken, supabaseUrl, supabaseKey])
 
   async function activatePush() {
@@ -267,9 +271,9 @@ export function AccountPage() {
             </div>
             {status && <p className="account-status">{status}</p>}
           </div>
-          <div style={{maxWidth: 620, width: '100%', margin: '22px auto', padding: '22px', borderRadius: 16, background: '#fffaf4', border: '1px solid #e9d8c2', textAlign: 'left'}}>
+          <div id="notifications" style={{scrollMarginTop:100, maxWidth: 620, width: '100%', margin: '22px auto', padding: '22px', borderRadius: 16, background: '#fffaf4', border: '1px solid #e9d8c2', textAlign: 'left'}}>
             <h2 style={{display: 'flex', alignItems: 'center', gap: 9, fontSize: 22, margin: '0 0 8px'}}><Bell size={20} /> Mes notifications</h2>
-            <p style={{fontSize: 13, lineHeight: 1.6, marginBottom: 16}}>Choisissez les nouvelles qui vous intéressent et votre mode de réception. Choisissez les notifications que vous souhaitez recevoir.</p>
+            <p style={{fontSize: 13, lineHeight: 1.6, marginBottom: 16}}>Choisissez les nouvelles qui vous intéressent et votre mode de réception.</p>
             {([
               ['plume', 'La plume du jour'],
               ['courriers', 'Nouveaux courriers publiés'],
