@@ -1,7 +1,7 @@
 self.addEventListener('push', event => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch { /* no private data */ }
-  event.waitUntil(self.registration.showNotification(payload.tag === 'cafe-du-coeur' ? '☕ Le Café du Cœur' : '💌 Les Courriers du Cœur', {
+  event.waitUntil(self.registration.showNotification((typeof payload.tag === 'string' && (payload.tag === 'cafe-du-coeur' || payload.tag.startsWith('cafe-du-coeur-'))) ? '☕ Le Café du Cœur' : '💌 Les Courriers du Cœur', {
     body: typeof payload.body === 'string' ? payload.body : 'Vous avez une nouvelle notification.',
     icon: '/app-icons/icon-192.png',
     tag: typeof payload.tag === 'string' ? payload.tag : 'courriers-du-coeur',
