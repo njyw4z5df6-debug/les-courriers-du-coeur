@@ -3,7 +3,7 @@ import { recordContentConsent } from '../lib/contentConsent'
 import { DictationField } from './DictationField'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Coffee, X } from 'lucide-react'
+import { Bell, Coffee, X } from 'lucide-react'
 import { avatarSymbol } from '../lib/avatar'
 import { cafeMember, cafeTime, watchCafe } from '../lib/cafe'
 import type { CafeHistory, CafeMessage, CafeStatus } from '../lib/cafe'
@@ -67,6 +67,7 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
   const [problem, setProblem] = useState('')
   const [sending, setSending] = useState(false)
   const [paging, setPaging] = useState(false)
+  const [followingBusy, setFollowingBusy] = useState(false)
   const stream = useRef<HTMLDivElement>(null)
   const request = useRef('')
   const loading = useRef(false)
@@ -76,6 +77,7 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
   const scrollTarget = useRef<'start' | 'end' | { id: number; offset: number } | null>(null)
   const generation = useRef(0)
   const lastAlert = useRef<number | null>(null)
+  const lastOpeningAlert = useRef<number | null>(null)
 
   function storeHistory(value: CafeHistory) {
     current.current = value
@@ -92,9 +94,14 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
         dirty.current = false
         const info = await cafeMember<CafeStatus>('status')
         if (revision !== generation.current) return
-        if (lastAlert.current !== null && info.unread > lastAlert.current && !opened && info.internal) {
-          setFeedback('De nouveaux messages vous attendent au Café du Cœur.')
+        if (lastAlert.current !== null && !opened && info.internal) {
+          if (info.opening_unread_id && info.opening_unread_id !== lastOpeningAlert.current) {
+            setFeedback('Le Café du Cœur s’anime ! Venez rejoindre la conversation.')
+          } else if (info.following && info.unread > lastAlert.current) {
+            setFeedback('De nouveaux messages vous attendent au Café du Cœur.')
+          }
         }
+        lastOpeningAlert.current = info.opening_unread_id ?? null
         lastAlert.current = info.unread
         setStatus(info)
         readUpTo.current = Math.max(readUpTo.current, info.last_read)
@@ -251,6 +258,19 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
     finally { setSending(false) }
   }
 
+  async function followToday() {
+    if (!status || followingBusy || !status.push || status.suspended) return
+    const enabled = !status.following
+    setFollowingBusy(true)
+    try {
+      await cafeMember('follow', { enabled })
+      setStatus(previous => previous ? { ...previous, following: enabled } : previous)
+      setFeedback(enabled ? 'Vous suivez la conversation jusqu’à minuit.' : 'Suivi mis en pause pour aujourd’hui.')
+      await refresh()
+    } catch (error) { setProblem(error instanceof Error ? error.message : 'Impossible de modifier le suivi.') }
+    finally { setFollowingBusy(false) }
+  }
+
   async function reactTo(message: CafeMessage, action: 'report' | 'block', reason?: string) {
     try {
       await cafeMember(action, { id: message.id, author: message.author, reason })
@@ -281,6 +301,14 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
           <p>Respectez les autres membres. Gardez les noms, coordonnées et captures d’écran privés. Signalez les messages qui vous mettent mal à l’aise.</p>
           <p>En France, en cas de détresse ou de pensées suicidaires, le <a href="tel:3114?oai_link_source=model_response_hotline">3114</a> est gratuit et disponible 24 h/24. En cas de danger immédiat, appelez le <a href="tel:112">112</a>.</p>
         </details>
+        {status && !status.suspended && <div style={{ padding: '7px 12px', borderBottom: '1px solid #e6d9cd', fontSize: 13 }}>
+          {status.push ? <>
+            <button type="button" disabled={followingBusy} aria-pressed={Boolean(status.following)} onClick={() => void followToday()} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Bell size={15} /> {status.following ? 'Mettre le suivi en pause' : 'Suivre la conversation aujourd’hui'}
+            </button>
+            <p style={{ margin: '5px 0 0' }}>{status.following ? 'Vous recevrez les nouveaux messages non lus jusqu’à minuit.' : 'En écrivant, vous rejoignez automatiquement le suivi du jour, sauf si vous l’avez mis en pause.'}</p>
+          </> : <a href="/compte#notifications">Activer les alertes du Café dans Mon compte</a>}
+        </div>}
         <div className="cafe-stream" ref={stream} onScroll={markRead} tabIndex={0} aria-label="Messages du Café du Cœur">
           {history?.older && <button type="button" disabled={paging} onClick={() => void page('older')}>Messages précédents</button>}
           {!history && !problem && <p>Chargement des échanges…</p>}
