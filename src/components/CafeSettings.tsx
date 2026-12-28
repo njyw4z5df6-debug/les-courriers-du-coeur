@@ -50,7 +50,7 @@ export function CafeSettings() {
       <label><input type="checkbox" disabled={busy} checked={preferences.internal}
         onChange={event => void change('internal', event.target.checked)} /> Alertes sur le site</label>
       <label><input type="checkbox" disabled={busy} checked={preferences.push}
-        onChange={event => void change('push', event.target.checked)} /> Notification push du premier message de la journée</label>
+        onChange={event => void change('push', event.target.checked)} /> Notifications push du Café : ouverture du jour et conversations suivies</label>
       {preferences.push && <button className="button button-secondary" type="button" disabled={busy}
         onClick={() => void change('push', true)}>Autoriser sur cet appareil</button>}
     </>}
