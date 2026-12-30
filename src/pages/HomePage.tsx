@@ -1,12 +1,58 @@
 import { christmasCardsPath, isChristmasCardsSeason } from '../lib/christmasCards'
 import { ArrowRight, MessageCircle, PenLine, UsersRound } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { track } from '../lib/consentedAnalytics'
-import { getUserSession } from '../lib/userAuth'
+import { getFreshUserSession, getUserSession } from '../lib/userAuth'
 import { categories } from '../data/categories'
 import { PublicLetters } from '../components/PublicLetters'
 import { heartChatEnabled } from '../components/HeartChat'
 import { DailyPositivePhrase } from '../components/DailyPositivePhrase'
+
+function MemberWelcome() {
+  const [pseudo, setPseudo] = useState('')
+  useEffect(() => {
+    let generation = 0
+    const refresh = async () => {
+      const current = ++generation
+      setPseudo('')
+      try {
+        const session = await getFreshUserSession()
+        if (!session || current !== generation) return
+        const url = import.meta.env.VITE_SUPABASE_URL
+        const key = import.meta.env.VITE_SUPABASE_ANON_KEY
+        if (!url || !key) return
+        const response = await fetch(url + '/auth/v1/user', {
+          cache: 'no-store',
+          headers: { apikey: key, Authorization: 'Bearer ' + session.accessToken },
+        })
+        if (!response.ok) return
+        const user = await response.json()
+        if (current !== generation || getUserSession()?.accessToken !== session.accessToken) return
+        if (!user?.id || user.role !== 'authenticated' || user.is_anonymous === true) return
+        const name = user.user_metadata?.pseudo
+        if (typeof name === 'string' && name.trim()) setPseudo(name.trim())
+      } catch { /* Leave the public welcome unchanged if the session cannot be verified. */ }
+    }
+    const storageChanged = (event: StorageEvent) => {
+      if (event.key === 'cdc_user_session' || event.key === null) void refresh()
+    }
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) void refresh()
+    }
+    window.addEventListener('cdc-auth-changed', refresh)
+    window.addEventListener('storage', storageChanged)
+    window.addEventListener('pageshow', onPageShow)
+    void refresh()
+    return () => {
+      generation++
+      window.removeEventListener('cdc-auth-changed', refresh)
+      window.removeEventListener('storage', storageChanged)
+      window.removeEventListener('pageshow', onPageShow)
+    }
+  }, [])
+
+  return pseudo ? <p className="cdc-member-welcome">Bienvenue, <strong>{pseudo}</strong> !</p> : null
+}
 
 export function HomePage() {
   useEffect(() => {
@@ -31,6 +77,7 @@ export function HomePage() {
           <img src="/hero-site.jpg?v=4" alt="" />
         </div>
         <div className="cdc-hero-copy">
+          <MemberWelcome />
           <h1 className="solar-title">Les Courriers du Cœur</h1>
           <p className="solar-tagline">S’exprimer. Comprendre. Avancer.</p>
           <div className="cdc-actions">

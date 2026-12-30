@@ -23,3 +23,16 @@
   font-size: clamp(26px, 3.4vw, 42px);
   line-height: 1.18;
 }
+
+/* Local greeting: only rendered for the authenticated member. */
+.cdc-home .cdc-hero-copy .cdc-member-welcome {
+  color: #805341;
+  font: 400 clamp(18px, 2.4vw, 25px)/1.4 Georgia, serif;
+  margin: 0 0 6px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.cdc-home .cdc-hero-copy .cdc-member-welcome strong {
+  font-weight: 600;
+}
