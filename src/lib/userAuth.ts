@@ -93,7 +93,9 @@ export async function getFreshUserSession(): Promise<UserSession | null> {
       if (!data.access_token || !data.refresh_token) return null
       const current = getUserSession()
       if (!current || current.refreshToken !== session.refreshToken) return null
-      const updated = { ...current, accessToken: data.access_token, refreshToken: data.refresh_token }
+      const confirmedPseudo = data.user?.user_metadata?.pseudo
+      const updated = { ...current, accessToken: data.access_token, refreshToken: data.refresh_token,
+        pseudo: typeof confirmedPseudo === 'string' && confirmedPseudo.trim() ? confirmedPseudo : current.pseudo }
       saveUserSession(updated)
       return updated
     } catch { return null }
