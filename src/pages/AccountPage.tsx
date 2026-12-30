@@ -35,6 +35,9 @@ export function AccountPage() {
   const [newPseudo, setNewPseudo] = useState('')
   const [savingPseudo, setSavingPseudo] = useState(false)
   const [canChangePseudo, setCanChangePseudo] = useState(false)
+  const [pseudoStatus, setPseudoStatus] = useState('')
+  const [pseudoCheckFailed, setPseudoCheckFailed] = useState(false)
+  const [pseudoCheck, setPseudoCheck] = useState(0)
   const [noticePrefs, setNoticePrefs] = useState({ plume: false, courriers: false, email: false, push: false, repliesEmail: false })
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
@@ -47,33 +50,52 @@ export function AccountPage() {
   }, [])
 
   useEffect(() => {
-    if (!session) { setCanChangePseudo(false); return }
+    let active = true
+    if (!session) { setCanChangePseudo(false); setPseudoCheckFailed(false); setPseudoStatus(''); return }
+    setCanChangePseudo(false)
+    setPseudoCheckFailed(false)
     getFreshUserSession().then(async fresh => {
-      if (!fresh) return
-      const response = await fetch('/api/admin-courriers', { headers: { Authorization: 'Bearer ' + fresh.accessToken, 'x-member-pseudonym': '1' } })
-      setCanChangePseudo(response.ok)
-    }).catch(() => setCanChangePseudo(false))
-  }, [session?.accessToken])
+      if (!active) return
+      if (!fresh) throw new Error('Session expirée')
+      const response = await fetch('/api/admin-courriers', { cache: 'no-store', headers: { Authorization: 'Bearer ' + fresh.accessToken, 'x-member-pseudonym': '1' } })
+      if (!active || getUserSession()?.accessToken !== fresh.accessToken) return
+      if (response.status === 403) return
+      if (!response.ok) throw new Error('Vérification indisponible')
+      const result = await response.json()
+      const current = getUserSession()
+      if (!active || !current || current.accessToken !== fresh.accessToken) return
+      if (result.allowed !== true) throw new Error('Vérification indisponible')
+      setCanChangePseudo(true)
+      if (typeof result.pseudo === 'string' && result.pseudo && current.pseudo !== result.pseudo) {
+        saveUserSession({ ...current, pseudo: result.pseudo })
+      }
+    }).catch(() => { if (active) setPseudoCheckFailed(true) })
+    return () => { active = false }
+  }, [session?.accessToken, pseudoCheck])
 
   async function changePseudo(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!session || !canChangePseudo || savingPseudo) return
     const proposed = newPseudo.trim()
-    if (proposed.length < 2 || proposed.length > 40) { setStatus('Choisissez un pseudonyme de 2 à 40 caractères.'); return }
+    if (proposed.length < 2 || proposed.length > 40 || /[\r\n<>]/.test(proposed)) { setPseudoStatus('Choisissez un pseudonyme valide de 2 à 40 caractères.'); return }
     setSavingPseudo(true)
-    setStatus('')
+    setPseudoStatus('')
     try {
       const fresh = await getFreshUserSession()
       if (!fresh) throw new Error('Reconnectez-vous avant de modifier votre pseudonyme.')
-      const response = await fetch('/api/admin-courriers', { method: 'POST', headers: { Authorization: 'Bearer ' + fresh.accessToken, 'Content-Type': 'application/json', 'x-member-pseudonym': '1' }, body: JSON.stringify({ pseudo: proposed }) })
+      const response = await fetch('/api/admin-courriers', { method: 'POST', cache: 'no-store', headers: { Authorization: 'Bearer ' + fresh.accessToken, 'Content-Type': 'application/json', 'x-member-pseudonym': '1' }, body: JSON.stringify({ pseudo: proposed }) })
       const result = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(result.error || 'Modification impossible.')
-      const updated = { ...fresh, pseudo: proposed }
-      saveUserSession(updated)
-      setSession(updated)
+      if (result.pseudo !== proposed) throw new Error('Le nouveau pseudonyme n’a pas été confirmé. Réessayez.')
+      const current = getUserSession()
+      if (!current || current.accessToken !== fresh.accessToken) {
+        if (current?.email === fresh.email) setPseudoCheck(value => value + 1)
+        return
+      }
+      saveUserSession({ ...current, pseudo: result.pseudo })
       setNewPseudo('')
-      setStatus('Votre nouveau pseudonyme sera utilisé pour vos prochaines publications. Les anciennes signatures restent inchangées.')
-    } catch (error) { setStatus(error instanceof Error ? error.message : 'Modification impossible.') }
+      setPseudoStatus('Votre nouveau pseudonyme est enregistré. Il sera utilisé pour vos prochaines publications. Les anciennes signatures restent inchangées.')
+    } catch (error) { setPseudoStatus(error instanceof Error ? error.message : 'Modification impossible.') }
     finally { setSavingPseudo(false) }
   }
 
@@ -259,7 +281,8 @@ export function AccountPage() {
           <p className="script-label">Votre espace</p>
           <h1>Bonjour {session.pseudo}</h1>
           <p>Votre pseudonyme actuel sera utilisé pour vos prochaines publications et réponses personnelles. Vos anciennes signatures restent inchangées.</p>
-          {canChangePseudo && <form className="account-form" onSubmit={changePseudo} style={{maxWidth:520, margin:"20px auto"}}><label><span>Changer mon pseudonyme d’abonnée</span><input value={newPseudo} onChange={e => setNewPseudo(e.target.value)} minLength={2} maxLength={40} placeholder="Votre nouveau pseudonyme" required /><small>Réservé à votre profil personnel. Les réponses officielles des Courriers du Cœur ne changent pas.</small></label><button className="button button-secondary" type="submit" disabled={savingPseudo || newPseudo.trim().length < 2}>{savingPseudo ? "Enregistrement…" : "Enregistrer mon pseudonyme"}</button></form>}
+          {canChangePseudo && <form className="account-form" onSubmit={changePseudo} style={{maxWidth:520, margin:"20px auto"}}><label><span>Changer mon pseudonyme d’abonnée</span><input value={newPseudo} onChange={e => setNewPseudo(e.target.value)} minLength={2} maxLength={40} placeholder="Votre nouveau pseudonyme" required /><small>Réservé à votre profil personnel. Les réponses officielles des Courriers du Cœur ne changent pas.</small></label><button className="button button-secondary" type="submit" disabled={savingPseudo || newPseudo.trim().length < 2}>{savingPseudo ? "Enregistrement…" : "Enregistrer mon pseudonyme"}</button>{pseudoStatus && <p className="account-status" role="status" aria-live="polite">{pseudoStatus}</p>}</form>}
+          {pseudoCheckFailed && <p className="account-status" role="status">Impossible de vérifier le changement de pseudonyme. <button type="button" className="button button-secondary" onClick={() => setPseudoCheck(value => value + 1)}>Réessayer</button></p>}
           <div className="avatar-picker">
             <div className="avatar-picker-title"><span>Votre avatar</span><small>Choisissez votre petite signature visuelle</small></div>
             <div className="avatar-options">

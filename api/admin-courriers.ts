@@ -21,27 +21,31 @@ export default async function handler(req: Req, res: Res) {
   if (req.method !== 'GET' && req.method !== 'PATCH' && req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée.' })
   const url = process.env.VITE_SUPABASE_URL?.replace(/\/$/, '')
   const publicKey = process.env.VITE_SUPABASE_ANON_KEY
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !publicKey || !key) return res.status(503).json({ error: 'Configuration serveur incomplète.' })
   if (req.headers['x-member-pseudonym'] === '1') {
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0')
+    res.setHeader('Vary', 'Authorization, x-member-pseudonym')
+    if (!url || !publicKey) return res.status(503).json({ error: 'Configuration serveur incomplète.' })
     if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée.' })
     const authorization = req.headers.authorization || ''
     if (!authorization.startsWith('Bearer ')) return res.status(401).json({ error: 'Connexion requise.' })
     try {
       const auth = await fetch(url + '/auth/v1/user', { headers: { apikey: publicKey, Authorization: authorization } })
       if (!auth.ok) return res.status(401).json({ error: 'Session expirée.' })
-      const user = await auth.json() as { id?: string; user_metadata?: Record<string, unknown> }
-      if (user.id !== '9a845c2b-589b-4a22-ab88-f82f2ea103d3') return res.status(403).json({ error: 'Fonction réservée.' })
-      if (req.method === 'GET') return res.status(200).json({ allowed: true })
+      const user = await auth.json() as { id?: string; role?: string; is_anonymous?: boolean; user_metadata?: Record<string, unknown> }
+      if (user.id !== '9a845c2b-589b-4a22-ab88-f82f2ea103d3' || user.role !== 'authenticated' || user.is_anonymous === true) return res.status(403).json({ error: 'Fonction réservée.' })
+      if (req.method === 'GET') return res.status(200).json({ allowed: true, pseudo: user.user_metadata?.pseudo })
       const pseudo = typeof req.body?.pseudo === 'string' ? req.body.pseudo.trim() : ''
       if (pseudo.length < 2 || pseudo.length > 40 || /[\r\n<>]/.test(pseudo)) return res.status(400).json({ error: 'Pseudonyme invalide (2 à 40 caractères).' })
-      const response = await fetch(url + '/auth/v1/admin/users/' + encodeURIComponent(user.id), {
-        method: 'PUT',
-        headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_metadata: { ...user.user_metadata, pseudo } }),
+      // Update only the authenticated member's own metadata, not a stale copy of all metadata.
+      const response = await fetch(url + '/auth/v1/user', {
+        method: 'PUT', cache: 'no-store',
+        headers: { apikey: publicKey, Authorization: authorization, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: { pseudo } }),
       })
-      if (!response.ok) return res.status(502).json({ error: 'Enregistrement impossible.' })
-      return res.status(200).json({ pseudo })
+      if (!response.ok) return res.status(502).json({ error: 'Enregistrement impossible. Réessayez.' })
+      const saved = await response.json() as { id?: string; user_metadata?: Record<string, unknown> }
+      if (saved.id !== user.id || saved.user_metadata?.pseudo !== pseudo) return res.status(502).json({ error: 'Le nouveau pseudonyme n’a pas été confirmé. Réessayez.' })
+      return res.status(200).json({ pseudo: saved.user_metadata.pseudo })
     } catch (error) {
       console.error('Personal pseudonym update failed', error)
       return res.status(500).json({ error: 'Service momentanément indisponible.' })
