@@ -4,6 +4,7 @@ const messages = {
   reponses: 'Une réponse à un courrier attend ta validation.',
   plume_commentaires: 'Un commentaire sur une Plume attend ta validation.',
   submissions: 'Un message du Café attend ta validation.',
+  messages: 'Un nouveau message a été publié dans le Café du Cœur.',
 }
 
 export async function dispatchAdmin(
@@ -18,7 +19,9 @@ export async function dispatchAdmin(
     if (!valid(row.subscription) || !Object.hasOwn(messages, row.source)) return false
     try {
       await send(row.subscription, JSON.stringify({
-        body: messages[row.source], tag: 'moderation-' + row.source + '-' + row.source_id, url: '/moderation',
+        body: messages[row.source],
+        tag: (row.source === 'messages' ? 'cafe-publication-' : 'moderation-' + row.source + '-') + row.source_id,
+        url: row.source === 'messages' ? '/?cafe=ouvrir' : '/moderation',
       }))
     } catch (error) {
       const code = (error as { statusCode?: number }).statusCode
