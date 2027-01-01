@@ -48,6 +48,9 @@ export function ModerationPage() {
   const chatMode = heartChatEnabled && new URLSearchParams(window.location.search).get('section') === 'chat'
   const [pushStatus, setPushStatus] = useState('')
   const [pushEnabled, setPushEnabled] = useState(false)
+  const [pushBusy, setPushBusy] = useState(false)
+  const [plumeCount, setPlumeCount] = useState<number | null>(null)
+  const [plumeRefresh, setPlumeRefresh] = useState(0)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [storedToken] = useState(() => localStorage.getItem('cdc_admin_token') || '')
@@ -88,14 +91,19 @@ export function ModerationPage() {
           method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...subscription.toJSON(), action: 'status' }),
         })
-        if (response.ok && (await response.json()).active && current) setPushEnabled(true)
+        if (response.ok && current) {
+          const state = await response.json()
+          setPushEnabled(Boolean(state.active))
+          if (state.expired) setPushStatus('L’inscription de ce téléphone a expiré. Réactive les notifications.')
+        }
       })().catch(() => {})
     }
     return () => { current = false }
   }, [token])
 
   async function enablePush() {
-    if (!token) return
+    if (!token || pushBusy) return
+    setPushBusy(true)
     setPushStatus('')
     try {
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
@@ -110,7 +118,21 @@ export function ModerationPage() {
       const { publicKey } = await keyResponse.json()
       if (!publicKey) throw new Error('Clé de notifications manquante.')
       const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(publicKey.length / 4) * 4, '=')), c => c.charCodeAt(0))
-      const subscription = await ready.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes })
+      let subscription = await ready.pushManager.getSubscription()
+      if (subscription) {
+        const check = await fetch('/api/push-subscribe', {
+          method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...subscription.toJSON(), action: 'status' }),
+        })
+        if (!check.ok) throw new Error('Vérification des notifications indisponible.')
+        const state = await check.json()
+        if (state.expired) {
+          if (!window.confirm('Renouveler les notifications de cet appareil ? Si tu utilises aussi les alertes du Café ou du Chat, réactive-les ensuite depuis ces espaces.')) return
+          if (!await subscription.unsubscribe()) throw new Error('Impossible de renouveler les notifications.')
+          subscription = null
+        }
+      }
+      subscription ??= await ready.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes })
       const save = await fetch('/api/push-subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
@@ -122,10 +144,10 @@ export function ModerationPage() {
 
     } catch (error) {
       setPushStatus(error instanceof Error ? error.message : 'Activation impossible.')
-    }
+    } finally { setPushBusy(false) }
   }
 
-  const pendingCount = courriers.length + reponses.length
+  const pendingCount = courriers.length + reponses.length + (plumeCount ?? 0)
   const unansweredCount = publishedCourriers.filter(item => !answeredIds.includes(item.id)).length
   const priorityCount = pendingCount + unansweredCount
   function jumpTo(id: string) { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
@@ -389,15 +411,16 @@ export function ModerationPage() {
 
         <section aria-label="À traiter en priorité" style={{margin:'14px 0 24px',padding:'clamp(18px,4vw,28px)',border:'1px solid #e8d5c7',borderRadius:18,background:'#fffaf5'}}>
           <p className="script-label" style={{marginBottom:8}}>Ton coup d'œil du jour</p>
-          <h2 style={{fontSize:'clamp(24px,5vw,34px)',lineHeight:1.2,margin:'0 0 12px',color:'#69483d'}}>{loadError ? 'Chargement impossible' : !lastUpdated ? 'Vérification en cours…' : priorityCount === 0 ? 'Tout est à jour 💗' : priorityCount + ' action' + (priorityCount > 1 ? 's' : '') + ' à faire 💌'}</h2>
-          {!loadError && lastUpdated && <p style={{fontSize:14,margin:'0 0 16px',color:'#765e54'}}>{unansweredCount} courrier(s) à répondre · {courriers.length} courrier(s) à valider · {reponses.length} réponse(s) à valider</p>}
+          <h2 style={{fontSize:'clamp(24px,5vw,34px)',lineHeight:1.2,margin:'0 0 12px',color:'#69483d'}}>{loadError ? 'Chargement impossible' : !lastUpdated ? 'Vérification en cours…' : plumeCount === null ? 'Vérification des Plumes…' : priorityCount === 0 ? 'Tout est à jour 💗' : priorityCount + ' action' + (priorityCount > 1 ? 's' : '') + ' à faire 💌'}</h2>
+          {!loadError && lastUpdated && <p style={{fontSize:14,margin:'0 0 16px',color:'#765e54'}}>{unansweredCount} courrier(s) à répondre · {courriers.length} courrier(s) à valider · {reponses.length} réponse(s) à valider · {plumeCount === null ? 'Commentaires des Plumes à vérifier' : `${plumeCount} commentaire(s) de Plume à valider`}</p>}
           {!loadError && heldCourriers.length > 0 && <p style={{fontSize:14,margin:'0 0 16px',color:'#765e54'}}>{heldCourriers.length} ancien(s) courrier(s) conservé(s) hors publication, non compté(s) dans les actions à faire.</p>}
           {loadError && <p>Impossible de vérifier les demandes pour le moment. Réessaie avec « Actualiser ».</p>}
           <div style={{display:'flex',gap:9,flexWrap:'wrap'}}>
             {unansweredCount > 0 && <button className="button button-primary" type="button" onClick={() => { setReplyFilter('unanswered'); jumpTo('admin-courriers-a-repondre') }}>💌 Répondre ({unansweredCount})</button>}
             {courriers.length > 0 && <button className="button button-secondary" type="button" onClick={() => jumpTo('admin-courriers-a-valider')}>Valider les courriers ({courriers.length})</button>}
             {reponses.length > 0 && <button className="button button-secondary" type="button" onClick={() => jumpTo('admin-reponses-a-valider')}>Valider les réponses ({reponses.length})</button>}
-            <button className="button button-secondary" type="button" disabled={loading} onClick={() => void loadModeration(token)}>{loading ? 'Actualisation…' : '↻ Actualiser'}</button>
+            {(plumeCount ?? 0) > 0 && <button className="button button-secondary" type="button" onClick={() => jumpTo('admin-plume-comments')}>Valider les commentaires ({plumeCount})</button>}
+            <button className="button button-secondary" type="button" disabled={loading} onClick={() => { void loadModeration(token); setPlumeRefresh(n => n+1) }}>{loading ? 'Actualisation…' : '↻ Actualiser'}</button>
           </div>
         </section>
 
@@ -407,7 +430,7 @@ export function ModerationPage() {
         <section aria-label="Notifications administrateur" style={{margin:'0 0 24px',padding:20,border:'1px solid #e8d5c7',borderRadius:18}}>
           <h2 style={{fontSize:22,margin:'0 0 8px'}}>🔔 Alertes de modération</h2>
           <p className="moderation-copy">Reçois une alerte pour les courriers, leurs réponses, les commentaires des Plumes et les messages du Café à valider.</p>
-          <button className="button button-secondary" type="button" onClick={() => void enablePush()} disabled={pushEnabled}>{pushEnabled ? '✓ Notifications activées' : 'Activer les notifications sur cet iPhone'}</button>
+          <button className="button button-secondary" type="button" onClick={() => void enablePush()} disabled={pushBusy}>{pushEnabled ? '✓ Réenregistrer les notifications' : 'Activer les notifications sur cet iPhone'}</button>
           {pushEnabled && <button className="button button-secondary" type="button" onClick={async () => {
             try {
               const worker = await navigator.serviceWorker.ready
@@ -420,7 +443,7 @@ export function ModerationPage() {
 
         <AdminStats token={token} />
 
-        <AdminPlumes token={token} />
+        <AdminPlumes token={token} onCount={setPlumeCount} refreshKey={plumeRefresh} />
 
 
         <div id="admin-courriers-a-valider" className="moderation-section-heading">
