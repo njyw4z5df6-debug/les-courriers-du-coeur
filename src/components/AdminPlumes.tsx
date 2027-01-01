@@ -10,9 +10,10 @@ function today() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 }
 
-export function AdminPlumes({ token }: { token: string }) {
+export function AdminPlumes({ token, onCount, refreshKey }: { token: string; onCount: (count: number | null) => void; refreshKey: number }) {
   const [entries, setEntries] = useState<Plume[]>([])
   const [comments, setComments] = useState<PlumeComment[]>([])
+  const [commentsError, setCommentsError] = useState(false)
   const [id, setId] = useState<number | null>(null)
   const [date, setDate] = useState(today())
   const [categorie, setCategorie] = useState(categories[0].name)
@@ -36,20 +37,31 @@ export function AdminPlumes({ token }: { token: string }) {
   async function loadComments() {
     try {
       const response = await moderationFetch(token,'plume_comments')
-      if (response.ok) setComments((await response.json()).comments || [])
-    } catch { /* La modération des plumes peut ne pas être encore configurée. */ }
+      if (!response.ok) throw new Error()
+      const items: PlumeComment[] = (await response.json()).comments || []
+      setComments(items)
+      onCount(items.length)
+      setCommentsError(false)
+    } catch { setCommentsError(true); onCount(null) }
   }
   async function moderateComment(id: number, statut: 'valide' | 'refuse') {
     setLoading(true)
     try {
       const response = await moderationFetch(token,'plume_decision',{id,statut})
       if (!response.ok) throw new Error()
-      setComments(items => items.filter(item => item.id !== id))
+      await loadComments()
       setMessage(statut === 'valide' ? 'Commentaire publié.' : 'Commentaire refusé.')
     } catch { setMessage('Impossible de modérer ce commentaire pour le moment.') }
     finally { setLoading(false) }
   }
-  useEffect(() => { void load(); void loadComments() }, [token])
+  useEffect(() => { void load() }, [token])
+  useEffect(() => {
+    void loadComments()
+    const timer = window.setInterval(() => void loadComments(), 30000)
+    const refresh = () => { if (!document.hidden) void loadComments() }
+    document.addEventListener('visibilitychange', refresh)
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh) }
+  }, [token, refreshKey])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -106,9 +118,9 @@ export function AdminPlumes({ token }: { token: string }) {
       </div>
     </form>
     {message && <p role="status" style={{ padding: 12, color: '#79554b' }}>{message}</p>}
-    <div style={{marginTop: 28}}>
+    <div id="admin-plume-comments" style={{marginTop: 28,scrollMarginTop:100}}>
       <h3>Commentaires à valider sur les plumes {comments.length > 0 ? '(' + comments.length + ')' : ''}</h3>
-      {comments.length === 0 && <p style={{fontSize: 13, color: '#826b61'}}>Aucun commentaire en attente, ou service pas encore activé.</p>}
+      {commentsError ? <p role="alert">Impossible de vérifier les commentaires. <button type="button" onClick={() => void loadComments()}>Réessayer</button></p> : comments.length === 0 && <p style={{fontSize: 13, color: '#826b61'}}>Aucun commentaire en attente.</p>}
       {comments.map(comment => <article key={comment.id} style={{border: '1px solid #e9d8c8', padding: 15, borderRadius: 12, marginTop: 10, background: '#fffaf6'}}>
         <strong>{comment.pseudo}</strong> <small>· Plume du jour n°{comment.plume_id} · {new Date(comment.created_at).toLocaleDateString('fr-FR')}</small>
         <p style={{whiteSpace: 'pre-wrap', margin: '10px 0'}}>{comment.message}</p>
