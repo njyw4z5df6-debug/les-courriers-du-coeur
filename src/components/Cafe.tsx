@@ -1,4 +1,4 @@
-import { recordContentConsent } from '../lib/contentConsent'
+import { getFreshUserSession } from '../lib/userAuth'
 import { DictationField } from './DictationField'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -9,28 +9,16 @@ import type { CafeHistory, CafeMessage, CafeStatus } from '../lib/cafe'
 import { getUserSession } from '../lib/userAuth'
 import '../styles/cafe.css'
 
-// Keep the Cafe-specific choice on this device, scoped to the signed-in account.
-// Server-side per-message consent receipts remain mandatory.
-function cafeConsentKey(): string | null {
-  try {
-    const token = getUserSession()?.accessToken
-    if (!token) return null
-    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    const claims = JSON.parse(atob(part))
-    return typeof claims.sub === 'string' && claims.sub
-      ? 'cdc_cafe_consent_2026-12-29_v1:' + claims.sub : null
-  } catch { return null }
-}
-function hasCafeConsent(key: string | null): boolean {
-  try { return Boolean(key && localStorage.getItem(key) === 'accepted') }
-  catch { return false }
-}
-function saveCafeConsent(key: string | null, accepted: boolean) {
-  try {
-    if (!key) return
-    if (accepted) localStorage.setItem(key, 'accepted')
-    else localStorage.removeItem(key)
-  } catch { /* The explicit choice remains available for the current session. */ }
+async function cafeConsent(action: 'status' | 'accept' | 'revoke' | 'receipt'): Promise<boolean> {
+  const session = await getFreshUserSession()
+  if (!session) throw new Error('Reconnectez-vous au Café.')
+  const response = await fetch(import.meta.env.VITE_SUPABASE_URL + '/rest/v1/rpc/cdc_cafe_account_consent', {
+    method: 'POST', cache: 'no-store',
+    headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.accessToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_action: action }),
+  })
+  if (!response.ok) throw new Error('Consentement indisponible. Actualisez le Café ou vérifiez votre compte.')
+  return (await response.json()) === true
 }
 
 export function Cafe() {
@@ -83,19 +71,19 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
   const [history, setHistory] = useState<CafeHistory>()
   const [marker, setMarker] = useState<number | null>(null)
   const [draft, setDraft] = useState('')
-  const [consentKey] = useState(cafeConsentKey)
-  const [consentSaved, setConsentSaved] = useState(() => hasCafeConsent(consentKey))
+  const [consentSaved, setConsentSaved] = useState(false)
+  const [consentReady, setConsentReady] = useState(false)
   const [consent, setConsent] = useState(false)
   useEffect(() => {
-    const sync = (event: StorageEvent) => {
-      if (event.key === consentKey || event.key === null) {
-        setConsentSaved(hasCafeConsent(consentKey))
-        setConsent(false)
-      }
-    }
-    window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
-  }, [consentKey])
+    if (!signedIn || !opened) return
+    let active = true
+    setConsentReady(false)
+    setConsent(false)
+    void cafeConsent('status').then(saved => {
+      if (active) { setConsentSaved(saved); setConsentReady(true) }
+    }).catch(() => { if (active) setProblem('Impossible de vérifier le consentement. Fermez puis rouvrez le Café.') })
+    return () => { active = false }
+  }, [signedIn, opened])
   const [reply, setReply] = useState<CafeMessage>()
   const [report, setReport] = useState<number>()
   const [feedback, setFeedback] = useState('')
@@ -275,15 +263,19 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!draft.trim() || sending || !(consentSaved || consent)) return
+    if (!draft.trim() || sending || !consentReady || !(consentSaved || consent)) return
     setSending(true)
     request.current ||= crypto.randomUUID()
     try {
-      await recordContentConsent('cafe')
       if (!consentSaved) {
-        saveCafeConsent(consentKey, true)
+        if (!await cafeConsent('accept')) throw new Error('Consentement non enregistré.')
         setConsentSaved(true)
         setConsent(false)
+      }
+      try { await cafeConsent('receipt') }
+      catch (error) {
+        setConsentSaved(await cafeConsent('status').catch(() => false))
+        throw error
       }
       const result = await cafeMember<{ status?: 'pending' | 'published' | 'rejected' }>(
         'send', { body: draft, reply_to: reply?.id, request_id: request.current },
@@ -385,22 +377,26 @@ function CafeSession({ signedIn, opened, close, toggle, trigger, panel }: Props)
           {reply && <div className="cafe-reply">En réponse à {reply.pseudo} <button type="button" onClick={() => { request.current = ''; setReply(undefined) }}>Annuler</button></div>}
           <DictationField aria-label="Votre message" placeholder="Votre message…" value={draft} maxLength={1500} rows={2} disabled={sending}
             onValueChange={value => { request.current = ''; setDraft(value) }} />
-          {!consentSaved ? <div style={{gridColumn:'1 / -1',fontSize:13,padding:'10px',border:'1px solid #e6d8cc',borderRadius:10,textAlign:'left'}}>
+          {!consentReady ? <p>Vérification du consentement…</p> : !consentSaved ? <div style={{gridColumn:'1 / -1',fontSize:13,padding:'10px',border:'1px solid #e6d8cc',borderRadius:10,textAlign:'left'}}>
             <label style={{display:'flex',gap:8,alignItems:'flex-start'}}>
               <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} disabled={sending}/>
-              <span>Je consens expressément au traitement des données sensibles me concernant que je choisis de partager dans mes messages au Café du Cœur, pour leur diffusion immédiate aux membres du Café et leur modération éventuelle. Cet accord s’applique aussi à mes prochains messages au Café sur cet appareil, jusqu’à son retrait.</span>
+              <span>Je consens expressément au traitement des données sensibles me concernant que je choisis de partager dans mes messages au Café du Cœur, pour leur diffusion immédiate aux membres du Café et leur modération éventuelle. Cet accord s’applique aussi à mes prochains messages au Café depuis mon compte, sur mes appareils, jusqu’à son retrait.</span>
             </label>
             <p style={{margin:'6px 0 0'}}>Vous pouvez retirer votre accord à tout moment. Ne partagez pas de données sensibles concernant autrui. <a href="/confidentialite" target="_blank" rel="noopener noreferrer">Confidentialité et retrait.</a></p>
           </div> : <div style={{gridColumn:'1 / -1',fontSize:12,display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>
             <span>Consentement enregistré</span>
-            <button type="button" disabled={sending} onClick={() => {
-              saveCafeConsent(consentKey, false)
-              setConsentSaved(false)
-              setConsent(false)
+            <button type="button" disabled={sending} onClick={async () => {
+              setSending(true)
+              try {
+                await cafeConsent('revoke')
+                setConsentSaved(false)
+                setConsent(false)
+              } catch (error) { setProblem(error instanceof Error ? error.message : 'Retrait impossible.') }
+              finally { setSending(false) }
             }} style={{background:'none',color:'inherit',fontSize:12,padding:0,border:0,textDecoration:'underline'}}>Retirer mon accord</button>
             <a href="/confidentialite" target="_blank" rel="noopener noreferrer">Confidentialité</a>
           </div>}
-          <button type="submit" disabled={!status || sending || !draft.trim() || !(consentSaved || consent)}>{sending ? 'Envoi…' : 'Envoyer'}</button>
+          <button type="submit" disabled={!status || !consentReady || sending || !draft.trim() || !(consentSaved || consent)}>{sending ? 'Envoi…' : 'Envoyer'}</button>
         </form>}
       </>}
     </section>}
