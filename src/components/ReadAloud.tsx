@@ -21,7 +21,8 @@ export function ReadAloud({ text, label = 'Écouter', subject = 'ce texte' }: { 
     {(playing || paused) && <button type="button" className="read-aloud-button" onClick={() => stopReadAloud(owner)} aria-label={'Arrêter la lecture de ' + subject}>
       <Square size={15} aria-hidden="true" /> Arrêter
     </button>}
-    {starting && <p className="read-aloud-status" role="status">Démarrage de la voix…</p>}
+    {current.owner === owner && current.localAudio && <a className="read-aloud-status" href="/lecture-audio/NOTICE.txt" target="_blank" rel="noopener noreferrer">À propos de la voix locale</a>}
+    {starting && <p className="read-aloud-status" role="status">{current.naturalAudio ? 'Préparation de la voix naturelle… Le premier chargement peut prendre un moment.' : 'Démarrage de la voix…'}</p>}
     {phase === 'error' && <p className="read-aloud-status" role="status">{current.message}</p>}
   </div>
 }
