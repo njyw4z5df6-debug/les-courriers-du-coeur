@@ -8,6 +8,43 @@ import { PublicLetters } from '../components/PublicLetters'
 import { heartChatEnabled } from '../components/HeartChat'
 import { DailyPositivePhrase } from '../components/DailyPositivePhrase'
 
+// January 2027 only, with the site's Paris calendar (CET at both boundaries).
+const newYearStart = Date.parse('2027-01-01T00:00:00+01:00')
+const newYearEnd = Date.parse('2027-02-01T00:00:00+01:00')
+
+function NewYearWelcome() {
+  // Keep the static HTML date-independent; decide on the actual visit.
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    let timer: number | undefined
+    const refresh = () => {
+      window.clearTimeout(timer)
+      const now = Date.now()
+      setVisible(now >= newYearStart && now < newYearEnd)
+      const next = now < newYearStart ? newYearStart : newYearEnd
+      if (now < next) timer = window.setTimeout(refresh, Math.min(next - now, 86400000))
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
+    window.addEventListener('pageshow', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('pageshow', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
+
+  if (!visible) return null
+  return (
+    <div style={{margin:'0 auto 15px',padding:'11px 16px',maxWidth:420,width:'100%',boxSizing:'border-box',border:'1px solid #d6bd89',borderRadius:14,background:'#fbf3e7',textAlign:'center',color:'#654b3d'}}>
+      <p style={{font:'400 clamp(29px, 5vw, 40px)/1.15 Allura, Georgia, serif',margin:'0 0 4px',color:'#805341'}}>Bonne année 2027 ! <span aria-hidden="true">✨</span></p>
+      <p style={{margin:0,fontSize:14,lineHeight:1.55}}>Que cette nouvelle année vous apporte douceur, sérénité et de précieux moments de bonheur.</p>
+    </div>
+  )
+}
+
 function MemberWelcome() {
   const [pseudo, setPseudo] = useState('')
   useEffect(() => {
@@ -77,6 +114,7 @@ export function HomePage() {
           <img src="/hero-site.jpg?v=4" alt="" />
         </div>
         <div className="cdc-hero-copy">
+          <NewYearWelcome />
           <MemberWelcome />
           <h1 className="solar-title">Les Courriers du Cœur</h1>
           <p className="solar-tagline">S’exprimer. Comprendre. Avancer.</p>
