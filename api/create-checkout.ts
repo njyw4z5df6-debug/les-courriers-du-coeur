@@ -1,6 +1,9 @@
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
+  // Payments stay closed until entitlements, the billing lifecycle and checkout are verified.
+  if (process.env.LCDC_BILLING_ENABLED !== 'true') return res.status(503).json({ error: 'Abonnements pas encore ouverts' })
+
   const stripeKey = process.env.STRIPE_SECRET_KEY
   const monthlyPrice = process.env.STRIPE_PRICE_MONTHLY
   const yearlyPrice = process.env.STRIPE_PRICE_YEARLY
@@ -20,7 +23,10 @@ export default async function handler(req: any, res: any) {
   if (!userResponse.ok) return res.status(401).json({ error: 'Session invalide' })
   const user = await userResponse.json()
 
-  const plan = req.body?.plan === 'yearly' ? 'yearly' : 'monthly'
+  if (user.app_metadata?.lifetime_access === true) return res.status(403).json({ error: 'Votre accès est gratuit à vie.' })
+  if (['active', 'trialing', 'past_due', 'unpaid'].includes(user.app_metadata?.subscription_status)) return res.status(409).json({ error: 'Un abonnement existe déjà.' })
+  if (!['monthly', 'yearly'].includes(req.body?.plan)) return res.status(400).json({ error: 'Formule invalide' })
+  const plan = req.body.plan
   const price = plan === 'yearly' ? yearlyPrice : monthlyPrice
   const origin = 'https://www.lescourriersducoeur.fr'
 
