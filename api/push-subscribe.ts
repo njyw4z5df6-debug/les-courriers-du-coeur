@@ -35,15 +35,15 @@ export default async function handler(req:Req,res:Res){
   const item=body as {action?:unknown;endpoint?:unknown;keys?:{p256dh?:unknown;auth?:unknown}}|null
   if(typeof item?.endpoint!=='string'||!/^https:\/\/(fcm[.]googleapis[.]com|updates[.]push[.]services[.]mozilla[.]com|web[.]push[.]apple[.]com|[a-z0-9.-]+[.]push[.]apple[.]com|[a-z0-9.-]+[.]notify[.]windows[.]com)\/[^\s#]+$/.test(item.endpoint)||item.endpoint.length>2048||typeof item.keys?.p256dh!=='string'||typeof item.keys?.auth!=='string'||!/^[A-Za-z0-9_-]{80,100}$/.test(item.keys.p256dh)||!/^[A-Za-z0-9_-]{20,30}$/.test(item.keys.auth))return res.status(400).json({error:'Abonnement invalide'})
   if(item.action==='status'){
-   const params=new URLSearchParams({select:'p256dh,auth',endpoint:'eq.'+item.endpoint,admin_user_id:'eq.'+admin.userId})
+   const params=new URLSearchParams({select:'p256dh,auth,expired_at',endpoint:'eq.'+item.endpoint,admin_user_id:'eq.'+admin.userId})
    const check=await fetch(admin.url+'/rest/v1/admin_push_subscriptions?'+params,{headers:{apikey:service,Authorization:'Bearer '+service}})
    if(!check.ok)return res.status(503).json({error:'Vérification indisponible'})
    const [device]=await check.json()
-   return res.status(200).json({active:device?.p256dh===item.keys.p256dh&&device?.auth===item.keys.auth})
+   return res.status(200).json({active:device?.p256dh===item.keys.p256dh&&device?.auth===item.keys.auth&&!device?.expired_at,expired:Boolean(device?.expired_at)})
   }
   const response=await fetch(admin.url+'/rest/v1/admin_push_subscriptions?on_conflict=endpoint',{
    method:'POST',headers:{apikey:admin.service,Authorization:'Bearer '+admin.service,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
-   body:JSON.stringify({endpoint:item.endpoint,p256dh:item.keys.p256dh,auth:item.keys.auth,admin_user_id:admin.userId})
+   body:JSON.stringify({endpoint:item.endpoint,p256dh:item.keys.p256dh,auth:item.keys.auth,admin_user_id:admin.userId,expired_at:null})
   })
   if(!response.ok){
    const errorBody=await response.json().catch(()=>null) as {code?:string}|null
